@@ -88,6 +88,7 @@ let level = savedGame.level ?? 0;
 let equipmentLevel = savedGame.equip ?? 0;
 let done = savedGame.done ?? 0;
 let autoDispatch = false;
+let streak = Math.max(0, Math.round(savedGame.streak ?? 0));
 let activeOrders = [];
 let availableOrders = [];
 let orderSeq = 0;
@@ -584,7 +585,7 @@ function showNextReward() {
     fee
   } = rewardQueue.shift();
   const latePenalty = order.lateMin ? Math.round(order.fee * 0.04 * Math.min(order.lateMin, 18.75)) : 0;
-  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${order.lateMin ? `<div class="row"><span>超时 ${order.lateMin} 分钟（-4%/分）</span><b>− ¥${latePenalty}</b></div>` : ""}${!order.lateMin && order.grossFee > order.fee ? `<div class="row"><span>保温装备加成</span><b>+ ¥${order.grossFee - order.fee}</b></div>` : order.lateMin && equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div><div class="row"><span>倾倒赔偿</span><b>− ¥${order.compensation || 0}</b></div><div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p><button id="claim-reward">收下奖励</button></div>`;
+  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${order.lateMin ? `<div class="row"><span>超时 ${order.lateMin} 分钟（-4%/分）</span><b>− ¥${latePenalty}</b></div>` : ""}${equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含 +20%</b></div>` : ""}${order.streakBonus > 0 ? `<div class="row"><span>连击加成 +${Math.round((order.streakMult - 1) * 100)}%</span><b>+ ¥${order.streakBonus}</b></div>` : ""}${order.tip ? `<div class="row"><span>准时小费</span><b>+ ¥${order.tip}</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div><div class="row"><span>倾倒赔偿</span><b>− ¥${order.compensation || 0}</b></div><div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p><button id="claim-reward">收下奖励</button></div>`;
   const claimRewardElement = rewardDialog.querySelector("#claim-reward");
   claimRewardElement.disabled = true;
   setTimeout(() => {
@@ -635,6 +636,7 @@ function saveGame() {
     done,
     stamina,
     autoDispatch,
+    streak,
     stretchDay: lastStretchDay,
     riderPos,
     travel: isTraveling,
@@ -722,6 +724,26 @@ function allItems() {
 const FEED_WEIGHT = [0.28, 0.20, 0.18, 0.16, 0.18];
 const FEED_UNLOCK = [0, 0, 0, 4, 10];
 const FEE_PREMIUM = [1, 0.85, 1.35, 1.5, 1.15];
+// ── M4 轻机制：连击 / 高峰时段 / 准时小费 ──（lastGameHour 初值在 onHourChange 定义处）
+// 三者都只在"生成/结算"两个点插逻辑，互相正交，不新增输入界面。
+const GAME_SECONDS_PER_HOUR = 20; // 1 游戏小时 = 20 秒游玩（一天 8 分钟）；开局 6:00，约 100 秒后进入午高峰
+const RUSH_HOURS = [[11, 13], [17, 20]];
+const RUSH_FEE_MULT = 1.3;
+const RUSH_TIME_MULT = 0.9;
+const RUSH_OFFERS = 4;
+const BASE_OFFERS = 3;
+const STREAK_STEP = 0.06;
+const STREAK_CAP = 5;
+const TIP_RATE = 0.1;
+function gameHour() {
+  return (6 + Math.floor(gameSec / GAME_SECONDS_PER_HOUR)) % 24;
+}
+function inRush(h = gameHour()) {
+  return RUSH_HOURS.some(([a, b]) => h >= a && h <= b);
+}
+function streakMult() {
+  return 1 + STREAK_STEP * Math.min(streak, STREAK_CAP);
+}
 function pickFoodKind() {
   const pool = [];
   for (let i = 0; i < FOODS.length; i++) {
@@ -756,6 +778,7 @@ function createOrder() {
   const k = pickFoodKind();
   const food = FOODS[k];
   const length = 1 + Math.floor(Math.random() * maxItemCount(k));
+  const rush = inRush();
   return {
     items: Array.from({
       length
@@ -769,7 +792,8 @@ function createOrder() {
     k,
     name: SHOPS[k],
     food,
-    fee: Math.round((20 + k * 5 + (length - 1) * 8) * FEE_PREMIUM[k]),
+    fee: Math.round((20 + k * 5 + (length - 1) * 8) * FEE_PREMIUM[k] * (rush ? RUSH_FEE_MULT : 1)),
+    rush,
     value: food.value * length,
     tolerance: food.tolerance,
     a: {
@@ -949,7 +973,8 @@ function acceptOrder(p) {
   if (!canFitIncoming(P)) {
     return toast("装不进现有配送箱（物理尺寸放不下），请先完成配送或升级运力");
   }
-  P.deadlineSec = gameSec + timeLimitSeconds(P);
+  // 高峰时段接单：时限收紧 10%（fee 的 +30% 已在生成时定价）。
+  P.deadlineSec = gameSec + timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1);
   activeOrders.push(P);
   availableOrders = availableOrders.filter(f => f !== P);
   availableOrders.push(createOrder());
@@ -1025,11 +1050,62 @@ function returnOrder(order) {
   }
   const fine = Math.round(order.fee * 0.5);
   money = Math.max(0, money - fine);
+  streak = 0; // 退单视同失约，连击清零
   renderAll();
   toast(`已退还「${order.name}」的订单，罚金 ¥${fine}`);
   dispatchNext();
 }
 returnButton.onclick = () => returnOrder(pickUnfitOrder());
+// ── M4 UI 元素：高峰角标（配送弹窗标题栏）与连击徽章（状态行右侧）──
+const rushBadge = document.createElement("span");
+rushBadge.className = "ld-rush-badge";
+rushBadge.textContent = "🔆 高峰期 · +30%";
+rushBadge.hidden = true;
+{
+  const head = document.querySelector("#dialog-delivery .dialog-head");
+  if (head) {
+    head.insertBefore(rushBadge, head.querySelector("[data-close]"));
+  }
+}
+const streakChip = document.createElement("span");
+streakChip.className = "ld-chip ld-chip-streak";
+streakChip.hidden = true;
+{
+  const statusEl = document.querySelector("#status");
+  if (statusEl && statusEl.parentElement) {
+    statusEl.parentElement.append(streakChip);
+  }
+}
+function updateRushBadge() {
+  rushBadge.hidden = !inRush();
+}
+function updateStreakChip() {
+  const show = streak >= 2;
+  streakChip.hidden = !show;
+  if (show) {
+    streakChip.textContent = `🔥 ${streak} 连击 · 下一单 +${Math.round(STREAK_STEP * Math.min(streak, STREAK_CAP) * 100)}%`;
+  }
+}
+// 高峰时段切换：入峰补第 4 张单，出峰回收多余单（优先回收带 rush 标记的），只挂事件驱动不做每帧轮询。
+let lastGameHour = -1;
+function onHourChange() {
+  if (inRush()) {
+    while (availableOrders.length < RUSH_OFFERS) {
+      availableOrders.push(createOrder());
+    }
+    toast("高峰期开始：订单更多、配送费 +30%");
+  } else {
+    while (availableOrders.length > BASE_OFFERS) {
+      const idx = availableOrders.findIndex(o => o.rush);
+      availableOrders.splice(idx >= 0 ? idx : availableOrders.length - 1, 1);
+    }
+    if (previewOrder && !availableOrders.includes(previewOrder)) {
+      previewOrder = null;
+    }
+  }
+  updateRushBadge();
+  renderAll();
+}
 function legPoints(p, P) {
   return [{
     x: P.x,
@@ -1213,7 +1289,12 @@ function renderAll() {
   // 占用百分比并入 #count 唯一写者（renderFrameUI）。
   qs("#up").textContent = next ? `升级为${next.name}　 ¥${next.price}` : "✓ 已达最高运力";
   qs("#equipment").textContent = equipmentLevel < 2 ? `${EQUIPMENT[equipmentLevel].name} · ${EQUIPMENT[equipmentLevel].desc}　¥${EQUIPMENT[equipmentLevel].price}` : "✓ 保温与减震已配齐";
-  qs("#orders").innerHTML = availableOrders.map(P => `<div class="order ${previewOrder?.id === P.id ? "selected-order" : ""}" data-preview="${P.id}" tabindex="0" role="button" aria-label="预览${P.name}路线" aria-pressed="${previewOrder?.id === P.id}"><div class="row"><small>#${String(P.id).padStart(3, "0")} · ${P.food.name} ×${P.items.length}</small><div class="order-cost"><span class="price">¥${P.fee}</span><span class="stamina-cost">⚡ 预计耗体力 ${staminaCostOfOrder(P).toFixed(1)}</span></div></div><h3>${P.name}</h3><p>取 ${P.name} → 送 ${DESTINATIONS[P.id % 4]}</p><div class="row"><small>约 ${((Math.abs(P.a.x - P.b.x) + Math.abs(P.a.y - P.b.y)) / 300).toFixed(1)} km · 预计 ${Math.ceil(timeLimitSeconds(P) / 60)} 分钟时限 · 货值 ¥${P.value} · ${tiltText(P)}</small><span class="preview-link">查看路线 →</span></div></div>`).join("");
+  updateStreakChip();
+  qs("#orders").innerHTML = availableOrders.map(P => {
+    const fits = canFitIncoming(P);
+    return `<div class="order ${previewOrder?.id === P.id ? "selected-order" : ""}" data-preview="${P.id}" tabindex="0" role="button" aria-label="预览${P.name}路线" aria-pressed="${previewOrder?.id === P.id}"><div class="row"><small>#${String(P.id).padStart(3, "0")} · ${P.food.name} ×${P.items.length}${P.rush ? ' <span class="ld-rush-tag">高峰+30%</span>' : ""}</small><div class="order-cost"><span class="price">¥${P.fee}</span><span class="ld-fit ${fits ? "" : "ld-fit--no"}">${fits ? "✓ 装得下" : "需更大车辆"}</span><span class="stamina-cost">⚡ 预计耗体力 ${staminaCostOfOrder(P).toFixed(1)}</span></div></div>` +
+      `<h3>${P.name}</h3><p>取 ${P.name} → 送 ${DESTINATIONS[P.id % 4]}</p><div class="row"><small>约 ${((Math.abs(P.a.x - P.b.x) + Math.abs(P.a.y - P.b.y)) / 300).toFixed(1)} km · 预计 ${Math.ceil(timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1) / 60)} 分钟时限 · 货值 ¥${P.value} · ${tiltText(P)}</small><span class="preview-link">查看路线 →</span></div></div>`;
+  }).join("");
   document.querySelectorAll("[data-preview]").forEach(P => {
     const b = () => {
       previewOrder = availableOrders.find(T => T.id === +P.dataset.preview);
@@ -1413,10 +1494,16 @@ let lastFrameTime = performance.now();
 let loopPaused = false;
 let rafHandle = 0;
 let stepClock = 0;
+let suppressRender = false;
 function gameLoop(p) {
   const P = Math.min((p - lastFrameTime) / 1000, 0.04);
   lastFrameTime = p;
   gameSec += P;
+  const hourNow = gameHour();
+  if (hourNow !== lastGameHour) {
+    lastGameHour = hourNow;
+    onHourChange();
+  }
   // A4：移动中体力不恢复；休息态快恢复至 20 点自动续行。
   if (resting) {
     stamina = Math.min(100, stamina + REST_REGEN_PER_SEC * P);
@@ -1512,12 +1599,21 @@ function gameLoop(p) {
           T.o.compensation = T.o.items.reduce((acc, item) => acc + (item.compensation || 0), 0);
           T.o.maxTilt = Math.max(...T.o.items.map(o => o.maxTilt || 0));
           // A3：超时真生效——每超 1 分钟扣 4% 配送费，封顶 75%。
+          // M4：准时+零赔偿 → 连击加成（+6%/连击，封顶+30%，本单按上一连击数计）；
+          //     且倾角低于容差一半再给货值 10% 的准时小费。迟到或破损清零连击。
           const lateSec = (T.o.deadlineSec ?? gameSec) - gameSec;
           T.o.lateMin = lateSec < 0 ? Math.ceil(-lateSec / 60) : 0;
           const lateFactor = Math.max(0.25, 1 - 0.04 * T.o.lateMin);
-          const c = Math.round(T.o.fee * lateFactor * (equipmentLevel >= 1 ? 1.2 : 1)) - (T.o.compensation || 0);
-          T.o.grossFee = c + (T.o.compensation || 0);
+          const base = T.o.fee * lateFactor * (equipmentLevel >= 1 ? 1.2 : 1);
+          T.o.streakMult = streakMult();
+          const gross = Math.round(base * T.o.streakMult);
+          T.o.streakBonus = gross - Math.round(base);
+          const clean = T.o.lateMin === 0 && (T.o.compensation || 0) === 0;
+          T.o.tip = clean && T.o.maxTilt < T.o.tolerance * 0.5 ? Math.round(T.o.value * TIP_RATE) : 0;
+          const c = gross - (T.o.compensation || 0) + T.o.tip;
+          T.o.grossFee = gross;
           T.o.netFee = c;
+          streak = clean ? streak + 1 : 0;
           money += c;
           done++;
           T.o.items.forEach(o => Composite.remove(engine.world, o.body));
@@ -1550,9 +1646,11 @@ function gameLoop(p) {
   if (followRider && mapScroller.clientWidth) {
     centerMapOn(riderPos);
   }
-  renderFrameUI();
-  drawMap();
-  drawPack();
+  if (!suppressRender) {
+    renderFrameUI();
+    drawMap();
+    drawPack();
+  }
   if (!loopPaused) {
     rafHandle = requestAnimationFrame(gameLoop);
   }
@@ -1820,11 +1918,15 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     lastFrameTime = performance.now();
     rafHandle = requestAnimationFrame(gameLoop);
   },
-  step: (n, dtMs = 1000 / 60) => {
+  step: (n, dtMs = 1000 / 60, opts = {}) => {
+    if (opts.suppressRender) {
+      suppressRender = true;
+    }
     for (let i = 0; i < n; i++) {
       stepClock += dtMs;
       gameLoop(stepClock);
     }
+    suppressRender = false;
   },
   gameSec: () => gameSec,
   snapshot: () => ({
@@ -1866,6 +1968,9 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     speedKmh: VEHICLES[level].kmh,
     stamina,
     resting,
-    bumpCount
+    bumpCount,
+    streak,
+    gameHour: gameHour(),
+    rush: inRush()
   })
 };

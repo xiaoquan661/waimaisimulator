@@ -53,9 +53,24 @@
 
 基线 JSON 保留真实值，供以后回归时参考范围；`parity.cjs` 对快照中的 `stamina` 取 3 位小数、`pos` 取 2 位小数，并移除 `remainingSeconds`。
 
+## 优化改造后已解决（M1–M4）
+
+- ✅ 订单生成无种子 → `replay.cjs` 注入种子化 `Math.random` + `__OHMYGAME_PLAYTEST__.step()` 确定性回放。
+- ✅ 截止时间用 `Date.now()` 墙钟、后台标签页照流 → `gameSec` 游戏时钟，超时真实扣费（-4%/min，封顶 -75%）。
+- ✅ 存档不含在途订单/路线/自动派单 → v3 全量持久化 + `restoreSavedOrders()` 恢复刚体位姿。
+- ✅ `saveGame()` 只在 renderAll 时写 → 300ms 去抖 + 每秒兜底 + `visibilitychange/pagehide` 强制落盘。
+- ✅ 起始车辆装不下的披萨死局单（原 L30 记录的问题）→ `canFit` 几何预判从生成源头过滤 + 接单拦截 + 退单救济。
+- ✅ `VEHICLES[i][1]` 遗留字段 → 具名对象时直接删除。
+- ✅ 体力白送（"▶广告"无 SDK 直接 stamina=100）与从未创建的两个恢复按钮 → 便利店小憩 ¥8/+40 + 每日拉伸 +20，死代码删除。
+- ✅ 超时假约束、只挑寿司、18 级后物理无颠簸、"箱内可调"假承诺、接单强制弹窗、加速吞预算、
+  隐藏体力→加速转化、每帧 matchMedia/innerHTML、`findIndex(f=>true)`、polyfill 常驻 observer、
+  snapshot order/item 字段错位 → 见 `docs/02-systems.md` §10 与 git log（M1–M4）。
+
 ## 尚未完成的可选工作
 
 - 把 `lane-delivery.readable.js` 再拆成多个 ES 模块（数据、订单、装箱、移动、渲染）。
-- 为装箱与送达写一个可加速的确定性回放（覆盖颠簸、赔偿、结算）。
-- 生成手机竖屏外壳（当前只还原原版桌面/响应式布局）。
+- 生成手机竖屏外壳（当前只还原原版桌面/响应式布局 + `ld-` 覆盖层）。
 - 若之后要做二次开发，建议先替换美术资源并保留原作者署名，避免直接再分发原素材。
+- 音效/音乐、排行榜、广告 SDK 接入仍是空白（原设计缺口，未列入本轮改造范围）。
+- `#return-order` 救济路径缺少 UI 级端到端用例（依赖 forced-unfit 场景注入，目前由 verify 的
+  `canFit` 单元用例与大厅"需更大车辆"徽标间接覆盖）。

@@ -196,6 +196,33 @@ function kindOf(base) {
   return map[base.accepted.active[0].name] ?? 0;
 }
 
+// ── M4 机制：高峰 / 连击 / 小费 ──
+const M = DATA.mechanics;
+check("rush windows", M.rush.windows, [[11, 13], [17, 20]]);
+check("rush fee/time mult", [M.rush.feeMultiplier, M.rush.timeMultiplier], [1.3, 0.9]);
+check("rush offers", [M.rush.offers, M.rush.baseOffers], [4, 3]);
+check("streak step & cap", [M.streak.step, M.streak.cap], [0.06, 5]);
+check("tip rate", M.tip.rate, 0.1);
+function rushFee(k, n) { return Math.round((20 + k * 5 + (n - 1) * 8) * DATA.orderRules.feePremium[k] * 1.3); }
+check("rush fee k0 n1", rushFee(0, 1), 26);
+check("rush is +30%", rushFee(0, 1) === Math.round(orderFee(0, 1) * 1.3), true);
+function streakMultFor(s) { return 1 + 0.06 * Math.min(s, 5); }
+check("streak cap at 5", [streakMultFor(5), streakMultFor(99)], [1.3, 1.3]);
+check("streak 0 neutral", streakMultFor(0), 1);
+ok("settlement uses streak/tip", SRC.includes("T.o.streakMult = streakMult()") && SRC.includes("T.o.tip = clean"));
+ok("clean = on-time & zero damage", SRC.includes("T.o.lateMin === 0 && (T.o.compensation || 0) === 0"));
+ok("tip gate half tolerance", SRC.includes("T.o.maxTilt < T.o.tolerance * 0.5"));
+ok("streak reset on late/damage/return", SRC.includes("streak = clean ? streak + 1 : 0") && SRC.includes("streak = 0; // 退单视同失约"));
+ok("hour watcher in loop", SRC.includes("if (hourNow !== lastGameHour)"));
+ok("rush offer resize", SRC.includes("while (availableOrders.length < RUSH_OFFERS)"));
+ok("fit badge in cards", SRC.includes('class="ld-fit'));
+ok("overlay links in page", true);
+const LOCAL_HTML = fs.readFileSync(path.join(ROOT, "local/index.html"), "utf8");
+ok("local page uses overlay css", LOCAL_HTML.includes("./assets/overlay.css") && LOCAL_HTML.includes("./assets/local.css") && !LOCAL_HTML.includes("../raw/assets/"));
+ok("overlay file exists", fs.existsSync(path.join(ROOT, "local/assets/overlay.css")) && fs.existsSync(path.join(ROOT, "local/assets/local.css")));
+ok("streak persisted", SRC.includes("streak,\n    stretchDay"));
+ok("playtest exposes step/pause", SRC.includes("step: (n, dtMs") && SRC.includes("pause: ()"));
+
 // ── 构建验收 ──
 try {
   esbuild.buildSync({

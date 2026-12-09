@@ -120,7 +120,7 @@
 | 车辆数据表 | `VEHICLES` |
 | 餐品数据表 | `FOODS` |
 | 店铺名 | `SHOPS` |
-| 体力/公里 | `STAMINA_PER_KM` |
+| 体力/公里 | ~~`STAMINA_PER_KM`~~（改造后并入 `VEHICLES[i].staminaPerKm`） |
 | 每公里世界单位 | `WORLD_UNITS_PER_KM` |
 | 可接订单 | `availableOrders` |
 | 在途订单 | `activeOrders` |
@@ -132,3 +132,27 @@
 | 接单 | `acceptOrder` |
 | 结算队列 | `rewardQueue` |
 | 主循环 | `gameLoop` |
+
+## 优化改造新增符号（M1–M4，非反编译产物）
+
+以下为本机改造期间手写，不存在于原 bundle：
+
+| 符号 | 作用 |
+| --- | --- |
+| `PACK` / `boxLayout` | 装箱几何唯一真源（`packWidth` 派生自它） |
+| `EQUIPMENT` | 装备表（收敛原双处硬编码价格） |
+| `DESTINATIONS` / `FOOD_LABELS` | 送达地址 / 装箱画布短标签 |
+| `packBoxFits` / `canFitRects` / `canFitIncoming` / `itemRects` | A2 几何装箱判定 |
+| `dispatchNext` / `startDeliveryTravel` | A1 统一调度（修复途中接新单死锁） |
+| `returnButton` / `pickUnfitOrder` / `returnOrder` | A2 退单救济层 |
+| `gameSec` / `gameHour` / `inRush` / `onHourChange` / `lastGameHour` | A3 游戏时钟 + 高峰时段 |
+| `REST_REGEN_PER_SEC` / `REST_RESUME_STAMINA` / `STAMINA_SNACK_PRICE` / `STAMINA_SNACK_GAIN` / `lastStretchDay` | A4/A8 体力重做 |
+| `FEED_WEIGHT` / `FEED_UNLOCK` / `FEE_PREMIUM` / `pickFoodKind` / `maxItemCount` | A6 加权订单与风险定价 |
+| `bumpIntervalUnits` | A7 速度相关颠簸频率 |
+| `boxForPointX` | A9 跨箱归属重解析 |
+| `scheduleSaveSoon` / `flushSave` / `restoreSavedOrders` | B12/B15 存档 v3 与节流 |
+| `els` / `reducedMotion` / `jobRows` / `jobLineText` / `ensureJobDom`（内联） | B10/B11 每帧路径缓存与脏检查 |
+| `streak` / `streakMult` / `streakChip` / `rushBadge` / `updateRushBadge` / `updateStreakChip` | M4 连击与高峰 UI |
+| `loopPaused` / `stepClock` / `suppressRender` / `rafHandle` | 确定性回放驱动 |
+
+原表中 `SPEEDS_KMH`、`STAMINA_PER_KM`、`st`、`Le` 行属于**原版映射的历史记录**，改造后对应数据已并入 `VEHICLES`；原 polyfill（`T`/`chunk_b.js`）已整体移除。

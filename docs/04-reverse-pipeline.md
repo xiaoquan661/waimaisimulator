@@ -206,3 +206,32 @@ node tools/parity.cjs
 node tools/verify.cjs
 ```
 
+## 11. 优化改造与流水线变更（2026-12-09）
+
+自 M1 起本项目进入二阶段（玩法优化改造），流水线关系相应调整：
+
+- **真源迁移**：`src/game/lane-delivery.readable.js` 成为唯一真源。
+  `build-readable.cjs` 加了防覆盖护栏（输出比 `src/wakaru/entry.js` 新时拒绝执行，需 `--force`），
+  `src/wakaru/` 保留为原始反编译取证。
+- **parity.cjs 退役为 legacy**：M1 提交（`aed2d1d`）是最后一次 7/7 等价的证明点；
+  M2 起 readable 有意偏离原版，脚本改为信息模式（打印差异但默认退出码 0，`--strict` 可恢复硬失败）。
+- **extract-data 方向**：从 readable.js 的具名结构导出 `lane-delivery-data.json` v2（含 M2/M4 新常数与 `mechanics` 节）。
+- **verify.cjs**：从"对照原版数值"改为"校验新公式 + 源码关键行为存在性 + 重录基线"（131 项）。
+- **replay.cjs（新增）**：固定种子 + 固定步长 + 渲染抑制的确定性回放，
+  动作脚本按 tick 精确注入；M3 性能重构的行为等价门禁（golden：`data/replay-golden.json`）。
+- **full-run.cjs**：17 项端到端断言，含 A2 几何拦截四例、A3 游戏时钟、A1 死锁回归
+  （途中接第三单不再搁置）与 M4 结算账目恒等式。
+
+当前验收命令：
+
+```powershell
+node tools/serve.cjs 4317
+node tools/extract-data.cjs
+node tools/smoke.cjs
+node tools/replay.cjs            # 首次用 --record 录 golden
+node tools/baseline.cjs
+node tools/verify.cjs
+node tools/full-run.cjs
+node tools/parity.cjs            # 可选：查看与原版的历史差异
+```
+

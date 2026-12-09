@@ -1,5 +1,8 @@
 # 架构说明
 
+> 本文 §1–§7 描述**原版**（逆向取证，不再随代码更新）。
+> 优化改造（M1–M4）后的结构变化见 §8。
+
 ## 1. 发布包形态
 
 原游戏是一个 Vite 构建的单页应用：
@@ -123,3 +126,48 @@ localStorage["delivery-save"] = JSON.stringify({
 ```
 
 `saveGame()` 在 `renderAll()` 中调用，因此只在结构性刷新时写入；单纯的每帧移动不会实时持久化体力。刷新页面会丢失 `activeOrders`、`route`、`autoDispatch`，但保留资产/车辆/装备/完成数/体力。
+
+## 8. 优化改造后的结构变化（2026-12-09，M1–M4）
+
+### 8.1 数据真源
+
+- `VEHICLES` / `FOODS` 由下标数组改为**具名字段对象**；`SPEEDS_KMH`、`STAMINA_PER_KM` 两个平行数组删除，`kmh`/`staminaPerKm` 并入车辆；货值/容差并入餐品；装备收敛为 `EQUIPMENT`。
+- 新增 `PACK` 几何常量组与 `boxLayout(level)`：**配送箱格子布局的唯一真源**，`packWidth()` 与 `rebuildPackBodies()` 都从它派生（原两套公式手工对齐）。
+- `tools/build-readable.cjs` 已加防覆盖护栏：`lane-delivery.readable.js` 是唯一真源，重建需显式 `--force`。
+
+### 8.2 运行时新增状态
+
+| 变量 | 含义 |
+| --- | --- |
+| `gameSec` | 游戏时钟（rAF 推进才累加，后台停摆），deadline 全部挂它 |
+| `streak` | 连击数（准时+零赔偿 +1；迟到/破损/退单清零），参与结算与存档 |
+| `lastGameHour` | 游戏小时游标，驱动高峰时段切换 `onHourChange()` |
+| `lastStretchDay` | 每日 +20 体力赠送去重 |
+| `els` / `reducedMotion` | 每帧路径的 DOM 引用缓存与动效偏好单例 |
+
+### 8.3 调度与判定
+
+- 新增 `dispatchNext()` 统一调度（接单/装箱锁定/路线走完/结算弹窗关闭共用），修复原版"途中接的新单永远没人取"的死锁。
+- 新增 `packBoxFits()` / `canFitRects()` / `canFitIncoming()` 轴对齐装箱判定，替代原"体积×0.72"粗筛；接单拦截 + 装箱面板 `#return-order` 退单救济两层防线。
+- 移动块重写：体力上限只约束常规里程，加速里程单独结算不吞（`paid`/`free` 分离）。
+
+### 8.4 存档 v3
+
+```js
+{ saveVersion: 3, money, level, equip, done, stamina, autoDispatch, streak,
+  stretchDay, riderPos, travel, resting,
+  route: [{ x, y, pick, oid }],
+  orders: [{ id, k, ..., picked, deadlineLeft, items: [{ locked, box, pos, angle, maxTilt }] }] }
+```
+
+- 在途订单、刚体位姿、路线、骑手位置、自动派单开关全部持久化；deadline 存"剩余秒数"。
+- `renderAll` 尾部改为 `scheduleSaveSoon()`（300ms 去抖），gameLoop 每秒兜底、`visibilitychange/pagehide` 强制落盘。
+- 旧档（v1/v2）真迁移，未知等级不再清零。
+
+### 8.5 回放与测试钩子
+
+`__OHMYGAME_PLAYTEST__` 新增 `pause() / step(n, dtMs, {suppressRender}) / resume() / canFitCount(k, n) / gameHour / streak`，配合 `tools/replay.cjs` 实现固定种子 + 固定步长的确定性回放（M3 行为等价门禁）。
+
+### 8.6 表现层
+
+- `local/index.html` 不再引用 `raw/`：使用 `local/assets/local.css`（原版样式的工作副本）+ `local/assets/overlay.css`（全部新增样式，`ld-` 前缀）。`raw/` 保持原版镜像只读。

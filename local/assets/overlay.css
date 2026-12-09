@@ -1,0 +1,105 @@
+/* 巷里速递 · 优化版覆盖层样式（M4）
+ * 只包含新增元素的规则，全部使用 ld- 前缀避免与原版 380 条规则冲突；
+ * 配色沿用原语汇：墨绿 #254d3e / #203d35、暖橙 #df8c50、米白 #fff9e8、危险红 #ac4638、金 #c19e61。 */
+
+/* ── 高峰时段 ── */
+.ld-rush-badge {
+  margin-left: auto;
+  margin-right: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c19e61, #df8c50);
+  color: #fff9e8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  animation: ld-pulse 1.6s ease-in-out infinite;
+}
+.ld-rush-badge[hidden] { display: none; }
+.ld-rush-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f3e3c2;
+  border: 1px solid #c19e61;
+  color: #7a5c22;
+  font-size: 11px;
+  font-weight: 700;
+}
+@keyframes ld-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(193, 158, 97, .55); }
+  50% { box-shadow: 0 0 0 7px rgba(193, 158, 97, 0); }
+}
+
+/* ── 连击徽章 ── */
+.ld-chip-streak {
+  margin-left: 10px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #ac4638;
+  color: #fff9e8;
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.ld-chip-streak[hidden] { display: none; }
+
+/* ── 大厅卡片：几何装箱预判徽标（A2） ── */
+.ld-fit {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e2ecd8;
+  border: 1px solid #7b9b6d;
+  color: #2c5d50;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ld-fit--no {
+  background: #f6e2df;
+  border-color: #b98a83;
+  color: #8c4a40;
+}
+
+/* ── 退单救济按钮（A2，仅在装不下时出现） ── */
+#return-order {
+  margin-top: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2px dashed #ac4638;
+  background: #f9ede9;
+  color: #8c3126;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#return-order:hover { background: #f3ded8; }
+#return-order[hidden] { display: none; }
+
+/* ── 体力小憩（A8：替换原"▶广告"空壳） ── */
+#stamina-dialog .stamina-content button#stamina-confirm {
+  position: relative;
+}
+#stamina-dialog .stamina-content button#stamina-confirm::after {
+  content: "无广告 · 真花钱";
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 400;
+  opacity: .75;
+}
+
+/* ── 低体力警示带（A4：移动中不恢复的提示底色） ── */
+.stamina-meter .ld-low-move-note {
+  color: #8c3126;
+  font-weight: 700;
+}
+
+/* 动效尊重系统偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .ld-rush-badge { animation: none; box-shadow: 0 0 0 3px rgba(193, 158, 97, .35); }
+}

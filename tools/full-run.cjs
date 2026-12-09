@@ -204,12 +204,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   expect("item not packed at pickup", arrived.active[0]?.items?.[0]?.locked === false);
   expect("item locked inside box", packed.active[0]?.items?.[0]?.locked === true && packed.active[0]?.items?.[0]?.inside === true);
   expect("order cleared after delivery", delivered.active.length === 0);
-  // 结算对账恒等式：money = fee × lateFactor(准时=1) × 保温(未购=1) − 赔偿。
-  // 赔偿由物理引擎实时决定（叠放会倾倒），故从结算文本解析而非写死。
-  const compMatch = /倾倒赔偿\s*−\s*¥(\d+)/.exec(deliveredDom.rewardText || "");
-  const comp = compMatch ? Number(compMatch[1]) : -1;
-  expect("reward text exposes compensation", comp >= 0);
-  expect("fee minus damage settles correctly", comp >= 0 && delivered.money === accepted.active[0].fee - comp);
+  // 结算对账恒等式：money = fee×late(准时=1)×保温(未购=1) + 连击加成 − 赔偿 + 小费。
+  // 各项由物理与 M4 机制实时决定，故从结算文本解析而非写死。
+  const rt = deliveredDom.rewardText || "";
+  const num = (re) => { const m = re.exec(rt); return m ? Number(m[1]) : 0; };
+  const comp = num(/倾倒赔偿\s*−\s*¥(\d+)/);
+  const tip = num(/准时小费\+ ¥(\d+)/);
+  const streakBonus = num(/连击加成.*?%\+ ¥(\d+)/);
+  expect("reward text exposes compensation", /倾倒赔偿/.test(rt));
+  expect("settlement ledger identity holds", delivered.money === accepted.active[0].fee + streakBonus - comp + tip);
   expect("completed one order", delivered.done === 1);
   expect("reward dialog open", delivered.rewardVisible === true);
   expect("A2: 3x pizza rejected geometrically at Lv0", fit.pizza3 === false);

@@ -29,7 +29,16 @@ const wanted = new Set([
   "FEED_WEIGHT",
   "FEED_UNLOCK",
   "FEE_PREMIUM",
-  "PACK"
+  "PACK",
+  "GAME_SECONDS_PER_HOUR",
+  "RUSH_HOURS",
+  "RUSH_FEE_MULT",
+  "RUSH_TIME_MULT",
+  "RUSH_OFFERS",
+  "BASE_OFFERS",
+  "STREAK_STEP",
+  "STREAK_CAP",
+  "TIP_RATE"
 ]);
 const raw = {};
 
@@ -129,6 +138,25 @@ const data = {
     returnOrderFine: "round(fee*0.5), only offered when geometrically impossible"
   },
   equipment: raw.EQUIPMENT,
+  mechanics: {
+    rush: {
+      secondsPerHour: raw.GAME_SECONDS_PER_HOUR,
+      windows: raw.RUSH_HOURS,
+      feeMultiplier: raw.RUSH_FEE_MULT,
+      timeMultiplier: raw.RUSH_TIME_MULT,
+      offers: raw.RUSH_OFFERS,
+      baseOffers: raw.BASE_OFFERS
+    },
+    streak: {
+      step: raw.STREAK_STEP,
+      cap: raw.STREAK_CAP,
+      trigger: "on-time (lateMin=0) and zero compensation; broken by late/damage/return"
+    },
+    tip: {
+      rate: raw.TIP_RATE,
+      trigger: "on-time and maxTilt < tolerance*0.5"
+    }
+  },
   derivedFormulas: {
     packWidth: "2*startX + boxW*boxes + gap*(boxes-1)",
     boxLayout: "x = startX + i*(boxW+gap); y = floorY - boxH",

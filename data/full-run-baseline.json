@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-09T09:04:48.919Z"
+    "recordedAt": "2026-12-09T09:13:53.696Z"
   },
   "failures": [],
   "errors": [],
@@ -41,7 +41,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 120.155575,
+      "x": 120.1652,
       "y": 90
     },
     "heading": 0,
@@ -59,9 +59,12 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.98962833333333,
+    "stamina": 99.98898666666666,
     "resting": false,
-    "bumpCount": 0
+    "bumpCount": 0,
+    "streak": 0,
+    "gameHour": 6,
+    "rush": false
   },
   "arrived": {
     "money": 0,
@@ -115,7 +118,10 @@
     "speedKmh": 7,
     "stamina": 100,
     "resting": false,
-    "bumpCount": 3
+    "bumpCount": 3,
+    "streak": 0,
+    "gameHour": 6,
+    "rush": false
   },
   "arrivedDom": {
     "dialog": true,
@@ -137,16 +143,16 @@
             "locked": true,
             "inside": true,
             "pos": {
-              "x": 221.7,
-              "y": 345.3
+              "x": 213.4,
+              "y": 344.8
             }
           },
           {
             "locked": true,
             "inside": true,
             "pos": {
-              "x": 94.7,
-              "y": 322.4
+              "x": 108.5,
+              "y": 300.1
             }
           }
         ],
@@ -174,14 +180,17 @@
     "speedKmh": 7,
     "stamina": 100,
     "resting": false,
-    "bumpCount": 3
+    "bumpCount": 3,
+    "streak": 0,
+    "gameHour": 6,
+    "rush": false
   },
   "packedDom": {
     "hint": "已到店 · 请装箱后出发送达",
     "go": "去配送"
   },
   "delivered": {
-    "money": -36,
+    "money": -35,
     "level": 0,
     "done": 1,
     "active": [],
@@ -198,12 +207,15 @@
     "speedKmh": 7,
     "stamina": 100,
     "resting": false,
-    "bumpCount": 9
+    "bumpCount": 9,
+    "streak": 0,
+    "gameHour": 6,
+    "rush": false
   },
   "deliveredDom": {
     "rewardOpen": true,
-    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 巷口饭堂配送完成本单净收益¥-36基础配送费¥28货物价值¥64最大倾角180°倾倒赔偿− ¥64完成订单+ 1 单收入已到账 · 当前余额 ¥-36收下奖励",
-    "money": "¥ -36",
+    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 巷口饭堂配送完成本单净收益¥-35基础配送费¥28货物价值¥64最大倾角180°倾倒赔偿− ¥63完成订单+ 1 单收入已到账 · 当前余额 ¥-35收下奖励",
+    "money": "¥ -35",
     "done": "01"
   },
   "fit": {

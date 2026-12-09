@@ -15,22 +15,21 @@ const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
 const SEED = 20261209;
 const RECORD = process.argv.includes("--record");
 
-// tick 序号 → 点击选择器（目标不存在则跳过）。
+// tick 序号 → 点击选择器（目标不存在则跳过）。tick×(1/60)s 游玩；
+// GAME_SECONDS_PER_HOUR=20 → tick 6000 = 游戏 11:00 进午高峰，tick 9600 = 14:00 出峰。
 const ACTIONS = [
   { tick: 5, click: "#orders [data-preview]" },
   { tick: 10, click: "#go" },
   { tick: 120, click: "#boost" },
   { tick: 300, click: "#boost" },
-  { tick: 301, click: "#boost" },
-  // A1 场景：行进中再接第二单（若几何可行），然后一路加速推进
+  // 行进中接第二单（A1 场景）
   { tick: 500, click: "#orders .order:nth-child(2)" },
   { tick: 510, click: "#go" },
   { tick: 900, click: "#boost" },
-  { tick: 1500, click: "#boost" },
-  { tick: 2100, click: "#boost" }
+  { tick: 5400, click: "#boost" }
 ];
-const END_TICK = 3000;
-const CHECKPOINTS = [1, 60, 240, 600, 1200, 1800, 2400, 3000];
+const END_TICK = 10200;
+const CHECKPOINTS = [1, 600, 2400, 5400, 6000, 6600, 7800, 9600, 10200];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
@@ -63,24 +62,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const round = (n, d = 4) => Number(n.toFixed(d));
   const frames = {};
   let tick = 0;
-  const actionByTick = new Map();
+  const actionByTick = {};
   for (const a of ACTIONS) {
-    if (!actionByTick.has(a.tick)) actionByTick.set(a.tick, []);
-    actionByTick.get(a.tick).push(a.click);
+    (actionByTick[a.tick] ||= []).push(a.click);
   }
   while (tick < END_TICK) {
     const next = CHECKPOINTS.find((c) => c > tick);
     const runTo = next === undefined ? END_TICK : next;
-    // 逐 tick 触发点击（step 一次一 tick，保持动作与物理推进的确定顺序）
-    for (let t = tick + 1; t <= runTo; t++) {
-      const clicks = actionByTick.get(t);
-      if (clicks) {
-        for (const sel of clicks) {
-          await page.evaluate((s) => document.querySelector(s)?.click(), sel);
+    // 段内在页一次性推进：tick 精确的点击穿插在固定步长之间，渲染抑制保证速度与确定性。
+    await page.evaluate(
+      ([from, to, byTick]) => {
+        const api = globalThis.__OHMYGAME_PLAYTEST__;
+        for (let t = from; t <= to; t++) {
+          for (const sel of byTick[t] || []) {
+            document.querySelector(sel)?.click();
+          }
+          api.step(1, 1000 / 60, { suppressRender: true });
         }
-      }
-      await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.step(1));
-    }
+      },
+      [tick + 1, runTo, actionByTick]
+    );
     tick = runTo;
     const s = await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.snapshot());
     frames[runTo] = {
@@ -93,7 +94,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       stamina: round(s.stamina, 3),
       route: s.route.length,
       active: s.active.map(o => ({ id: o.id, fee: o.fee, picked: o.picked, locked: o.locked, remaining: o.remainingSeconds })),
-      preview: s.previewOrderId
+      preview: s.previewOrderId,
+      streak: s.streak,
+      hour: s.gameHour,
+      rush: s.rush
     };
   }
 

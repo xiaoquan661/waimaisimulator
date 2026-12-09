@@ -1,7 +1,7 @@
 {
   "meta": {
     "seed": 20261209,
-    "endTick": 3000,
+    "endTick": 10200,
     "errors": []
   },
   "frames": {
@@ -18,62 +18,19 @@
       "stamina": 100,
       "route": 0,
       "active": [],
-      "preview": null
-    },
-    "60": {
-      "money": 0,
-      "done": 0,
-      "travel": true,
-      "resting": false,
-      "bumpCount": 0,
-      "pos": {
-        "x": 120.5,
-        "y": 90
-      },
-      "stamina": 99.967,
-      "route": 2,
-      "active": [
-        {
-          "id": 1,
-          "fee": 28,
-          "picked": false,
-          "locked": false,
-          "remaining": 1920
-        }
-      ],
-      "preview": null
-    },
-    "240": {
-      "money": 0,
-      "done": 0,
-      "travel": true,
-      "resting": false,
-      "bumpCount": 0,
-      "pos": {
-        "x": 163.05,
-        "y": 90
-      },
-      "stamina": 99.85,
-      "route": 2,
-      "active": [
-        {
-          "id": 1,
-          "fee": 28,
-          "picked": false,
-          "locked": false,
-          "remaining": 1917
-        }
-      ],
-      "preview": null
+      "preview": null,
+      "streak": 0,
+      "hour": 6,
+      "rush": false
     },
     "600": {
       "money": 0,
       "done": 0,
       "travel": true,
       "resting": false,
-      "bumpCount": 1,
+      "bumpCount": 0,
       "pos": {
-        "x": 248.15,
+        "x": 125.75,
         "y": 90
       },
       "stamina": 99.617,
@@ -87,66 +44,23 @@
           "remaining": 1911
         }
       ],
-      "preview": 3
-    },
-    "1200": {
-      "money": 0,
-      "done": 0,
-      "travel": true,
-      "resting": false,
-      "bumpCount": 1,
-      "pos": {
-        "x": 294.78,
-        "y": 90
-      },
-      "stamina": 99.228,
-      "route": 2,
-      "active": [
-        {
-          "id": 1,
-          "fee": 28,
-          "picked": false,
-          "locked": false,
-          "remaining": 1901
-        }
-      ],
-      "preview": 3
-    },
-    "1800": {
-      "money": 0,
-      "done": 0,
-      "travel": true,
-      "resting": false,
-      "bumpCount": 2,
-      "pos": {
-        "x": 300,
-        "y": 131.41
-      },
-      "stamina": 98.839,
-      "route": 1,
-      "active": [
-        {
-          "id": 1,
-          "fee": 28,
-          "picked": false,
-          "locked": false,
-          "remaining": 1891
-        }
-      ],
-      "preview": 3
+      "preview": 3,
+      "streak": 0,
+      "hour": 6,
+      "rush": false
     },
     "2400": {
       "money": 0,
       "done": 0,
       "travel": true,
       "resting": false,
-      "bumpCount": 3,
+      "bumpCount": 0,
       "pos": {
-        "x": 300,
-        "y": 178.05
+        "x": 143.25,
+        "y": 90
       },
       "stamina": 98.45,
-      "route": 1,
+      "route": 2,
       "active": [
         {
           "id": 1,
@@ -156,30 +70,166 @@
           "remaining": 1881
         }
       ],
-      "preview": 3
+      "preview": 3,
+      "streak": 0,
+      "hour": 8,
+      "rush": false
     },
-    "3000": {
+    "5400": {
       "money": 0,
       "done": 0,
       "travel": true,
       "resting": false,
-      "bumpCount": 3,
+      "bumpCount": 0,
       "pos": {
-        "x": 300,
-        "y": 183.88
+        "x": 172.41,
+        "y": 90
       },
-      "stamina": 98.061,
-      "route": 1,
+      "stamina": 96.506,
+      "route": 2,
       "active": [
         {
           "id": 1,
           "fee": 28,
           "picked": false,
           "locked": false,
-          "remaining": 1871
+          "remaining": 1831
         }
       ],
-      "preview": 3
+      "preview": 3,
+      "streak": 0,
+      "hour": 10,
+      "rush": false
+    },
+    "6000": {
+      "money": 0,
+      "done": 0,
+      "travel": true,
+      "resting": false,
+      "bumpCount": 0,
+      "pos": {
+        "x": 178.25,
+        "y": 90
+      },
+      "stamina": 96.117,
+      "route": 2,
+      "active": [
+        {
+          "id": 1,
+          "fee": 28,
+          "picked": false,
+          "locked": false,
+          "remaining": 1821
+        }
+      ],
+      "preview": 3,
+      "streak": 0,
+      "hour": 11,
+      "rush": true
+    },
+    "6600": {
+      "money": 0,
+      "done": 0,
+      "travel": true,
+      "resting": false,
+      "bumpCount": 0,
+      "pos": {
+        "x": 184.08,
+        "y": 90
+      },
+      "stamina": 95.728,
+      "route": 2,
+      "active": [
+        {
+          "id": 1,
+          "fee": 28,
+          "picked": false,
+          "locked": false,
+          "remaining": 1811
+        }
+      ],
+      "preview": 3,
+      "streak": 0,
+      "hour": 11,
+      "rush": true
+    },
+    "7800": {
+      "money": 0,
+      "done": 0,
+      "travel": true,
+      "resting": false,
+      "bumpCount": 0,
+      "pos": {
+        "x": 195.75,
+        "y": 90
+      },
+      "stamina": 94.95,
+      "route": 2,
+      "active": [
+        {
+          "id": 1,
+          "fee": 28,
+          "picked": false,
+          "locked": false,
+          "remaining": 1791
+        }
+      ],
+      "preview": 3,
+      "streak": 0,
+      "hour": 12,
+      "rush": true
+    },
+    "9600": {
+      "money": 0,
+      "done": 0,
+      "travel": true,
+      "resting": false,
+      "bumpCount": 1,
+      "pos": {
+        "x": 213.25,
+        "y": 90
+      },
+      "stamina": 93.784,
+      "route": 2,
+      "active": [
+        {
+          "id": 1,
+          "fee": 28,
+          "picked": false,
+          "locked": false,
+          "remaining": 1761
+        }
+      ],
+      "preview": 3,
+      "streak": 0,
+      "hour": 14,
+      "rush": false
+    },
+    "10200": {
+      "money": 0,
+      "done": 0,
+      "travel": true,
+      "resting": false,
+      "bumpCount": 1,
+      "pos": {
+        "x": 219.08,
+        "y": 90
+      },
+      "stamina": 93.395,
+      "route": 2,
+      "active": [
+        {
+          "id": 1,
+          "fee": 28,
+          "picked": false,
+          "locked": false,
+          "remaining": 1751
+        }
+      ],
+      "preview": 3,
+      "streak": 0,
+      "hour": 14,
+      "rush": false
     }
   }
 }

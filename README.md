@@ -18,10 +18,10 @@ node tools/serve.cjs 4317
 ## 常用命令
 
 ```powershell
-# 1. 从 wakaru 输出重建可读源码（拆 vendor + 语义重命名）
+# 1.（已锁）从 wakaru 输出重建可读源码 —— 改造后需 --force 才允许覆盖真源
 node tools/build-readable.cjs
 
-# 2. 从可读源码抽取静态数据
+# 2. 从可读源码抽取静态数据（v2：含优化版常数与 mechanics）
 node tools/extract-data.cjs
 
 # 3. 冒烟测试：加载、DOM、playtest 快照
@@ -30,13 +30,16 @@ node tools/smoke.cjs
 # 4. 记录行为基线（固定随机种子）
 node tools/baseline.cjs
 
-# 5. 原发布包 vs 可读源码 行为对照
+# 5. 确定性回放：固定种子+固定步长（首次 --record 录 golden）
+node tools/replay.cjs
+
+# 6. 原发布包 vs 可读源码 行为对照（LEGACY：信息模式，仅供历史取证）
 node tools/parity.cjs
 
-# 6. 端到端：接单 → 到店 → 装箱 → 送达 → 结算
+# 7. 端到端：接单 → 到店 → 装箱 → 送达 → 结算 + A1/A2/A3 回归
 node tools/full-run.cjs
 
-# 7. 数据/公式/构建验收
+# 8. 数据/公式/构建验收
 node tools/verify.cjs
 ```
 
@@ -45,26 +48,43 @@ node tools/verify.cjs
 ## 目录
 
 ```text
-raw/                       原发布包镜像（HTML/CSS/JS/city.png）
+raw/                       原发布包镜像（只读取证，不再改动）
 src/wakaru/                Wakaru 1.18.0 反编译中间产物
 src/game/
-  lane-delivery.readable.js  可读游戏源码（101 个绑定语义化）
+  lane-delivery.readable.js  唯一真源（逆向重命名 + M1–M4 优化改造）
   vendor/matter.js          从 bundle 中拆出的 matter-js
-  chunk_b.js                Vite modulepreload 辅助函数
+  chunk_b.js                Vite modulepreload 辅助函数（已从游戏移除，留作取证）
 local/                     本地可运行页面 + city.png
+  assets/local.css          原版样式工作副本（copy of raw/）
+  assets/overlay.css        优化版新增样式（ld- 前缀）
 data/
-  lane-delivery-data.json  车辆/餐品/订单/公式数据
-  playtest-baseline.json   固定种子下的行为快照
-tools/                     构建、抽取、测试、服务脚本
-docs/                      架构、系统、符号表、逆向流程、差异说明
+  lane-delivery-data.json   静态数据与公式（v2，源=可读源码）
+  playtest-baseline.json    固定种子下的行为快照
+  full-run-baseline.json    端到端结果快照
+  replay-golden.json        确定性回放 golden（3000→10200 tick 动作脚本）
+tools/                     构建、抽取、测试、回放、服务脚本
+docs/                      架构、系统、符号表、逆向流程、差异说明（含改造记录）
 ```
 
-## 验收结果
+## 验收结果（优化改造 M1–M4 后，2026-12-09）
 
-- `verify.cjs`：**77 项检查通过**
-- `parity.cjs`：原发布包与可读源码在相同随机种子下 **7 项对照全部一致**（初始快照、订单列表、骑手 UI、预览、接单、订单明细）
-- `full-run.cjs`：**10 项端到端断言通过**（接单 → 到店生成餐品 → 拖入箱子锁定 → 送达 → ¥18 结算）
+- `verify.cjs`：**131 项检查通过**（新公式镜像、canFit 几何 8 例、M4 机制、存档 v3、源码行为存在性、esbuild 打包）
+- `replay.cjs`：固定种子 10200 tick 逐检查点 **零 diff**，完整穿越午高峰（6:00 → 14:00 游戏时）
+- `full-run.cjs`：**17 项端到端断言通过**（接单→到店→拖箱→送达→结算对账；A2 几何拦截 4 例；
+  A1"途中接第三单不搁置"回归；A3 游戏时钟截止校验）
+- `parity.cjs`：**M1 提交 `aed2d1d` 处 7/7 等价**（改造前行为对照证明点）；M2 起退役为 legacy 信息模式
 - `smoke.cjs`：无页面错误；两张 canvas 尺寸正确（1800×1040 / 900×400）
+
+## 优化改造摘要
+
+| 里程碑 | 内容 | 提交 |
+| --- | --- | --- |
+| M1 | 具名数据结构 / boxLayout 统一几何 / dispatchNext 修死锁 / canFit 几何拦截+退单救济 / 死代码清理 | `aed2d1d` |
+| M2 | gameSec 时钟+超时真罚 / 体力真资源化+小憩 / 加权订单+风险定价 / 后期颠簸有效性 / 存档 v3 | `ec1690f` |
+| M3 | els 缓存+脏检查+keyed 列表+事件委托 / matchMedia 单例 / 存档去抖 / replay 工具 | `76fa923` |
+| M4 | 连击+高峰时段+准时小费 / ld- 覆盖层样式（local.css + overlay.css）/ 文档与验收 | 本次提交 |
+
+详见 `docs/02-systems.md` §10（当前系统）与 `docs/05-notes-and-gaps.md`（已解决清单）。
 
 
 
