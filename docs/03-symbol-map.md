@@ -1,0 +1,134 @@
+# 符号映射表
+
+可读源码通过 Babel 的**绑定级重命名**生成：只重命名目标绑定及其引用，不碰同名属性键，也不受其他作用域同名变量影响。共重命名 **101** 个顶层绑定。
+
+| 原符号 | 可读名 |
+| --- | --- |
+| `ln` | `renderCityMap` |
+| `fn` | `renderRiderArt` |
+| `Ie` | `savedGame` |
+| `equip` | `equipmentLevel` |
+| `ze` | `autoDispatch` |
+| `Q` | `activeOrders` |
+| `ce` | `availableOrders` |
+| `id` | `orderSeq` |
+| `travel` | `isTraveling` |
+| `te` | `route` |
+| `pos` | `riderPos` |
+| `we` | `draggingItem` |
+| `W` | `previewOrder` |
+| `heading` | `riderHeading` |
+| `pn` | `STAMINA_REGEN_PER_SEC` |
+| `st` | `STAMINA_PER_KM` |
+| `Ht` | `renderStamina` |
+| `Z` | `VEHICLES` |
+| `mn` | `SHOPS` |
+| `Et` | `FOODS` |
+| `Ge` | `pendingDeliveryDialog` |
+| `it` | `closeDialog` |
+| `Te` | `openDialog` |
+| `V` | `qs` |
+| `ke` | `mapCanvas` |
+| `D` | `mapCtx` |
+| `se` | `packCanvas` |
+| `I` | `packCtx` |
+| `xe` | `engine` |
+| `Ne` | `packWallBodies` |
+| `Fe` | `packBoxes` |
+| `Ut` | `activeDragItem` |
+| `lt` | `mapTexture` |
+| `divElement_3` | `activeJobsEl` |
+| `Wt` | `isPreviewSelected` |
+| `Nt` | `renderGoButton` |
+| `xn` | `renderFrameUI` |
+| `ge` | `packWidth` |
+| `at` | `packCenterX` |
+| `He` | `followRider` |
+| `Pe` | `panState` |
+| `buttonElement_1` | `locateButton` |
+| `divElement_4` | `mapShell` |
+| `Ze` | `centerMapOn` |
+| `dialogElement_2` | `rewardDialog` |
+| `ct` | `rewardQueue` |
+| `$e` | `rewardShowing` |
+| `yn` | `queueReward` |
+| `Qt` | `showNextReward` |
+| `K` | `toast` |
+| `Gt` | `saveGame` |
+| `zt` | `rebuildPackBodies` |
+| `ie` | `allItems` |
+| `Zt` | `createOrder` |
+| `Le` | `SPEEDS_KMH` |
+| `Sn` | `WORLD_UNITS_PER_KM` |
+| `St` | `speedUnitsPerSec` |
+| `qt` | `staminaCostOfOrder` |
+| `wt` | `timeLimitSeconds` |
+| `Kt` | `packedVolume` |
+| `_e` | `acceptOrder` |
+| `wn` | `BOOST_FRACTION` |
+| `ut` | `routeLength` |
+| `Ce` | `boostBudget` |
+| `Xt` | `measureRoute` |
+| `buttonElement_2` | `boostButton` |
+| `qe` | `legPoints` |
+| `Jt` | `startPickupTravel` |
+| `dt` | `tiltText` |
+| `et` | `stabilityPct` |
+| `rt` | `bumpAccumulator` |
+| `Yt` | `bumpFlashUntil` |
+| `Mn` | `applyBumps` |
+| `ht` | `updateTiltDamage` |
+| `Mt` | `packItemsInsideBoxes` |
+| `pt` | `isInsidePackBox` |
+| `Pn` | `riderArtHtml` |
+| `ue` | `renderAll` |
+| `be` | `dragConstraint` |
+| `jt` | `clampItemToBox` |
+| `_t` | `packPointerPos` |
+| `en` | `clampDragTarget` |
+| `Pt` | `endDrag` |
+| `ot` | `wasFollowingRider` |
+| `Dt` | `lastFrameTime` |
+| `tn` | `gameLoop` |
+| `Cn` | `drawMap` |
+| `kn` | `animatePickupFlight` |
+| `bn` | `drawPack` |
+| `gt` | `riderPanel` |
+| `gn` | `DIALOG_VIEWS` |
+| `divElement` | `deliveryContent` |
+| `divElement_1` | `growthZone` |
+| `divElement_2` | `wealthDisplay` |
+| `buttonElement` | `resetButton` |
+| `dialogElement` | `resetDialog` |
+| `navElement` | `homeNav` |
+| `dialogElement_1` | `staminaDialog` |
+| `parentElement` | `upgradePanel` |
+| `ke_parentElement` | `mapScroller` |
+| `image` | `cityImage` |
+
+## 未重命名的部分
+
+- matter-js 内部符号保持 Wakaru 输出；它已经是完整第三方库，语义名对理解游戏逻辑帮助不大。
+- 函数参数与局部变量（`p`、`P`、`b`、`T` 等）保留原样，避免大规模误改。
+- DOM 属性名、存档字段名、`__OHMYGAME_PLAYTEST__` 快照字段名一律保持不变，保证行为与存档兼容。
+- `renderRiderArt(level, equip, b)` 的参数 `equip` 未改，因为它只是函数形参，和顶层 `equipmentLevel` 不冲突。
+
+## 关键命名对照
+
+| 概念 | 可读名 |
+| --- | --- |
+| 车辆数据表 | `VEHICLES` |
+| 餐品数据表 | `FOODS` |
+| 店铺名 | `SHOPS` |
+| 体力/公里 | `STAMINA_PER_KM` |
+| 每公里世界单位 | `WORLD_UNITS_PER_KM` |
+| 可接订单 | `availableOrders` |
+| 在途订单 | `activeOrders` |
+| 路径点 | `route` |
+| 配送箱格子 | `packBoxes` |
+| 配送箱静态墙 | `packWallBodies` |
+| 颠簸累计 | `bumpAccumulator` |
+| 赔偿计算 | `updateTiltDamage` |
+| 接单 | `acceptOrder` |
+| 结算队列 | `rewardQueue` |
+| 主循环 | `gameLoop` |

@@ -1,0 +1,261 @@
+{
+  "meta": {
+    "url": "http://127.0.0.1:4317/local/index.html",
+    "seed": 20261209,
+    "recordedAt": "2026-12-09T08:08:50.056Z",
+    "viewport": {
+      "width": 1280,
+      "height": 900
+    }
+  },
+  "errors": [],
+  "initial": {
+    "money": 0,
+    "level": 0,
+    "done": 0,
+    "active": [],
+    "travel": false,
+    "pos": {
+      "x": 120,
+      "y": 90
+    },
+    "heading": 0,
+    "route": [],
+    "previewOrderId": null,
+    "rewardVisible": false,
+    "stability": 35,
+    "speedKmh": 5,
+    "stamina": 100,
+    "resting": false,
+    "bumpCount": 0
+  },
+  "initialDom": {
+    "money": "¥ 0",
+    "done": "00",
+    "progress": "1/20 · 下一站 入门自行车¥0 / 60速度提升 100% · 稳定 38% · 1 箱 · 还需约 3 单",
+    "upgrade": "升级为入门自行车　 ¥60",
+    "equipment": "保温内胆 · 配送费 +20%　¥45",
+    "packAspect": "312 / 400",
+    "orders": [
+      "#001 · 招牌便当 ×1¥18⚡ 预计耗体力 86.0巷口饭堂取 巷口饭堂 → 送 湖畔小区约 1.7 km · 预计 55 分钟时限 · 货值 ¥32 · 安全倾角 ±25°查看路线 →",
+      "#002 · 寿司拼盘 ×2¥28⚡ 预计耗体力 120.0小林寿司取 小林寿司 → 送 创意园约 1.7 km · 预计 75 分钟时限 · 货值 ¥96 · 密封 · 可任意旋转查看路线 →",
+      "#003 · 双杯咖啡 ×2¥32⚡ 预计耗体力 154.0暖暖咖啡取 暖暖咖啡 → 送 梧桐里约 1.7 km · 预计 96 分钟时限 · 货值 ¥52 · 安全倾角 ±15°查看路线 →"
+    ],
+    "status": "● 自由接单",
+    "dialog": false
+  },
+  "preview": {
+    "money": 0,
+    "level": 0,
+    "done": 0,
+    "active": [],
+    "travel": false,
+    "pos": {
+      "x": 120,
+      "y": 90
+    },
+    "heading": 0,
+    "route": [],
+    "previewOrderId": 1,
+    "rewardVisible": false,
+    "stability": 35,
+    "speedKmh": 5,
+    "stamina": 100,
+    "resting": false,
+    "bumpCount": 0
+  },
+  "previewDom": {
+    "money": "¥ 0",
+    "done": "00",
+    "progress": "1/20 · 下一站 入门自行车¥0 / 60速度提升 100% · 稳定 38% · 1 箱 · 还需约 3 单",
+    "upgrade": "升级为入门自行车　 ¥60",
+    "equipment": "保温内胆 · 配送费 +20%　¥45",
+    "packAspect": "312 / 400",
+    "orders": [
+      "#001 · 招牌便当 ×1¥18⚡ 预计耗体力 86.0巷口饭堂取 巷口饭堂 → 送 湖畔小区约 1.7 km · 预计 55 分钟时限 · 货值 ¥32 · 安全倾角 ±25°查看路线 →",
+      "#002 · 寿司拼盘 ×2¥28⚡ 预计耗体力 120.0小林寿司取 小林寿司 → 送 创意园约 1.7 km · 预计 75 分钟时限 · 货值 ¥96 · 密封 · 可任意旋转查看路线 →",
+      "#003 · 双杯咖啡 ×2¥32⚡ 预计耗体力 154.0暖暖咖啡取 暖暖咖啡 → 送 梧桐里约 1.7 km · 预计 96 分钟时限 · 货值 ¥52 · 安全倾角 ±15°查看路线 →"
+    ],
+    "status": "路线预览 · 巷口饭堂",
+    "dialog": true
+  },
+  "accepted": {
+    "money": 0,
+    "level": 0,
+    "done": 0,
+    "active": [
+      {
+        "id": 1,
+        "itemCount": 1,
+        "items": [
+          {
+            "locked": false,
+            "inside": false
+          }
+        ],
+        "tolerance": 25,
+        "value": 32,
+        "maxTilt": 0,
+        "compensation": 0,
+        "locked": false,
+        "dynamic": false,
+        "inside": false,
+        "remainingSeconds": 3276
+      }
+    ],
+    "travel": true,
+    "pos": {
+      "x": 120.09720833333331,
+      "y": 90
+    },
+    "heading": 0,
+    "route": [
+      {
+        "x": 300,
+        "y": 90
+      },
+      {
+        "x": 300,
+        "y": 250
+      }
+    ],
+    "previewOrderId": null,
+    "rewardVisible": false,
+    "stability": 35,
+    "speedKmh": 5,
+    "stamina": 99.9986125,
+    "resting": false,
+    "bumpCount": 0
+  },
+  "acceptedDom": {
+    "money": "¥ 0",
+    "done": "00",
+    "progress": "1/20 · 下一站 入门自行车¥0 / 60速度提升 100% · 稳定 38% · 1 箱 · 还需约 3 单",
+    "upgrade": "升级为入门自行车　 ¥60",
+    "equipment": "保温内胆 · 配送费 +20%　¥45",
+    "packAspect": "312 / 400",
+    "orders": [
+      "#002 · 寿司拼盘 ×2¥28⚡ 预计耗体力 120.0小林寿司取 小林寿司 → 送 创意园约 1.7 km · 预计 75 分钟时限 · 货值 ¥96 · 密封 · 可任意旋转查看路线 →",
+      "#003 · 双杯咖啡 ×2¥32⚡ 预计耗体力 154.0暖暖咖啡取 暖暖咖啡 → 送 梧桐里约 1.7 km · 预计 96 分钟时限 · 货值 ¥52 · 安全倾角 ±15°查看路线 →",
+      "#004 · 热汤面 ×2¥36⚡ 预计耗体力 188.0意面研究所取 意面研究所 → 送 青禾公寓约 1.7 km · 预计 116 分钟时限 · 货值 ¥70 · 安全倾角 ±10°查看路线 →"
+    ],
+    "status": "● 前往取餐处",
+    "dialog": true
+  },
+  "moving": {
+    "money": 0,
+    "level": 0,
+    "done": 0,
+    "active": [
+      {
+        "id": 1,
+        "itemCount": 1,
+        "items": [
+          {
+            "locked": false,
+            "inside": false
+          }
+        ],
+        "tolerance": 25,
+        "value": 32,
+        "maxTilt": 0,
+        "compensation": 0,
+        "locked": false,
+        "dynamic": false,
+        "inside": false,
+        "remainingSeconds": 3275
+      }
+    ],
+    "travel": true,
+    "pos": {
+      "x": 120.67358333333318,
+      "y": 90
+    },
+    "heading": 0,
+    "route": [
+      {
+        "x": 300,
+        "y": 90
+      },
+      {
+        "x": 300,
+        "y": 250
+      }
+    ],
+    "previewOrderId": null,
+    "rewardVisible": false,
+    "stability": 35,
+    "speedKmh": 5,
+    "stamina": 99.99860833333334,
+    "resting": false,
+    "bumpCount": 0
+  },
+  "boosted": {
+    "money": 0,
+    "level": 0,
+    "done": 0,
+    "active": [
+      {
+        "id": 1,
+        "itemCount": 1,
+        "items": [
+          {
+            "locked": false,
+            "inside": false
+          }
+        ],
+        "tolerance": 25,
+        "value": 32,
+        "maxTilt": 0,
+        "compensation": 0,
+        "locked": false,
+        "dynamic": false,
+        "inside": false,
+        "remainingSeconds": 3275
+      }
+    ],
+    "travel": true,
+    "pos": {
+      "x": 154.8054999999998,
+      "y": 90
+    },
+    "heading": 0,
+    "route": [
+      {
+        "x": 300,
+        "y": 90
+      },
+      {
+        "x": 300,
+        "y": 250
+      }
+    ],
+    "previewOrderId": null,
+    "rewardVisible": false,
+    "stability": 35,
+    "speedKmh": 5,
+    "stamina": 96.60946433333334,
+    "resting": false,
+    "bumpCount": 0
+  },
+  "reloaded": {
+    "money": 0,
+    "level": 0,
+    "done": 0,
+    "active": [],
+    "travel": false,
+    "pos": {
+      "x": 120,
+      "y": 90
+    },
+    "heading": 0,
+    "route": [],
+    "previewOrderId": null,
+    "rewardVisible": false,
+    "stability": 35,
+    "speedKmh": 5,
+    "stamina": 100,
+    "resting": false,
+    "bumpCount": 0
+  }
+}

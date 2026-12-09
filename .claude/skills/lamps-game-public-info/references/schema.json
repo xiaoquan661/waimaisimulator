@@ -1,0 +1,33 @@
+{
+  "name": "lamps-game-public-info",
+  "description": "在 Lamps 小游戏中调用 window.LampsGame.getPublicInfo 向父页面读取公共信息。无参数。成功时 data 含 timestamp（服务器当前秒级时间戳）。不要用 Date.now() 代替。",
+  "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean",
+        "description": "true 表示调用成功，此时必须使用 data.timestamp"
+      },
+      "message": {
+        "type": "string",
+        "description": "失败文案"
+      },
+      "data": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "number",
+            "description": "服务器当前秒级时间戳。失败时为 0，不要使用"
+          }
+        },
+        "required": ["timestamp"]
+      }
+    },
+    "required": ["ok", "data"]
+  }
+}

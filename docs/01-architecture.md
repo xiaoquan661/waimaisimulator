@@ -1,0 +1,125 @@
+# 架构说明
+
+## 1. 发布包形态
+
+原游戏是一个 Vite 构建的单页应用：
+
+```text
+index.html
+assets/index-jIiK9yg-.js    122,977 B，27 行，压缩后的单 bundle
+assets/index-e7y-T-5o.css   25,989 B
+city.png                    3,297,321 B
+```
+
+- 没有 Source Map。
+- 没有 Phaser/Pixi；地图、装箱、骑手、餐品全部用 Canvas 2D 手绘。
+- 物理引擎 matter-js 被打包进同一个 bundle，没有单独 chunk。
+- 页面结构由 JS 在运行时生成：`#app` 初始为空，脚本先写入一版 HTML，再重排成移动端布局。
+
+## 2. 可读源码的模块边界
+
+`src/game/lane-delivery.readable.js` 顶部只剩两个 import：
+
+```js
+import { T } from "./chunk_b.js";
+import { Engine, Bodies, Body, Composite, Constraint, Matter as Rt } from "./vendor/matter.js";
+```
+
+`Matter as Rt` 保留原代码里的 `Rt.Query.point(...)`（装箱画布命中测试）调用。
+
+- `chunk_b.js`：Vite 的 modulepreload 辅助函数。
+- `vendor/matter.js`：从原 bundle 的 `dn()` UMD 工厂中拆出的 matter-js，末尾导出 `Engine/Bodies/Body/Composite/Constraint`。
+- 其余约 1,200 行是游戏本体，位于模块顶层。
+
+### 为什么会有 IIFE 修正
+
+Wakaru 1.18.0 把 Vite 的 modulepreload polyfill 和后面的游戏代码错误地合并成了同一个 IIFE：
+
+```js
+(() => {
+  const relList = document.createElement("link").relList;
+  if (relList?.supports?.("modulepreload")) return; // 现代浏览器直接 return
+  // …游戏代码全被包在后面…
+})();
+```
+
+原压缩代码里 polyfill 是一个独立的 `(function(){…})()`，`observe()` 之后立即结束。`tools/build-readable.cjs` 的 `normalizePolyfill()` 会在 `observe(...)` 后补上 `})();`，并移除文件末尾多余的 `})();`。这是本次逆向中唯一需要修正的反编译结构问题。
+
+## 3. 初始化顺序
+
+`lane-delivery.readable.js` 从上到下执行：
+
+1. **modulepreload polyfill**（现代浏览器直接返回）。
+2. **读取存档**：`localStorage["delivery-save"]`，字段 `{ saveVersion, money, level, equip, done, stamina }`。
+3. **写入初始 HTML**：header、main、rider-panel、orders、packing、upgrade、toast。
+4. **重排移动端布局**：
+   - 把地图/装箱面板移入 `delivery-content`；
+   - 生成 `dialog-orders`、`dialog-delivery` 两个 `<dialog>`；
+   - 生成 `home-nav`、资产区、体力条、重置数据按钮、恢复体力弹窗。
+5. **绑定 canvas**：`#map` 1800×1040，`#pack` 900×400。
+6. **创建 matter 引擎**：`engine.gravity.y = 0.6`。
+7. **加载 `./city.png`**：异步切片成 5×5 地图贴图，绘制到 1800×1040 的离屏 canvas。
+8. **生成 3 个可用订单**（`availableOrders`）。
+9. **构建配送箱刚体**（`rebuildPackBodies()`）。
+10. **首帧渲染 `renderAll()`**，然后 `requestAnimationFrame(gameLoop)`。
+
+## 4. 运行时状态
+
+| 变量 | 含义 |
+| --- | --- |
+| `savedGame` | 原始存档对象 |
+| `money` / `level` / `equipmentLevel` / `done` | 资产、车辆等级、装备等级、完成单数 |
+| `activeOrders` | 已接单，元素含 `items/deadline/a/b/picked/...` |
+| `availableOrders` | 接单大厅可接的 3 单 |
+| `orderSeq` | 订单自增 id，从 0 开始 |
+| `isTraveling` / `route` | 是否在移动、当前路径点数组 |
+| `riderPos` / `riderHeading` | 骑手世界坐标与朝向 |
+| `stamina` / `resting` | 体力（0–100）与原地休息状态 |
+| `previewOrder` | 当前预览/选中的订单 |
+| `boostBudget` | 加速按钮积累的“免费前进距离” |
+| `bumpAccumulator` / `bumpCount` | 颠簸累计里程与次数 |
+| `packBoxes` / `packWallBodies` | 配送箱格子与 matter 静态墙 |
+| `mapTexture` | `city.png` 切片后的离屏 canvas |
+
+## 5. 渲染循环
+
+`gameLoop(now)` 每帧：
+
+1. 限制 `dt ≤ 0.04s`，更新体力恢复（+0.08/s）。
+2. `Engine.update(engine, min(dt*1000, 16))`。
+3. 遍历所有餐品：
+   - 已装箱：更新最大倾角、赔偿，并把刚体夹回箱子范围；
+   - 未装箱且掉出画布：重置到装箱区上方。
+4. `packItemsInsideBoxes()`：完全进入箱子的餐品锁定。
+5. 若在移动且未休息：沿 `route` 前进，扣体力，累计颠簸，处理到点事件（取餐/送达）。
+6. 更新顶部状态、`renderFrameUI()`、`drawMap()`、`drawPack()`。
+7. 下一帧。
+
+`renderAll()` 是“结构性刷新”：更新骑手 SVG、资产、订单列表、按钮文案、进度条，并调用 `saveGame()`。
+
+## 6. 两张画布
+
+### 地图 `#map`（1800×1040）
+
+- `renderCityMap(cityImage)` 把 1254×1254 的原图按 5×5 网格切片，铺成 9×6 左右的街区拼图。
+- 叠加虚线路径、取/送点、倒计时气泡、骑手箭头。
+- 地图容器可拖动平移，`centerMapOn()` 负责滚动定位。
+
+### 配送箱 `#pack`（900×400）
+
+- matter-js 世界坐标直接对应 900×400。
+- 每辆车有 `boxCount` 个格子，格子从 `x=36` 开始，间距 `packWidth+22`，底部 `y=380`。
+- 每个格子由三块静态矩形墙围成（底、左、右）。
+- 餐品是矩形或梯形刚体；拖拽用 `Constraint`（stiffness 0.15 / damping 0.2）。
+- 餐品完全落在任一格子内时锁定为 `locked`，之后仍可在箱内拖动但不能取出。
+
+## 7. 存档
+
+```js
+localStorage["delivery-save"] = JSON.stringify({
+  saveVersion: 2,
+  money, level, equip, done, stamina
+});
+```
+
+`saveGame()` 在 `renderAll()` 中调用，因此只在结构性刷新时写入；单纯的每帧移动不会实时持久化体力。刷新页面会丢失 `activeOrders`、`route`、`autoDispatch`，但保留资产/车辆/装备/完成数/体力。
