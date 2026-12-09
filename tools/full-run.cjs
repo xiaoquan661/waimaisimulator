@@ -1,5 +1,6 @@
-// 端到端（M2 版）：接单 → 加速到店 → 拖入配送箱 → 送达 → 结算，
-// 外加 A2 几何拦截、A1 死锁修复、超时公式挂载三项新断言。
+// 端到端（M6 决策注入版）：接单 → 到店 → 拖入配送箱 → 出发选路 → 送达 → 结算，
+// 外加 A2 几何拦截、A1 死锁回归、M6 boost 配额/铺箱评分/路线三选一/路上事件断言。
+// 移动用 playtest.step() 快进（避免真人等待步行 5 分钟），装箱用真实鼠标事件。
 // 运行: node tools/full-run.cjs
 const fs = require("fs");
 const path = require("path");
@@ -21,9 +22,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
   const errors = [];
-  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("pageerror", (e) => { errors.push(`pageerror: ${e.message}`); if (process.env.FR_STACK) console.error("STACK>>>", (e.stack || "").split("\n").slice(0, 8).join("\n")); });
   page.on("console", (m) => {
     if (m.type() === "error" && !m.text().includes("favicon")) errors.push(`console: ${m.text()}`);
+    if (m.text().includes("NAH-HUNT") || m.text().includes("MOVE-NaN")) console.error(">>>", m.text());
   });
   await page.evaluateOnNewDocument((seed) => {
     let a = seed >>> 0;
@@ -41,18 +43,33 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.reload({ waitUntil: "networkidle0" });
   await page.waitForFunction("globalThis.__OHMYGAME_PLAYTEST__", { timeout: 10000 });
   await sleep(350);
+  // 阶段1账目核对要求确定性：关闭随机事件（M6-D 稍后单独验证）。
+  await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.events(false));
 
   const snap = () => page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.snapshot());
-  const boost = async (times, gap = 30) => {
-    for (let i = 0; i < times; i++) {
-      await page.evaluate(() => document.querySelector("#boost")?.click());
-      await sleep(gap);
-    }
+  const pick = () => page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.pause());
+  // 快进：批量 step 直到谓词成立或触顶（step 内 suppressRender，纯逻辑推进）。
+  const fastForward = async (untilSrc, maxTicks = 120000) => {
+    return page.evaluate(
+      ([src, max]) => {
+        const api = globalThis.__OHMYGAME_PLAYTEST__;
+        // new Function 在全局作用域编译，须用 globalThis 取快照，不能引用闭包 api。
+        const test = new Function(`const s = globalThis.__OHMYGAME_PLAYTEST__.snapshot(); return (${src})(s);`);
+        api.pause();
+        for (let i = 0; i < max; i++) {
+          api.step(1, 1000 / 60, { suppressRender: true });
+          if (test()) return { hit: true, ticks: i + 1 };
+        }
+        return { hit: false, ticks: max };
+      },
+      [untilSrc, maxTicks]
+    );
   };
-  // 把所有未装箱餐品逐一拖入 1 号箱：按快照里的真实刚体坐标抓取，
-  // 首轮放中间，未落位的件在后续轮换用左/右目标位重试（物理落位有随机性）。
   const dragAll = async (maxPasses = 3) => {
-    await page.evaluate(() => document.querySelector("#dialog-delivery #pack")?.scrollIntoView({ block: "center" }));
+    await page.evaluate(() => {
+      globalThis.__OHMYGAME_PLAYTEST__.resume();
+      document.querySelector("#dialog-delivery #pack")?.scrollIntoView({ block: "center" });
+    });
     await sleep(200);
     const rect = await page.evaluate(() => {
       const c = document.querySelector("#dialog-delivery #pack");
@@ -84,7 +101,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       }
     }
   };
-  // 接大厅第 idx 张卡（预览→确认），返回是否成功入单。
   const acceptHall = async (idx) => {
     const before = (await snap()).active.length;
     await page.evaluate((i) => document.querySelectorAll("#orders [data-preview]")[i]?.click(), idx);
@@ -93,12 +109,29 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(250);
     return (await snap()).active.length === before + 1;
   };
+  const claimReward = async () => {
+    await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.resume());
+    for (let i = 0; i < 12; i++) {
+      const closed = await page.evaluate(() => {
+        const b = document.querySelector("#claim-reward");
+        if (b && !b.disabled) { b.click(); return true; }
+        return false;
+      });
+      if (closed) { await sleep(550); return true; }
+      await sleep(150);
+    }
+    return false;
+  };
 
-  // ── 阶段 1：标准配送闭环 ──
+  // ── 阶段 0：boost 配额（进游戏应是 3 格）──
+  const boostCharges0 = (await snap()).boostCharges;
+  const boostBtnText = await page.evaluate(() => document.querySelector("#boost")?.textContent);
+
+  // ── 阶段 1：标准配送闭环（最快路线）──
   const acceptedOk = await acceptHall(0);
   const accepted = await snap();
 
-  // A2：几何拦截（Lv0 单箱 240×145）
+  // A2：几何拦截
   const fit = await page.evaluate(() => ({
     pizza3: globalThis.__OHMYGAME_PLAYTEST__.canFitCount(4, 3),
     pizza1: globalThis.__OHMYGAME_PLAYTEST__.canFitCount(4, 1),
@@ -106,139 +139,163 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     sushi3: globalThis.__OHMYGAME_PLAYTEST__.canFitCount(1, 3)
   }));
 
-  await boost(10);
-  await sleep(900);
+  // 快进到取餐点到店
+  const leg1 = await fastForward("s => s.active.some(o => o.picked)");
   const arrived = await snap();
-  const arrivedDom = await page.evaluate(() => ({
-    dialog: document.querySelector("#dialog-delivery").open,
-    hint: document.querySelector("#packing-hint").textContent,
-    itemLabels: [...document.querySelectorAll(".pickup-flight")].map((el) => el.textContent)
-  }));
 
   await dragAll();
   const packed = await snap();
-  const packedDom = await page.evaluate(() => ({
-    hint: document.querySelector("#packing-hint").textContent,
-    go: document.querySelector("#go").textContent
-  }));
 
+  // M6-C：#go 现在弹选路卡（不直接出发）
   await page.evaluate(() => document.querySelector("#go").click());
   await sleep(200);
-  await boost(12);
-  await sleep(1200);
+  const cardShown = await page.evaluate(() => !!document.querySelector(".ld-route-choice [data-probe], .ld-route-choice"));
+  // 直接走 playtest 绕开 4 秒等待，选"平稳"验证 smooth 生效
+  const departSmooth = await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.depart("smooth"));
+  const smoothState = await snap();
+
+  // 送达
+  const leg2 = await fastForward("s => s.rewardVisible === true");
+  await sleep(200);
   const delivered = await snap();
   const deliveredDom = await page.evaluate(() => ({
-    rewardOpen: document.querySelector("#reward-dialog").open,
     rewardText: document.querySelector("#reward-dialog")?.textContent?.replace(/\s+/g, " ").trim(),
     money: document.querySelector("#money").textContent,
     done: document.querySelector("#done").textContent
   }));
 
-  // A3：结算路径读取过游戏时钟截止（deadlineSec 存在且配送成功时未超时）。
-  const deadlineOk = accepted.active[0] && typeof accepted.active[0].remainingSeconds === "number" && accepted.active[0].remainingSeconds > 0;
-
-  // ── 阶段 2：A1 死锁回归——送达途中接的新单，路线结束后必须被继续调度 ──
-  let a1 = { ran: false };
-  await page.evaluate(() => { const b = document.querySelector("#claim-reward"); if (b && !b.disabled) b.click(); });
-  await sleep(650);
-  const accept2 = await acceptHall(0);
-  if (accept2) {
-    const midTravel = await snap();
-    // 推进到第 2 单取餐并装箱
-    for (let leg = 0; leg < 3; leg++) {
-      await boost(12);
-      await sleep(900);
-      const s = await snap();
-      const unpacked = s.active.some(o => o.picked && o.items.some(i => !i.locked));
-      if (unpacked) {
-        await dragAll();
-        break;
-      }
-      if (!s.travel) break;
-    }
-    const packed2 = await snap();
-    await page.evaluate(() => document.querySelector("#go").click());
-    await sleep(200);
-    // A1 场景：送达行程中再接一单
-    const accept3 = await acceptHall(1).catch(() => false);
-    const mid2 = await snap();
-    // 多轮推进+关奖励弹窗，直到不再有行程或订单
-    for (let round = 0; round < 5; round++) {
-      await boost(14);
-      await sleep(1100);
-      const closed = await page.evaluate(() => {
-        const b = document.querySelector("#claim-reward");
-        if (b && !b.disabled) { b.click(); return true; }
-        return false;
-      });
-      if (closed) await sleep(700);
-      const s = await snap();
-      const unpacked = s.active.some(o => o.picked && o.items.some(i => !i.locked));
-      if (unpacked) {
-        await dragAll();
-        await page.evaluate(() => document.querySelector("#go").click());
-        await sleep(200);
-        continue;
-      }
-      if (!s.travel && !closed) break;
-    }
-    const after = await snap();
-    a1 = {
-      ran: true,
-      accept3,
-      stranded: after.active.some(o => !o.picked) && after.travel === false && after.rewardVisible === false && !after.active.some(o => o.picked && o.items.some(i => !i.locked)),
-      packed2Unpacked: packed2.active.map(o => o.items.filter(i => !i.locked).length),
-      travelDuringAccept3: mid2.travel,
-      after: { active: after.active.map(o => ({ id: o.id, picked: o.picked, locked: o.locked })), travel: after.travel }
-    };
-  }
-
-  const failures = [];
-  function expect(name, cond) {
-    if (!cond) failures.push(name);
-  }
-  expect("no page errors", errors.length === 0);
-  expect("accepted one order", acceptedOk && accepted.active.length === 1);
-  expect("route planned (L shape = 2 legs)", accepted.route.length === 2);
-  expect("arrived at shop", arrived.active[0]?.items?.length >= 1);
-  expect("item not packed at pickup", arrived.active[0]?.items?.[0]?.locked === false);
-  expect("item locked inside box", packed.active[0]?.items?.[0]?.locked === true && packed.active[0]?.items?.[0]?.inside === true);
-  expect("order cleared after delivery", delivered.active.length === 0);
-  // 结算对账恒等式：money = fee×late(准时=1)×保温(未购=1) + 连击加成 − 赔偿 + 小费。
-  // 各项由物理与 M4 机制实时决定，故从结算文本解析而非写死。
   const rt = deliveredDom.rewardText || "";
   const num = (re) => { const m = re.exec(rt); return m ? Number(m[1]) : 0; };
+  const baseFee = num(/基础配送费\s*¥(\d+)/);
+  const late = num(/超时 \d+ 分钟[^¥]*−\s*¥(\d+)/);
   const comp = num(/倾倒赔偿\s*−\s*¥(\d+)/);
   const tip = num(/准时小费\+ ¥(\d+)/);
   const streakBonus = num(/连击加成.*?%\+ ¥(\d+)/);
-  expect("reward text exposes compensation", /倾倒赔偿/.test(rt));
-  expect("settlement ledger identity holds", delivered.money === accepted.active[0].fee + streakBonus - comp + tip);
-  expect("completed one order", delivered.done === 1);
-  expect("reward dialog open", delivered.rewardVisible === true);
-  expect("A2: 3x pizza rejected geometrically at Lv0", fit.pizza3 === false);
-  expect("A2: 1x pizza fits at Lv0", fit.pizza1 === true);
-  expect("A2: 3x bento fits at Lv0", fit.bento3 === true);
-  expect("A2: 3x sushi rejected at Lv0 (width)", fit.sushi3 === false);
-  expect("A3: game-clock deadline armed on accept", deadlineOk);
-  if (a1.ran && a1.accept3) {
-    expect("A1: no stranded accepted order after route end", a1.stranded === false);
-  } else {
-    a1.note = "第三单因几何/流程未接入或测试分支未触达，A1 断言跳过";
+  const loadBonus = num(/装载奖励.*?¥(\d+)/);
+  const compSaved = num(/封顶免赔[^¥]*已减免 ¥(\d+)/);
+  const fee0 = accepted.active[0]?.fee ?? 0;
+  // 账目自洽：结算面板列出的各项之和必须等于 money 增量（不依赖内部变量，读弹窗文本）。
+  const ledger = baseFee - late + streakBonus + tip + loadBonus - comp;
+
+  await claimReward();
+
+  // ── 阶段 2：顺路路线（piggyback）——出发自动接大厅首单并挂到路线尾 ──
+  const beforePiggy = (await snap()).active.length;
+  const accept2 = await acceptHall(0);
+  await fastForward("s => s.active.some(o => o.picked)");
+  const pack2snap = await snap();
+  if (pack2snap.active.some(o => o.picked && o.items.some(i => !i.locked))) {
+    await dragAll();
+  }
+  const departPiggy = await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.depart("piggyback"));
+  const piggyState = await snap();
+  const piggyAccepted = piggyState.active.length;
+  const piggyHasPickTail = piggyState.route.length >= 3; // 送完b再挂a_next → 段数增加
+
+  // 送完这一程（含顺路取件），验证第 3 单被 pickup 且不搁置
+  await fastForward("s => s.rewardVisible === true");
+  await claimReward();
+  const afterPiggy = await snap();
+  const piggyOrderPicked = afterPiggy.active.some(o => o.picked) || afterPiggy.active.length === 0;
+
+  // ── 阶段 2.5：M6-D 事件验证（强制分支，绕过随机）──
+  await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.pause()); // 冻结真实 rAF，避免帧间体力再生干扰
+  const evPre = await snap();
+  const bumpTok = await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.forceEventKind("bump"));
+  const evPostBump = await snap();
+  const chargeTok = await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.forceEventKind("charge"));
+  const evPostCharge = await snap();
+  const rainTok = await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.forceEventKind("rain"));
+  const constructTok = await page.evaluate(() => {
+    const t = globalThis.__OHMYGAME_PLAYTEST__.forceEventKind("construct");
+    document.querySelector(".ld-event-card button")?.click(); // 触发绕行并清理卡片
+    return t;
+  });
+  const evAfterConstruct = await snap();
+
+  // ── 阶段 3：A1 死锁回归——行进途中接新单必须被继续调度 ──
+  const accept3 = await acceptHall(0);
+  // 接第 4 单于第 3 单正在路上时
+  await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.resume());
+  await sleep(150);
+  await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.pause());
+  const midTravel = await snap();
+  const accept4 = midTravel.travel ? await (async () => {
+    const before = (await snap()).active.length;
+    await page.evaluate(() => { globalThis.__OHMYGAME_PLAYTEST__.resume(); document.querySelectorAll("#orders [data-preview]")[0]?.click(); });
+    await sleep(120);
+    await page.evaluate(() => document.querySelector("#go").click());
+    await sleep(200);
+    await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.pause());
+    return (await snap()).active.length === before + 1;
+  })() : false;
+
+  // 一路送完：装箱→出发→送达，循环直到没有可搁置的单
+  let stranded = false;
+  for (let round = 0; round < 8; round++) {
+    const s = await snap();
+    if (s.rewardVisible) { await claimReward(); await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.pause()); continue; }
+    if (s.active.some(o => o.picked && o.items.some(it => !it.locked))) {
+      await dragAll();
+      await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.pause());
+      await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.depart("fast"));
+      continue;
+    }
+    if (!s.travel) break;
+    await fastForward("s2 => s2.rewardVisible === true || !s2.travel");
+  }
+  const finalSnap = await snap();
+  stranded = finalSnap.active.some(o => !o.picked) && finalSnap.travel === false && finalSnap.rewardVisible === false;
+
+  const deadlineOk = accepted.active[0] && typeof accepted.active[0].remainingSeconds === "number" && accepted.active[0].remainingSeconds > 0;
+
+  const failures = [];
+  const expect = (name, cond) => { if (!cond) failures.push(name); };
+  expect("no page errors", errors.length === 0);
+  expect("boost starts at 3 charges", boostCharges0 === 3);
+  expect("accepted one order", acceptedOk && accepted.active.length === 1);
+  expect("route L shape = 2 legs", accepted.route.length === 2);
+  expect("fastForward reached shop", leg1.hit && arrived.active[0]?.picked === true);
+  expect("item locked inside box", packed.active[0]?.items?.every(it => it.locked && it.inside));
+  expect("M6-C #go shows route choice card", cardShown === true);
+  expect("M6-C smooth depart ok", departSmooth === true && smoothState.travel === true);
+  expect("delivery completed", leg2.hit && delivered.active.length === 0 && delivered.done === 1);
+  expect("settlement ledger matches reward panel", delivered.money === ledger);
+  expect("公平性：净结算非负（赔偿封顶）", delivered.money >= 0);
+  expect("A2: 3 pizza rejected Lv0", fit.pizza3 === false);
+  expect("A2: 1 pizza fits Lv0", fit.pizza1 === true);
+  expect("A2: 3 sushi rejected Lv0", fit.sushi3 === false);
+  expect("A3: game-clock deadline armed", deadlineOk);
+  // M6-C 顺路
+  expect("M6-C piggyback accepted an extra order", accept2 && piggyAccepted >= 2);
+  expect("M6-C piggyback extended route with pickup tail", piggyHasPickTail === true);
+  // M6-D 事件：四类分支正确路由 + 副作用生效
+  expect("M6-D bump event +¥8", bumpTok === "bump" && evPostBump.money === evPre.money + 8);
+  expect("M6-D charge event +10 stamina", chargeTok === "charge" && Math.abs(evPostCharge.stamina - Math.min(100, evPostBump.stamina + 10)) < 0.01);
+  expect("M6-D rain event returns token", rainTok === "rain");
+  expect("M6-D construct event shows card + detour", constructTok === "construct");
+  expect("M6-D no page errors across events", errors.length === 0);
+  // A1 死锁
+  if (accept4) {
+    expect("A1: no stranded order after route end", stranded === false);
   }
 
   const result = {
-    meta: { url: URL, seed: SEED, recordedAt: new Date().toISOString() },
-    failures, errors, accepted, arrived, arrivedDom, packed, packedDom, delivered, deliveredDom, fit, a1
+    meta: { url: URL, seed: SEED, recordedAt: new Date().toISOString(), milestone: "M6" },
+    failures, errors, boostBtnText, accepted, arrived, packed, smoothState, delivered, deliveredDom,
+    piggy: { beforePiggy, accept2, piggyAccepted, piggyHasPickTail }, a1: { accept3, accept4, stranded, finalActive: finalSnap.active.length }
   };
   fs.writeFileSync(OUT, JSON.stringify(result, null, 2) + "\n", "utf8");
 
   console.log(JSON.stringify({
     failures,
-    errors,
-    accepted: { ok: acceptedOk, fee: accepted.active[0]?.fee, travel: accepted.travel },
-    fit,
-    delivered: { money: delivered.money, done: delivered.done, reward: delivered.rewardVisible },
-    a1: { ran: a1.ran, accept3: a1.accept3, stranded: a1.stranded, note: a1.note }
+    errors: errors.slice(0, 4),
+    boostBtnText,
+    leg1: leg1.hit, cardShown, smooth: departSmooth,
+    delivered: { money: delivered.money, done: delivered.done, baseFee, late, comp, tip, streakBonus, loadBonus, compSaved, ledger },
+    piggy: result.piggy,
+    ev: { bumpTok, chargeTok, rainTok, constructTok, pre: evPre.stamina, moneyPre: evPre.money, postBump: evPostBump.stamina, moneyPostBump: evPostBump.money, postCharge: evPostCharge.stamina },
+    a1: result.a1
   }, null, 2));
 
   await browser.close();

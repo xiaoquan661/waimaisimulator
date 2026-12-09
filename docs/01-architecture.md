@@ -127,7 +127,7 @@ localStorage["delivery-save"] = JSON.stringify({
 
 `saveGame()` 在 `renderAll()` 中调用，因此只在结构性刷新时写入；单纯的每帧移动不会实时持久化体力。刷新页面会丢失 `activeOrders`、`route`、`autoDispatch`，但保留资产/车辆/装备/完成数/体力。
 
-## 8. 优化改造后的结构变化（2026-12-09，M1–M4）
+## 8. 优化改造后的结构变化（2026-12-09，M1–M6）
 
 ### 8.1 数据真源
 
@@ -144,6 +144,10 @@ localStorage["delivery-save"] = JSON.stringify({
 | `lastGameHour` | 游戏小时游标，驱动高峰时段切换 `onHourChange()` |
 | `lastStretchDay` | 每日 +20 体力赠送去重 |
 | `els` / `reducedMotion` | 每帧路径的 DOM 引用缓存与动效偏好单例 |
+| `boostCharges` / `boostCooldownUntil` | M6-A boost 每单 3 格配额与冷却（`refillBoost()` 周期重置） |
+| `lastRouteMode` / `tripBumpMult` / `tripSpeedMult` | M6-C 路线档位（fast/smooth/piggyback）与本程颠簸·速度乘子 |
+| `nextEventAt` / `rainUntil` / `pendingEventCard` / `eventSuppressed` | M6-D 路上事件节奏、雨天计时、当前卡、测试开关 |
+| `rafHandle` | 保存初始 rAF 句柄，`pause()` 才能真正停链（防与 `step()` 双轨致 dt 倒退） |
 
 ### 8.3 调度与判定
 
@@ -151,22 +155,35 @@ localStorage["delivery-save"] = JSON.stringify({
 - 新增 `packBoxFits()` / `canFitRects()` / `canFitIncoming()` 轴对齐装箱判定，替代原"体积×0.72"粗筛；接单拦截 + 装箱面板 `#return-order` 退单救济两层防线。
 - 移动块重写：体力上限只约束常规里程，加速里程单独结算不吞（`paid`/`free` 分离）。
 
-### 8.4 存档 v3
+### 8.4 存档 v3 → v4
 
 ```js
-{ saveVersion: 3, money, level, equip, done, stamina, autoDispatch, streak,
-  stretchDay, riderPos, travel, resting,
+{ saveVersion: 4, money, level, equip, done, stamina, autoDispatch, streak,
+  stretchDay, routeMode, riderPos, travel, resting,
   route: [{ x, y, pick, oid }],
-  orders: [{ id, k, ..., picked, deadlineLeft, items: [{ locked, box, pos, angle, maxTilt }] }] }
+  orders: [{ id, k, ..., picked, deadlineLeft, deadlineTotal, items: [{ locked, box, pos, angle, maxTilt }] }] }
 ```
 
-- 在途订单、刚体位姿、路线、骑手位置、自动派单开关全部持久化；deadline 存"剩余秒数"。
+- 在途订单、刚体位姿、路线、骑手位置、自动派单/路线档位开关全部持久化；deadline 存"剩余秒数"。
 - `renderAll` 尾部改为 `scheduleSaveSoon()`（300ms 去抖），gameLoop 每秒兜底、`visibilitychange/pagehide` 强制落盘。
-- 旧档（v1/v2）真迁移，未知等级不再清零。
+- 旧档真迁移，未知等级不再清零；**v3→v4**：M6 `SPEED_ARCADE` 提速后旧档剩余时限过于宽松 → 恢复时钳进"当前时限 × 0.6"。
 
 ### 8.5 回放与测试钩子
 
-`__OHMYGAME_PLAYTEST__` 新增 `pause() / step(n, dtMs, {suppressRender}) / resume() / canFitCount(k, n) / gameHour / streak`，配合 `tools/replay.cjs` 实现固定种子 + 固定步长的确定性回放（M3 行为等价门禁）。
+`__OHMYGAME_PLAYTEST__` 新增 `pause() / step(n, dtMs, {suppressRender}) / resume() / canFitCount(k, n) / depart(mode) / events(bool) / forceEventKind(name) / gameHour / streak / boostCharges`，配合 `tools/replay.cjs` 实现固定种子 + 固定步长的确定性回放（M3 行为等价门禁）。`events(false)` 供端到端阶段1账目核对关闭随机事件保证确定性。
+
+### 8.5b M6 决策注入新增函数
+
+- `deadlineFraction()`：手头最紧订单的剩余时限比，驱动 boost 告急翻倍。
+- `packScoreOf(order)` + `packScore/loadBonus`：铺箱评分与装载奖励（结算项）。
+- `startDeliveryTravel(mode)` + `askRouteMode(onPick)`：路线三档与本程颠簸/速度乘子、选路卡。
+- `armNextEvent / rollRoadEvent / showEventCard / detourRoute / forceBumpNow`：路上事件（`rollRoadEvent` 返回命中标签供测试）。
+- `SPEED_ARCADE`：世界移速倍率（`speedUnitsPerSec` 内乘入，km/时限/体力派生自动重标）。
+
+### 8.5c gameLoop dt 钳位（M6 稳定性）
+
+`gameLoop` 顶部对 rAF/step 混用时可能出现的非有限或倒退 dt 做钳制
+（`P = isFinite ? clamp(rawDt, 0, 0.04) : 0`），避免异常帧污染 `gameSec`/`stamina`（真实浏览器后台节流也会给巨大 dt，属通用健壮性）。
 
 ### 8.6 表现层
 

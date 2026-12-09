@@ -65,6 +65,14 @@
 - ✅ 超时假约束、只挑寿司、18 级后物理无颠簸、"箱内可调"假承诺、接单强制弹窗、加速吞预算、
   隐藏体力→加速转化、每帧 matchMedia/innerHTML、`findIndex(f=>true)`、polyfill 常驻 observer、
   snapshot order/item 字段错位 → 见 `docs/02-systems.md` §10 与 git log（M1–M4）。
+- ✅ **负结算**（端到端实测曾出现净收益 −¥32，赔偿倒超配送费）→ M6 赔偿封顶 `min(Σ, 0.6×gross)`，
+  净收入结构上恒 ≥ 0.4×gross ≥ 0，结算弹窗显示"封顶免赔"。
+- ✅ **无限加速=跳过行程**的伪决策 → M6-A boost 每单 3 格 + 3 秒冷却 + 时限告急翻倍。
+- ✅ **自动行驶段空窗无聊**（步行一单 ~24 分钟纯等）→ M6-A `SPEED_ARCADE=5`（步行单 ~4 分钟）
+  + M6-C 出发路线三选一 + M6-D 路上事件，把空窗变成"规划+处置"时刻。
+- ✅ **装箱只有通过/不通过** → M6-B 铺箱评分（重心低 55% + 摆得正 45% × 占用系数），≥75 分给装载奖励。
+- ✅ **初始 rAF 句柄未保存** → `pause()` 的 `cancelAnimationFrame(0)` 停不住首链，与 `step()` 虚拟时钟双轨、
+  dt 可倒退致体力抖动；M6 起 `rafHandle = requestAnimationFrame(gameLoop)` 并钳 dt 到 [0,0.04]。
 
 ## 尚未完成的可选工作
 

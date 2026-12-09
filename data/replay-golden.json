@@ -30,10 +30,10 @@
       "resting": false,
       "bumpCount": 0,
       "pos": {
-        "x": 125.75,
+        "x": 148.73,
         "y": 90
       },
-      "stamina": 99.617,
+      "stamina": 98.085,
       "route": 2,
       "active": [
         {
@@ -41,7 +41,7 @@
           "fee": 28,
           "picked": false,
           "locked": false,
-          "remaining": 1911
+          "remaining": 495
         }
       ],
       "preview": 3,
@@ -50,16 +50,16 @@
       "rush": false
     },
     "2400": {
-      "money": 0,
+      "money": 8,
       "done": 0,
       "travel": true,
       "resting": false,
-      "bumpCount": 0,
+      "bumpCount": 1,
       "pos": {
-        "x": 143.25,
+        "x": 236.23,
         "y": 90
       },
-      "stamina": 98.45,
+      "stamina": 94.468,
       "route": 2,
       "active": [
         {
@@ -67,7 +67,7 @@
           "fee": 28,
           "picked": false,
           "locked": false,
-          "remaining": 1881
+          "remaining": 465
         }
       ],
       "preview": 3,
@@ -76,24 +76,24 @@
       "rush": false
     },
     "5400": {
-      "money": 0,
+      "money": 8,
       "done": 0,
       "travel": true,
       "resting": false,
-      "bumpCount": 0,
+      "bumpCount": 3,
       "pos": {
-        "x": 172.41,
-        "y": 90
+        "x": 300,
+        "y": 172.06
       },
-      "stamina": 96.506,
-      "route": 2,
+      "stamina": 84.746,
+      "route": 1,
       "active": [
         {
           "id": 1,
           "fee": 28,
           "picked": false,
           "locked": false,
-          "remaining": 1831
+          "remaining": 415
         }
       ],
       "preview": 3,
@@ -102,24 +102,24 @@
       "rush": false
     },
     "6000": {
-      "money": 0,
+      "money": 8,
       "done": 0,
       "travel": true,
       "resting": false,
-      "bumpCount": 0,
+      "bumpCount": 3,
       "pos": {
-        "x": 178.25,
-        "y": 90
+        "x": 300,
+        "y": 201.22
       },
-      "stamina": 96.117,
-      "route": 2,
+      "stamina": 82.802,
+      "route": 1,
       "active": [
         {
           "id": 1,
           "fee": 28,
           "picked": false,
           "locked": false,
-          "remaining": 1821
+          "remaining": 405
         }
       ],
       "preview": 3,
@@ -128,24 +128,24 @@
       "rush": true
     },
     "6600": {
-      "money": 0,
+      "money": 8,
       "done": 0,
       "travel": true,
       "resting": false,
-      "bumpCount": 0,
+      "bumpCount": 4,
       "pos": {
-        "x": 184.08,
-        "y": 90
+        "x": 300,
+        "y": 230.39
       },
-      "stamina": 95.728,
-      "route": 2,
+      "stamina": 80.857,
+      "route": 1,
       "active": [
         {
           "id": 1,
           "fee": 28,
           "picked": false,
           "locked": false,
-          "remaining": 1811
+          "remaining": 395
         }
       ],
       "preview": 3,
@@ -154,24 +154,24 @@
       "rush": true
     },
     "7800": {
-      "money": 0,
+      "money": 8,
       "done": 0,
-      "travel": true,
+      "travel": false,
       "resting": false,
-      "bumpCount": 0,
+      "bumpCount": 4,
       "pos": {
-        "x": 195.75,
-        "y": 90
+        "x": 300,
+        "y": 250
       },
-      "stamina": 94.95,
-      "route": 2,
+      "stamina": 80.213,
+      "route": 0,
       "active": [
         {
           "id": 1,
           "fee": 28,
-          "picked": false,
+          "picked": true,
           "locked": false,
-          "remaining": 1791
+          "remaining": 375
         }
       ],
       "preview": 3,
@@ -180,24 +180,24 @@
       "rush": true
     },
     "9600": {
-      "money": 0,
+      "money": 8,
       "done": 0,
-      "travel": true,
+      "travel": false,
       "resting": false,
-      "bumpCount": 1,
+      "bumpCount": 4,
       "pos": {
-        "x": 213.25,
-        "y": 90
+        "x": 300,
+        "y": 250
       },
-      "stamina": 93.784,
-      "route": 2,
+      "stamina": 81.713,
+      "route": 0,
       "active": [
         {
           "id": 1,
           "fee": 28,
-          "picked": false,
+          "picked": true,
           "locked": false,
-          "remaining": 1761
+          "remaining": 345
         }
       ],
       "preview": 3,
@@ -206,24 +206,24 @@
       "rush": false
     },
     "10200": {
-      "money": 0,
+      "money": 8,
       "done": 0,
-      "travel": true,
+      "travel": false,
       "resting": false,
-      "bumpCount": 1,
+      "bumpCount": 4,
       "pos": {
-        "x": 219.08,
-        "y": 90
+        "x": 300,
+        "y": 250
       },
-      "stamina": 93.395,
-      "route": 2,
+      "stamina": 82.213,
+      "route": 0,
       "active": [
         {
           "id": 1,
           "fee": 28,
-          "picked": false,
+          "picked": true,
           "locked": false,
-          "remaining": 1751
+          "remaining": 335
         }
       ],
       "preview": 3,

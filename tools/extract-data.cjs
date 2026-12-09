@@ -38,7 +38,20 @@ const wanted = new Set([
   "BASE_OFFERS",
   "STREAK_STEP",
   "STREAK_CAP",
-  "TIP_RATE"
+  "TIP_RATE",
+  "SPEED_ARCADE",
+  "BOOST_CHARGES",
+  "BOOST_COOLDOWN_MS",
+  "BOOST_EMERGENCY_FRAC",
+  "BOOST_EMERGENCY_MULT",
+  "SMOOTH_SPEED",
+  "SMOOTH_BUMP",
+  "PIGGY_FEE",
+  "PIGGY_TIME",
+  "LOAD_SCORE_GATE",
+  "LOAD_BONUS_RATE",
+  "EVENT_GAP_SEC",
+  "COMP_CAP"
 ]);
 const raw = {};
 
@@ -91,9 +104,9 @@ const data = {
     source: "https://www.ohmygame.ai/g/92rn54",
     iframe: "https://g-f1c4d388-9694-4a14-b6cc-91b596fa7e39.ohmygame.zone/",
     saveKey: "delivery-save",
-    saveVersion: 3,
+    saveVersion: 4,
     engine: "Canvas 2D + matter-js",
-    variant: "optimized (M2 策略经营向)",
+    variant: "optimized (M2 策略经营 + M6 决策注入，自动寻路保留)",
     lastExtracted: "2026-12-09"
   },
   world: {
@@ -112,7 +125,9 @@ const data = {
     snackPrice: raw.STAMINA_SNACK_PRICE,
     snackGain: raw.STAMINA_SNACK_GAIN,
     boostFraction: raw.BOOST_FRACTION,
-    boostCostsStamina: false,
+    boostCharges: raw.BOOST_CHARGES,
+    boostCooldownMs: raw.BOOST_COOLDOWN_MS,
+    boostEmergency: { frac: raw.BOOST_EMERGENCY_FRAC, mult: raw.BOOST_EMERGENCY_MULT },
     bumpFlashMs: 450,
     postRewardLockMs: 450
   },
@@ -120,7 +135,8 @@ const data = {
   destinations: raw.DESTINATIONS,
   foods,
   vehicles,
-  speedUnits: vehicles.map((v) => v.speedKmh * raw.WORLD_UNITS_PER_KM / 3600),
+  speedArcade: raw.SPEED_ARCADE,
+  speedUnits: vehicles.map((v) => v.speedKmh * raw.WORLD_UNITS_PER_KM * raw.SPEED_ARCADE / 3600),
   orderRules: {
     offerCount: 3,
     minItems: 1,
@@ -133,6 +149,8 @@ const data = {
     offerSpawn: "a=120+(id%9)*180,90+(id%6)*160; b=120+((id+2)%9)*180,90+((id+1)%6)*160",
     deadlineFormula: "ceil(distance/speedUnitsPerSec*1.2+150) gameSec seconds",
     latePenalty: "factor = clamp(1 - 0.04*lateMinutes, 0.25, 1); fee *= factor",
+    compensationCap: raw.COMP_CAP,
+    capFormula: "compensation = min(sumItemDamage, round(gross * 0.6)); net >= 0.4*gross >= 0",
     payoutFormula: "round(fee*lateFactor*(thermal?1.2:1)) - compensation",
     acceptCheck: "canFit: axis-aligned upright packing across boxes (replaces volume*0.72)",
     returnOrderFine: "round(fee*0.5), only offered when geometrically impossible"

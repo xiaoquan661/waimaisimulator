@@ -33,7 +33,7 @@ check("vehicle count", DATA.vehicles.length, 20);
 check("food count", DATA.foods.length, 5);
 check("shops", DATA.shops.length, 5);
 check("destinations", DATA.destinations.length, 4);
-check("saveVersion", DATA.meta.saveVersion, 3);
+check("saveVersion", DATA.meta.saveVersion, 4);
 check("v0 name", v0.name, "步行");
 near("v0 speed (A5 提速)", v0.speedKmh, 7);
 check("v0 pack width", v0.packWidth, 240);
@@ -72,7 +72,8 @@ check("fee premiums", DATA.orderRules.feePremium, [1, 0.85, 1.35, 1.5, 1.15]);
 
 // ── 公式镜像 ──
 function orderFee(k, n) { return Math.round((20 + k * 5 + (n - 1) * 8) * DATA.orderRules.feePremium[k]); }
-function timeLimit(units, kmh) { return Math.ceil(units / (kmh * 300 / 3600) * 1.2 + 150); }
+function speedUnitsArc(kmh) { return kmh * DATA.world.worldUnitsPerKm * DATA.speedArcade / 3600; }
+function timeLimit(units, kmh) { return Math.ceil(units / speedUnitsArc(kmh) * 1.2 + 150); }
 function lateFactor(min) { return Math.max(0.25, 1 - 0.04 * min); }
 function bumpInterval(unitsPerSec) { return Math.max(30, 90 - unitsPerSec * 4); }
 // 与 readable.js 同步实现的几何装箱镜像
@@ -127,15 +128,18 @@ check("fee k1 n2 (寿司打折)", orderFee(1, 2), Math.round(33 * 0.85));
 check("fee k3 n1 (汤面溢价)", orderFee(3, 1), Math.round(35 * 1.5));
 check("fee k2 n3 (咖啡溢价)", orderFee(2, 3), Math.round(46 * 1.35));
 ok("risk foods pay more than sealed", orderFee(3, 2) > orderFee(1, 2));
-check("timeLimit v0 typical", timeLimit(860, 7), 1920);
+// M6-A：arcade 提速后典型步行单全程 ~4-5 分钟，时限留足富余但可推理
+check("timeLimit v0 typical (arcade)", timeLimit(860, 7), 504);
+ok("walk first-order deadline within 5-9min", timeLimit(860, 7) >= 300 && timeLimit(860, 7) <= 540);
+ok("top bike typical drive under 90s", 1100 / speedUnitsArc(45) < 90);
 check("late 0min", lateFactor(0), 1);
 check("late 10min", lateFactor(10), 0.6);
 check("late cap at 75%", lateFactor(30), 0.25);
 check("late beyond cap", lateFactor(120), 0.25);
-near("bump interval v0", bumpInterval(7 * 300 / 3600), 90 - 0.5833333333 * 4);
-near("bump interval v10", bumpInterval(29 * 300 / 3600), 90 - (29 * 300 / 3600) * 4);
+near("bump interval v0", bumpInterval(speedUnitsArc(7)), 90 - speedUnitsArc(7) * 4);
+near("bump interval v10", bumpInterval(speedUnitsArc(29)), 90 - speedUnitsArc(29) * 4);
 check("bump floor (≥110 units/s)", bumpInterval(111), 30);
-ok("bump interval shrinks with speed", bumpInterval(7 * 300 / 3600) > bumpInterval(48 * 300 / 3600));
+ok("bump interval shrinks with speed", bumpInterval(speedUnitsArc(7)) > bumpInterval(speedUnitsArc(45)));
 // 几何判定核心用例（A2）
 check("fit 1 pizza v0", canFit(v0, [4]), true);
 check("fit 3 pizza v0 impossible", canFit(v0, [4, 4, 4]), false);
@@ -150,21 +154,40 @@ check("fit 2 sushi v0", canFit(v0, [1, 1]), true);
 const legacyVolumePasses = 3 * 14625 <= DATA.vehicles[10].cargoCapacity;
 ok("legacy volume check was wrong (regression witness)", legacyVolumePasses && !canFit(DATA.vehicles[10], [4, 4, 4]));
 
-// ── 源码关键行为存在性 ──
-ok("deadline on gameSec", SRC.includes("P.deadlineSec = gameSec + timeLimitSeconds(P)"));
+// ── 源码关键行为存在性 ──（SRC 用 \r\n，断言一律换行无关）
+ok("deadline on gameSec", SRC.includes("P.deadlineTotal = timeLimitSeconds(P)") && SRC.includes("P.deadlineSec = gameSec + P.deadlineTotal"));
 ok("no Date.now deadlines", !SRC.includes("Date.now() + timeLimit"));
 ok("regen disabled while moving", SRC.includes("} else if (!isTraveling) {"));
 ok("rest resume threshold", SRC.includes("stamina >= REST_RESUME_STAMINA"));
 ok("snack replaces ad", SRC.includes("STAMINA_SNACK_PRICE") && !SRC.includes("stamina = 100;"));
-ok("dispatchNext used at route end", /if \(!route\.length\) \{[\s\S]{0,200}dispatchNext\(\);/.test(SRC));
+ok("dispatchNext used at route end", /if \(!route\.length\) \{[\s\S]{0,400}dispatchNext\(\);/.test(SRC));
 ok("tilt gated to traveling", SRC.includes("!p.body || !isTraveling"));
 ok("lateFactor in payout", SRC.includes("lateFactor *"));
-ok("save v3 orders persisted", SRC.includes("saveVersion: 3") && SRC.includes("orders: activeOrders.map"));
+ok("save v4 orders persisted", SRC.includes("saveVersion: 4") && SRC.includes("orders: activeOrders.map"));
 ok("autoDispatch persisted", SRC.includes("autoDispatch,"));
 ok("scheduleSave debounce", SRC.includes("setTimeout(() => {") && SRC.includes("flushSave"));
 ok("no legacy modulepreload polyfill", !SRC.includes("new MutationObserver") && !SRC.includes('import { T }'));
 ok("no dead recover buttons", !SRC.includes("deliveryRecoverStaminaElement"));
 ok("matchMedia still per frame (M3 target)", SRC.includes("matchMedia(\"(prefers-reduced-motion: reduce)\")"));
+// ── M6 决策注入关键行为 ──
+ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 5") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
+ok("boost quota decrements", SRC.includes("boostCharges--") && SRC.includes("boostCharges <= 0"));
+ok("boost emergency doubling", SRC.includes("deadlineFraction() < BOOST_EMERGENCY_FRAC"));
+ok("boost refill on cycle end", SRC.includes("refillBoost()"));
+ok("boost capped at charges", SRC.includes("boostCharges > 0 && performance.now() >= boostCooldownUntil"));
+ok("packScore computed", SRC.includes("function packScoreOf(order)") && SRC.includes("o.packScore = packScoreOf(o)"));
+ok("load bonus gated", SRC.includes("o.packScore >= LOAD_SCORE_GATE ? Math.round(o.fee * LOAD_BONUS_RATE) : 0"));
+ok("settlement adds loadBonus", SRC.includes("+ T.o.tip + (T.o.loadBonus || 0)"));
+ok("route choice UI", SRC.includes("function askRouteMode(onPick)") && SRC.includes('card.className = "ld-route-choice"'));
+ok("three route modes", SRC.includes('"smooth" ? SMOOTH_SPEED') && SRC.includes('mode === "piggyback"') && SRC.includes("route.unshift"));
+ok("smooth slows & damps", SRC.includes("tripSpeedMult = mode === \"smooth\"") && SRC.includes("tripBumpMult = mode === \"smooth\""));
+ok("bump interval reads trip & rain", SRC.includes("* tripBumpMult") && SRC.includes("gameSec < rainUntil ? base * 0.6 : base"));
+ok("piggyback auto-accepts & extends route", SRC.includes("piggy.deadlineTotal = Math.ceil(timeLimitSeconds(piggy) * PIGGY_TIME)") && /legPoints\(P, \{[\s\S]{0,40}\.\.\.piggy\.a/.test(SRC));
+ok("old save deadline clamp (v<4)", SRC.includes("(s.saveVersion ?? 2) < 4") && SRC.includes("timeLimitSeconds(o) * 0.6"));
+ok("events: card & roll", SRC.includes("function rollRoadEvent()") && SRC.includes('showEventCard("🚧 前方道路施工"'));
+ok("events: rain/bump/charge", SRC.includes("rainUntil = gameSec + 30") && SRC.includes("bumpAccumulator += bumpIntervalUnits();") && SRC.includes("stamina + 10"));
+ok("events armed per leg", SRC.includes("armNextEvent()") && SRC.includes("nextEventAt = gameSec + 8 + Math.random() * 10"));
+ok("routeMode persisted", SRC.includes("routeMode: lastRouteMode") && SRC.includes("savedGame.routeMode ?? \"fast\""));
 
 // ── DOM 基线（M2 后重录）──
 check("baseline errors", BASE.errors, []);
@@ -210,7 +233,9 @@ function streakMultFor(s) { return 1 + 0.06 * Math.min(s, 5); }
 check("streak cap at 5", [streakMultFor(5), streakMultFor(99)], [1.3, 1.3]);
 check("streak 0 neutral", streakMultFor(0), 1);
 ok("settlement uses streak/tip", SRC.includes("T.o.streakMult = streakMult()") && SRC.includes("T.o.tip = clean"));
-ok("clean = on-time & zero damage", SRC.includes("T.o.lateMin === 0 && (T.o.compensation || 0) === 0"));
+ok("clean = on-time & zero raw damage", SRC.includes("T.o.lateMin === 0 && compRaw === 0"));
+ok("compensation capped at 60% gross", SRC.includes("Math.min(compRaw, Math.round(gross * COMP_CAP))") && DATA.orderRules.compensationCap !== false);
+ok("initial rAF handle captured", SRC.includes("rafHandle = requestAnimationFrame(gameLoop)"));
 ok("tip gate half tolerance", SRC.includes("T.o.maxTilt < T.o.tolerance * 0.5"));
 ok("streak reset on late/damage/return", SRC.includes("streak = clean ? streak + 1 : 0") && SRC.includes("streak = 0; // 退单视同失约"));
 ok("hour watcher in loop", SRC.includes("if (hourNow !== lastGameHour)"));
@@ -220,7 +245,7 @@ ok("overlay links in page", true);
 const LOCAL_HTML = fs.readFileSync(path.join(ROOT, "local/index.html"), "utf8");
 ok("local page uses overlay css", LOCAL_HTML.includes("./assets/overlay.css") && LOCAL_HTML.includes("./assets/local.css") && !LOCAL_HTML.includes("../raw/assets/"));
 ok("overlay file exists", fs.existsSync(path.join(ROOT, "local/assets/overlay.css")) && fs.existsSync(path.join(ROOT, "local/assets/local.css")));
-ok("streak persisted", SRC.includes("streak,\n    stretchDay"));
+ok("streak & routeMode persisted", SRC.includes("streak,") && SRC.includes("routeMode: lastRouteMode"));
 ok("playtest exposes step/pause", SRC.includes("step: (n, dtMs") && SRC.includes("pause: ()"));
 
 // ── 构建验收 ──
