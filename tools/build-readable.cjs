@@ -177,6 +177,20 @@ function renameBindings(source) {
   return { ast, renamed, missing };
 }
 
+// ── 防覆盖护栏 ──
+// 2026-12-09 起 src/game/lane-delivery.readable.js 是玩法优化改造后的唯一真源，
+// 重跑本脚本会用 wakaru 原始产物整体覆盖其中的修改。
+// 仅当输出比 src/wakaru/entry.js 旧（或显式 --force）时才允许重建。
+if (fs.existsSync(OUT_GAME) && !process.argv.includes("--force")) {
+  const tEntry = fs.statSync(ENTRY).mtimeMs;
+  const tOut = fs.statSync(OUT_GAME).mtimeMs;
+  if (tOut > tEntry) {
+    console.error("拒绝执行：lane-delivery.readable.js 已是优化改造后的唯一真源，重建会覆盖修改。");
+    console.error("确需从 wakaru 产物重建时，先提交当前改动，再传 --force。");
+    process.exit(1);
+  }
+}
+
 const source = fs.readFileSync(ENTRY, "utf8");
 const { vendor, game } = extractVendor(source);
 const { ast, renamed, missing } = renameBindings(normalizePolyfill(game));
