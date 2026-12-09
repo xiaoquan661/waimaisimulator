@@ -102,12 +102,26 @@ let previewOrder = null;
 let riderHeading = 0;
 let stamina = Math.max(0, Math.min(100, savedGame.stamina ?? 100));
 let resting = stamina <= 0;
-const STAMINA_REGEN_PER_SEC = 0.08;
+// ── M2 体力经济（A4/A8）──
+// 原实现：恢复 0.08/s 恒大于任何等级的移动消耗（含步行），体力只有刷加速才会归零，
+// 系统名存实亡。现在：恢复降到 0.05/s 且移动中完全不恢复；耗尽进入休息态，
+// 以 0.6/s 快恢复到 20 点自动续行（消除原来干等 62.5 秒回 5 点的垃圾等待）。
+const STAMINA_REGEN_PER_SEC = 0.05;
+const REST_REGEN_PER_SEC = 0.6;
+const REST_RESUME_STAMINA = 20;
+// A3：游戏时钟。deadline 不再挂 Date.now() 墙体时钟（原实现关标签页时间照流，
+// 回来必"超时"），gameSec 只在 rAF 推进的帧里累加，后台停摆。
+let gameSec = 0;
+let lastStretchDay = savedGame.stretchDay ?? "";
+// A8：原"▶广告"按钮直接白送 stamina=100（没有任何广告 SDK）。改为便利店小憩：
+// ¥8 → +40 体力，无冷却，成为真实的小额经济权衡。
+const STAMINA_SNACK_PRICE = 8;
+const STAMINA_SNACK_GAIN = 40;
 function renderStamina() {
   document.body.classList.toggle("stamina-exhausted", resting);
   // 原实现对 #delivery-recover-stamina / #recover-stamina 的每帧查询已删除：
   // 整个 bundle 从未创建这两个元素（docs/05 已记录），属于死代码。
-  const b = resting ? "体力不足 · 休息恢复至5点后继续" : `体力 ${Math.floor(stamina)} / 100 · ${stamina >= 100 ? "体力已满" : "自动恢复中"}`;
+  const b = resting ? `体力不足 · 休息恢复至${REST_RESUME_STAMINA}点后继续` : `体力 ${Math.floor(stamina)} / 100 · ${stamina >= 100 ? "体力已满" : isTraveling ? "行进中不恢复" : "自动恢复中"}`;
   document.querySelectorAll(".stamina-meter").forEach(T => {
     T.classList.toggle("low", stamina < 20);
     T.querySelector("span").textContent = b;
@@ -116,18 +130,32 @@ function renderStamina() {
 }
 // 具名车辆表（替代原 [name, speedFactor, packW, packH, boxes, price] 下标数组 +
 // SPEEDS_KMH / STAMINA_PER_KM 两个平行魔法数组；speedFactor 原版未被任何逻辑读取，已删）。
-const VEHICLES = [{ name: "步行", kmh: 5, boxW: 240, boxH: 145, boxes: 1, price: 0, staminaPerKm: 30 }, { name: "入门自行车", kmh: 10, boxW: 250, boxH: 148, boxes: 1, price: 60, staminaPerKm: 22 }, { name: "城市自行车", kmh: 12, boxW: 260, boxH: 151, boxes: 1, price: 110, staminaPerKm: 20 }, { name: "轻量自行车", kmh: 14, boxW: 270, boxH: 154, boxes: 1, price: 180, staminaPerKm: 18 }, { name: "变速自行车", kmh: 16, boxW: 280, boxH: 157, boxes: 1, price: 280, staminaPerKm: 16 }, { name: "专业自行车", kmh: 18, boxW: 290, boxH: 160, boxes: 1, price: 420, staminaPerKm: 14 }, { name: "入门电动车", kmh: 20, boxW: 300, boxH: 163, boxes: 1, price: 650, staminaPerKm: 12 }, { name: "城市电动车", kmh: 22, boxW: 310, boxH: 166, boxes: 1, price: 900, staminaPerKm: 11 }, { name: "长续航电动车", kmh: 24, boxW: 320, boxH: 169, boxes: 1, price: 1250, staminaPerKm: 10 }, { name: "舒适电动车", kmh: 26, boxW: 330, boxH: 172, boxes: 1, price: 1700, staminaPerKm: 9 }, { name: "高配电动车", kmh: 28, boxW: 220, boxH: 175, boxes: 2, price: 2300, staminaPerKm: 8 }, { name: "旗舰电动车", kmh: 30, boxW: 232, boxH: 178, boxes: 2, price: 3100, staminaPerKm: 7 }, { name: "专业配送电动车", kmh: 32, boxW: 244, boxH: 181, boxes: 2, price: 4200, staminaPerKm: 6 }, { name: "入门摩托车", kmh: 34, boxW: 256, boxH: 184, boxes: 2, price: 5600, staminaPerKm: 5.8 }, { name: "城市摩托车", kmh: 36, boxW: 268, boxH: 187, boxes: 2, price: 7400, staminaPerKm: 5.5 }, { name: "轻型巡航摩托", kmh: 38, boxW: 280, boxH: 190, boxes: 2, price: 9700, staminaPerKm: 5.2 }, { name: "长途摩托车", kmh: 40, boxW: 292, boxH: 193, boxes: 2, price: 12700, staminaPerKm: 4.9 }, { name: "高配巡航摩托", kmh: 42, boxW: 304, boxH: 195, boxes: 2, price: 16500, staminaPerKm: 4.6 }, { name: "旗舰摩托车", kmh: 44, boxW: 316, boxH: 195, boxes: 2, price: 21500, staminaPerKm: 4.3 }, { name: "专业配送摩托", kmh: 45, boxW: 328, boxH: 195, boxes: 2, price: 28000, staminaPerKm: 4 }];
+// M2 节奏与成长曲线（A5）：步行提速 5→7 km/h 把早期单程从 20-35 分钟压到 12-15 分钟；
+// 全队列价格改为 ~1.31-1.34 均匀指数（原 Lv1 ¥60→48、Lv6 ¥650→580、末段 28000→26500，
+// 前期 3-4 单即可换车）；体力消耗按"满体力 ≈ 2-3 单"重新校准（30→20 /km 起）。
+const VEHICLES = [{ name: "步行", kmh: 7, boxW: 240, boxH: 145, boxes: 1, price: 0, staminaPerKm: 20 }, { name: "入门自行车", kmh: 11, boxW: 250, boxH: 148, boxes: 1, price: 48, staminaPerKm: 16 }, { name: "城市自行车", kmh: 13, boxW: 260, boxH: 151, boxes: 1, price: 90, staminaPerKm: 14 }, { name: "轻量自行车", kmh: 15, boxW: 270, boxH: 154, boxes: 1, price: 150, staminaPerKm: 13 }, { name: "变速自行车", kmh: 17, boxW: 280, boxH: 157, boxes: 1, price: 240, staminaPerKm: 12 }, { name: "专业自行车", kmh: 19, boxW: 290, boxH: 160, boxes: 1, price: 360, staminaPerKm: 10.5 }, { name: "入门电动车", kmh: 21, boxW: 300, boxH: 163, boxes: 1, price: 580, staminaPerKm: 9.5 }, { name: "城市电动车", kmh: 23, boxW: 310, boxH: 166, boxes: 1, price: 780, staminaPerKm: 8.8 }, { name: "长续航电动车", kmh: 25, boxW: 320, boxH: 169, boxes: 1, price: 1000, staminaPerKm: 8.2 }, { name: "舒适电动车", kmh: 27, boxW: 330, boxH: 172, boxes: 1, price: 1400, staminaPerKm: 7.5 }, { name: "高配电动车", kmh: 29, boxW: 220, boxH: 175, boxes: 2, price: 2100, staminaPerKm: 7 }, { name: "旗舰电动车", kmh: 31, boxW: 232, boxH: 178, boxes: 2, price: 2800, staminaPerKm: 6.5 }, { name: "专业配送电动车", kmh: 33, boxW: 244, boxH: 181, boxes: 2, price: 3800, staminaPerKm: 6 }, { name: "入门摩托车", kmh: 35, boxW: 256, boxH: 184, boxes: 2, price: 5200, staminaPerKm: 5.8 }, { name: "城市摩托车", kmh: 37, boxW: 268, boxH: 187, boxes: 2, price: 6800, staminaPerKm: 5.4 }, { name: "轻型巡航摩托", kmh: 39, boxW: 280, boxH: 190, boxes: 2, price: 8800, staminaPerKm: 5 }, { name: "长途摩托车", kmh: 41, boxW: 292, boxH: 193, boxes: 2, price: 11400, staminaPerKm: 4.7 }, { name: "高配巡航摩托", kmh: 43, boxW: 304, boxH: 195, boxes: 2, price: 14800, staminaPerKm: 4.5 }, { name: "旗舰摩托车", kmh: 45, boxW: 316, boxH: 195, boxes: 2, price: 19200, staminaPerKm: 4.3 }, { name: "专业配送摩托", kmh: 48, boxW: 328, boxH: 195, boxes: 2, price: 26500, staminaPerKm: 4.2 }];
 if (!savedGame.saveVersion) {
-  level = [0, 1, 6, 12][level] ?? 0;
+  // 旧存档等级映射；原实现对未知等级直接清零（静默回档惩罚），改为保留原值再钳制。
+  level = [0, 1, 6, 12][level] ?? level;
 }
 level = Math.max(0, Math.min(VEHICLES.length - 1, level));
+// A8 补充：每自然日首次进入赠 +20 体力"开工拉伸"，替代原白送的广告恢复。
+{
+  const todayText = new Date().toDateString();
+  if (lastStretchDay !== todayText) {
+    stamina = Math.min(100, stamina + 20);
+    lastStretchDay = todayText;
+  }
+}
+autoDispatch = !!savedGame.autoDispatch;
 const SHOPS = ["巷口饭堂", "小林寿司", "暖暖咖啡", "意面研究所", "一颗披萨"];
 const DESTINATIONS = ["青禾公寓", "湖畔小区", "创意园", "梧桐里"];
 const FOOD_LABELS = ["便当", "寿司", "咖啡", "汤面", "披萨"];
 // 具名餐品表：货值/安全倾角并入本表，删除 createOrder 里重复声明的两遍魔法数组。
 const FOODS = [{ name: "招牌便当", w: 108, h: 67.5, color: "#dfa36c", value: 32, tolerance: 25 }, { name: "寿司拼盘", w: 142.5, h: 54, color: "#8cb79b", value: 48, tolerance: 360 }, { name: "双杯咖啡", w: 67.5, h: 96, color: "#d0a981", value: 26, tolerance: 15 }, { name: "热汤面", w: 90, h: 90, color: "#edb74d", value: 35, tolerance: 10 }, { name: "家庭披萨", w: 150, h: 97.5, color: "#d98c68", value: 68, tolerance: 45 }];
 // 装备表（原 ¥45/¥90 在 L691/L733 双处硬编码，收敛于此）。
-const EQUIPMENT = [{ id: "thermal", name: "保温内胆", desc: "配送费 +20%", price: 45 }, { id: "suspension", name: "减震支架", desc: "稳定性 +15", price: 90 }];
+// M2：内胆 ¥45→40；减震 ¥90→120 且语义升级（A7：不再是"免疫器"，是高速下的减速保险）。
+const EQUIPMENT = [{ id: "thermal", name: "保温内胆", desc: "配送费 +20%", price: 40 }, { id: "suspension", name: "减震支架", desc: "稳定性 +15 · 颠簸冲量 −45%", price: 120 }];
 document.querySelector("#app").innerHTML = '<header><span style="font-size:32px">▧</span><div><h1>巷里速递<span style="color:#8ca47a">.</span></h1><small>LANE DELIVERY / 把热爱准时送达</small></div><div class="stats"><div><small>配送收入</small><br><strong id="money"></strong></div><div><small>已完成</small><br><strong id="done"></strong></div><span class="pill">● 营业中</span></div></header><main><section><div class="panel"><div class="bar"><h2>街区实况 <small> / 青禾街区</small></h2><span id="status" class="tag">等待接单</span></div><div class="map"><canvas id="map"></canvas></div></div><div class="panel packing"><div class="bar"><h2>我的配送箱 <small id="capacity"></small></h2><span class="tag" id="count"></span></div><canvas id="pack"></canvas><div class="foot"><span id="packing-hint">先接单，再把餐品装入配送箱</span><button id="continue-orders">接单大厅</button><button id="go">去配送</button></div></div></section><aside><div class="panel rider-panel"><div class="bar"><h2>我的骑手</h2><span class="tag">成长之路</span></div><div id="rider-art"></div><div id="rider-progress"></div></div><div class="panel"><div class="bar"><h2>接单大厅</h2><label><input id="auto" type="checkbox"> 自动派单</label></div><div id="orders"></div></div><div class="panel" style="margin-top:20px"><div class="bar"><h2>骑手成长</h2><span class="tag">运力升级</span></div><div class="upgrade"><div id="vehicle"></div><p class="muted">更快的速度，更大的配送空间。</p><button id="up"></button><button id="equipment"></button></div></div><p class="muted" style="padding:0 10px;line-height:1.9">配送小贴士<br>先放大餐盒，再利用空隙装入饮品。<br>每份餐品都要完整放入箱内才能出发。</p></aside></main><div class="toast" id="toast"></div>';
 const mainElement = document.querySelector("main");
 const riderPanel = document.querySelector(".rider-panel");
@@ -199,16 +227,23 @@ for (const p of [wealthDisplay, document.querySelector("#dialog-delivery .dialog
 }
 const staminaDialog = document.createElement("dialog");
 staminaDialog.id = "stamina-dialog";
-staminaDialog.innerHTML = '<div class="stamina-content"><h2>恢复体力</h2><p>补充体力，继续穿行街巷</p><button id="stamina-confirm"><span class="ad-badge">▶ 广告</span> 恢复体力</button><button id="stamina-cancel">继续配送</button></div>';
+staminaDialog.innerHTML = `<div class="stamina-content"><h2>便利店小憩</h2><p>花 ¥${STAMINA_SNACK_PRICE} 买瓶水歇脚，体力 +${STAMINA_SNACK_GAIN}（体力耗尽时也可在此恢复）</p><button id="stamina-confirm">¥${STAMINA_SNACK_PRICE} · 恢复体力</button><button id="stamina-cancel">继续配送</button></div>`;
 document.body.append(staminaDialog);
 staminaDialog.querySelector("#stamina-cancel").onclick = () => staminaDialog.close();
 staminaDialog.querySelector("#stamina-confirm").onclick = () => {
-  stamina = 100;
-  resting = false;
+  if (money < STAMINA_SNACK_PRICE) {
+    return toast("收入不足，买不了这瓶水");
+  }
+  money -= STAMINA_SNACK_PRICE;
+  stamina = Math.min(100, stamina + STAMINA_SNACK_GAIN);
+  if (stamina >= REST_RESUME_STAMINA) {
+    resting = false;
+  }
   renderStamina();
+  renderAll();
   saveGame();
   staminaDialog.close();
-  toast("体力已恢复");
+  toast("小憩片刻，继续出发");
 };
 let pendingDeliveryDialog = null;
 function closeDialog(p) {
@@ -270,8 +305,10 @@ function renderGoButton() {
   qs("#continue-orders").textContent = "接单大厅";
   qs("#go").disabled = p ? false : !activeOrders.length || isTraveling;
   if (p) {
+    // A4：移动中不再恢复体力，毛耗=净耗，预估变得诚实；不足时给出真实的小憩秒数。
     const P = staminaCostOfOrder(previewOrder);
-    qs("#packing-hint").textContent = `预计消耗体力 ${P.toFixed(1)} 点${P > stamina ? " · 当前体力不足，途中需休息" : ""}`;
+    const lack = P - stamina;
+    qs("#packing-hint").textContent = `预计消耗体力 ${P.toFixed(1)} 点${lack > 0 ? ` · 体力不足，途中需小憩约 ${Math.ceil(lack / REST_REGEN_PER_SEC)} 秒（或便利店 ¥${STAMINA_SNACK_PRICE} 补力）` : ""}`;
   }
 }
 function renderFrameUI() {
@@ -293,8 +330,11 @@ function renderFrameUI() {
   packCanvas.style.aspectRatio = `${packWidth()}/400`;
   qs("#count").textContent = `${allItems().length} 件 · 稳定 ${stabilityPct()}%${performance.now() < bumpFlashUntil ? " · 颠簸中" : ""}`;
   const T = activeOrders.length ? `<h3>手头订单 · ${activeOrders.length}</h3>${activeOrders.map(f => {
-    let e = Math.ceil((f.deadline - Date.now()) / 1000);
-    return `<button class="job ${f.compensation ? "damaged" : ""}" data-job="${f.id}"><b>#${f.id} ${f.name} · ${f.items.length} 件</b><span>${f.picked ? f.items.some(l => !l.locked) ? "待装箱" : "待送达" : "待取餐"} · ${e < 0 ? "超时" : "剩余"} ${Math.abs(e)}秒</span><small>${f.items.every(l => l.locked) ? `预计赔偿 ¥${f.compensation || 0} · 最大倾角 ${Math.round(f.maxTilt || 0)}° · ${tiltText(f)}` : `货值 ¥${f.value}  · ${tiltText(f)}`}</small></button>`;
+    // A3：倒计时挂游戏时钟；超时现在按 -4%/分钟扣配送费（封顶 -75%），列表里直接显示预估损失。
+    const e = Math.ceil((f.deadlineSec ?? gameSec) - gameSec);
+    const lateMin = e < 0 ? Math.ceil(-e / 60) : 0;
+    const lateLoss = lateMin ? Math.round(f.fee * (1 - Math.max(0.25, 1 - 0.04 * lateMin))) : 0;
+    return `<button class="job ${f.compensation ? "damaged" : ""}" data-job="${f.id}"><b>#${f.id} ${f.name} · ${f.items.length} 件</b><span>${f.picked ? f.items.some(l => !l.locked) ? "待装箱" : "待送达" : "待取餐"} · ${e < 0 ? "超时" : "剩余"} ${Math.abs(e)}秒${lateMin ? ` · 约 -¥${lateLoss}` : ""}</span><small>${f.items.every(l => l.locked) ? `预计赔偿 ¥${f.compensation || 0} · 最大倾角 ${Math.round(f.maxTilt || 0)}° · ${tiltText(f)}` : `货值 ¥${f.value}  · ${tiltText(f)}`}</small></button>`;
   }).join("")}` : '<p class="muted">暂无订单，去接单大厅开始营业</p>';
   if (activeJobsEl.innerHTML !== T) {
     activeJobsEl.innerHTML = T;
@@ -399,7 +439,8 @@ function showNextReward() {
     order,
     fee
   } = rewardQueue.shift();
-  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${order.grossFee > order.fee ? `<div class="row"><span>保温装备加成</span><b>+ ¥${order.grossFee - order.fee}</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div><div class="row"><span>倾倒赔偿</span><b>− ¥${order.compensation || 0}</b></div><div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p><button id="claim-reward">收下奖励</button></div>`;
+  const latePenalty = order.lateMin ? Math.round(order.fee * 0.04 * Math.min(order.lateMin, 18.75)) : 0;
+  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${order.lateMin ? `<div class="row"><span>超时 ${order.lateMin} 分钟（-4%/分）</span><b>− ¥${latePenalty}</b></div>` : ""}${!order.lateMin && order.grossFee > order.fee ? `<div class="row"><span>保温装备加成</span><b>+ ¥${order.grossFee - order.fee}</b></div>` : order.lateMin && equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div><div class="row"><span>倾倒赔偿</span><b>− ¥${order.compensation || 0}</b></div><div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p><button id="claim-reward">收下奖励</button></div>`;
   const claimRewardElement = rewardDialog.querySelector("#claim-reward");
   claimRewardElement.disabled = true;
   setTimeout(() => {
@@ -438,16 +479,79 @@ function toast(p) {
     qs("#toast").hidePopover();
   }, 1700);
 }
+// B15：存档 v3。新增 autoDispatch/stretchDay 与完整在途状态
+// （订单/餐品刚体位姿/路线/骑手位置/以"剩余秒数"表示的截止时间），刷新不再丢单。
+// deadline 存剩余额外秒数而非墙钟时间戳，配合 A3 的游戏时钟语义。
 function saveGame() {
   localStorage.setItem("delivery-save", JSON.stringify({
-    saveVersion: 2,
+    saveVersion: 3,
     money,
     level,
     equip: equipmentLevel,
     done,
-    stamina
+    stamina,
+    autoDispatch,
+    stretchDay: lastStretchDay,
+    riderPos,
+    travel: isTraveling,
+    resting,
+    route: route.map(w => ({
+      x: w.x,
+      y: w.y,
+      pick: !!w.pick,
+      oid: w.o ? w.o.id : null
+    })),
+    orders: activeOrders.map(o => ({
+      id: o.id,
+      k: o.k,
+      name: o.name,
+      fee: o.fee,
+      value: o.value,
+      tolerance: o.tolerance,
+      a: o.a,
+      b: o.b,
+      picked: !!o.picked,
+      deadlineLeft: o.deadlineSec != null ? o.deadlineSec - gameSec : null,
+      maxTilt: o.maxTilt || 0,
+      compensation: o.compensation || 0,
+      items: o.items.map(i => ({
+        k: i.k,
+        locked: !!i.locked,
+        box: i.box ? packBoxes.indexOf(i.box) : -1,
+        maxTilt: i.maxTilt || 0,
+        compensation: i.compensation || 0,
+        pos: i.body ? { x: i.body.position.x, y: i.body.position.y } : null,
+        angle: i.body ? i.body.angle : 0
+      }))
+    }))
   }));
 }
+// B12：renderAll 尾部原来每次结构性刷新都同步写 localStorage（装箱连环触发时是 IO 热点）。
+// 改为 300ms 尾沿去抖 + gameLoop 每秒兜底 + 页面隐藏/卸载立即落盘。
+let saveTimer = null;
+let lastPersistSec = 0;
+function scheduleSaveSoon() {
+  if (saveTimer) {
+    return;
+  }
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    saveGame();
+  }, 300);
+}
+function flushSave() {
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  saveGame();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    flushSave();
+  }
+});
+window.addEventListener("pagehide", flushSave);
 function rebuildPackBodies() {
   packWallBodies.forEach(P => Composite.remove(engine.world, P));
   packWallBodies = [];
@@ -466,10 +570,48 @@ function rebuildPackBodies() {
 function allItems() {
   return activeOrders.flatMap(p => p.items);
 }
+// ── M2 订单生成与定价（A6）──
+// 原实现 orderSeq%5 轮换 + 固定费用：寿司容差360永不出险却拿标准费，是"只挑寿司"的
+// 唯一理性解。现在：加权抽取 + 解锁门槛（新手先学便当/寿司/咖啡）+ 风险溢价定价
+//（咖啡 1.35 / 汤面 1.5 倍，寿司 0.85 折买确定性），份数受当前车型几何槽位约束
+//（从源头消灭 A2 类"永远装不完"的死局单）。
+const FEED_WEIGHT = [0.28, 0.20, 0.18, 0.16, 0.18];
+const FEED_UNLOCK = [0, 0, 0, 4, 10];
+const FEE_PREMIUM = [1, 0.85, 1.35, 1.5, 1.15];
+function pickFoodKind() {
+  const pool = [];
+  for (let i = 0; i < FOODS.length; i++) {
+    if (done >= FEED_UNLOCK[i] && canFitRects([{ w: FOODS[i].w, h: FOODS[i].h }])) {
+      pool.push(i);
+    }
+  }
+  if (!pool.length) {
+    return 0;
+  }
+  const weights = pool.map(i => FEED_WEIGHT[i]);
+  const total = weights.reduce((s, w) => s + w, 0);
+  let r = Math.random() * total;
+  for (let j = 0; j < pool.length; j++) {
+    r -= weights[j];
+    if (r <= 0) {
+      return pool[j];
+    }
+  }
+  return pool[pool.length - 1];
+}
+function maxItemCount(k) {
+  for (let n = 3; n >= 2; n--) {
+    if (canFitRects(Array.from({ length: n }, () => ({ w: FOODS[k].w, h: FOODS[k].h })))) {
+      return n;
+    }
+  }
+  return 1;
+}
 function createOrder() {
-  let k = orderSeq++ % 5;
+  orderSeq++;
+  const k = pickFoodKind();
   const food = FOODS[k];
-  const length = 1 + Math.floor(Math.random() * 3);
+  const length = 1 + Math.floor(Math.random() * maxItemCount(k));
   return {
     items: Array.from({
       length
@@ -483,7 +625,7 @@ function createOrder() {
     k,
     name: SHOPS[k],
     food,
-    fee: 18 + k * 4 + (length - 1) * 6,
+    fee: Math.round((20 + k * 5 + (length - 1) * 8) * FEE_PREMIUM[k]),
     value: food.value * length,
     tolerance: food.tolerance,
     a: {
@@ -559,10 +701,85 @@ function itemRects(items = allItems()) {
 function canFitIncoming(order) {
   return canFitRects(itemRects().concat(order.items.map(i => ({ w: i.food.w, h: i.food.h }))));
 }
-availableOrders = Array.from({
-  length: 3
-}, createOrder);
 rebuildPackBodies();
+// B15：从 v3 存档恢复在途订单/刚体位姿/路线/骑手位置；先恢复再接新单，保证订单 id 不冲突。
+function restoreSavedOrders() {
+  const s = savedGame;
+  if (!Array.isArray(s.orders) || !s.orders.length) {
+    return;
+  }
+  for (const so of s.orders) {
+    const food = FOODS[so.k] || FOODS[0];
+    const o = {
+      id: so.id,
+      k: so.k,
+      name: so.name,
+      fee: so.fee,
+      value: so.value,
+      tolerance: so.tolerance,
+      a: so.a,
+      b: so.b,
+      food,
+      picked: !!so.picked,
+      maxTilt: so.maxTilt || 0,
+      compensation: so.compensation || 0,
+      deadlineSec: so.deadlineLeft != null ? so.deadlineLeft : null,
+      items: (so.items || []).map(si => {
+        const it = {
+          k: si.k,
+          food,
+          value: food.value,
+          tolerance: food.tolerance,
+          locked: !!si.locked,
+          maxTilt: si.maxTilt || 0,
+          compensation: si.compensation || 0
+        };
+        if (it.locked && si.box >= 0 && packBoxes[si.box]) {
+          it.box = packBoxes[si.box];
+        }
+        if (si.pos) {
+          it.body = si.k === 2 || si.k === 3 ? Bodies.trapezoid(si.pos.x, si.pos.y, food.w, food.h, 0.22, {
+            restitution: 0.08,
+            friction: 0.7
+          }) : Bodies.rectangle(si.pos.x, si.pos.y, food.w, food.h, {
+            restitution: 0.08,
+            friction: 0.7
+          });
+          Body.setAngle(it.body, si.angle || 0);
+          Body.setStatic(it.body, !it.locked);
+          it.body.frictionAir = equipmentLevel >= 2 ? 0.02 : 0.01;
+          Composite.add(engine.world, it.body);
+        }
+        return it;
+      })
+    };
+    if (o.deadlineSec == null) {
+      delete o.deadlineSec;
+    }
+    activeOrders.push(o);
+  }
+  orderSeq = Math.max(orderSeq, ...activeOrders.map(o => o.id || 0));
+  if (s.riderPos && typeof s.riderPos.x === "number") {
+    riderPos = { x: s.riderPos.x, y: s.riderPos.y };
+  }
+  resting = !!s.resting;
+  if (Array.isArray(s.route) && s.route.length && s.travel) {
+    route = s.route.map(w => {
+      const point = { x: w.x, y: w.y };
+      if (w.pick) {
+        point.pick = true;
+      }
+      const owner = w.oid != null ? activeOrders.find(o => o.id === w.oid) : null;
+      if (owner) {
+        point.o = owner;
+      }
+      return point;
+    });
+    isTraveling = true;
+    measureRoute();
+  }
+}
+// 注意：restoreSavedOrders 必须等到 boostBudget/routeLength 等 let 状态初始化之后调用（见文件底部）。
 const WORLD_UNITS_PER_KM = 300;
 function speedUnitsPerSec() {
   return VEHICLES[level].kmh * WORLD_UNITS_PER_KM / 3600;
@@ -572,7 +789,9 @@ function staminaCostOfOrder(p) {
 }
 function timeLimitSeconds(p) {
   const P = (b, T) => Math.abs(b.x - T.x) + Math.abs(b.y - T.y);
-  return Math.ceil((P(riderPos, p.a) + P(p.a, p.b)) / speedUnitsPerSec() * 1.5 + 180);
+  // M2（A5）：宽限系数 1.5→1.2、固定余量 180→150 秒——配合提速后早期单程约 12-15 分钟，
+  // 时限仍留有可推理的富余（≈20% 路程 + 2.5 分钟），超时惩罚真实但可规划（A3）。
+  return Math.ceil((P(riderPos, p.a) + P(p.a, p.b)) / speedUnitsPerSec() * 1.2 + 150);
 }
 function packedVolume() {
   return allItems().reduce((acc, item) => acc + item.food.w * item.food.h, 0);
@@ -586,7 +805,7 @@ function acceptOrder(p) {
   if (!canFitIncoming(P)) {
     return toast("装不进现有配送箱（物理尺寸放不下），请先完成配送或升级运力");
   }
-  P.deadline = Date.now() + timeLimitSeconds(P) * 1000;
+  P.deadlineSec = gameSec + timeLimitSeconds(P);
   activeOrders.push(P);
   availableOrders = availableOrders.filter(f => f !== P);
   availableOrders.push(createOrder());
@@ -595,11 +814,13 @@ function acceptOrder(p) {
   dispatchNext();
   toast(T ? "已接单，先装好当前餐品再前往取餐" : "接单成功");
   renderAll();
-  if (!T) {
-    openDialog("map");
-  }
+  // A10：接单成功不再自动弹地图抢焦点（原实现在大厅连续接单时被反复打断），
+  // 配送按钮的 needs-attention 角标与 toast 已足够引导。到店仍自动开装箱面板（交互时刻）。
+  flushSave();
 }
-const BOOST_FRACTION = 0.1;
+// M2（A5/A4 联动）：加速是唯一主动省体力的手段（原"加速也扣体力"已在 B16 修复），
+// 额度 10%→12%。
+const BOOST_FRACTION = 0.12;
 let routeLength = 0;
 let boostBudget = 0;
 function measureRoute() {
@@ -613,7 +834,7 @@ function measureRoute() {
 }
 const boostButton = document.createElement("button");
 boostButton.id = "boost";
-boostButton.textContent = "⚡ 点击加速 · 前进 10%";
+boostButton.textContent = "⚡ 点击加速 · 前进 12%（不耗体力）";
 document.querySelector(".foot").append(boostButton);
 boostButton.onclick = () => {
   if (!(rewardDialog.open || performance.now() < (boostButton.resumeAfter || 0) || !isTraveling || !route.length)) {
@@ -759,13 +980,21 @@ function stabilityPct() {
 let bumpAccumulator = 0;
 let bumpCount = 0;
 let bumpFlashUntil = 0;
+// A7：原实现固定 70 单位间隔 + 纯稳定度系数，装备2 后（稳定 95 + frictionAir 0.08）
+// 约 18 级起颠簸物理上无法再翻倒，核心张力只活到前 10 级。
+// 现在车速同时提高颠簸频率与冲量（越快越颠），稳定度只打六折生效，减震改为"冲量×0.55"。
+function bumpIntervalUnits() {
+  return Math.max(30, 90 - speedUnitsPerSec() * 4);
+}
 function applyBumps(p) {
-  if (!isTraveling || !route.length || (bumpAccumulator += speedUnitsPerSec() * p, bumpAccumulator < 70)) {
+  const interval = bumpIntervalUnits();
+  if (!isTraveling || !route.length || (bumpAccumulator += speedUnitsPerSec() * p, bumpAccumulator < interval)) {
     return;
   }
-  bumpAccumulator -= 70;
+  bumpAccumulator -= interval;
   bumpCount++;
-  const P = (100 - stabilityPct()) / 100;
+  const P = 1 - stabilityPct() / 100 * 0.6;
+  const k = P * Math.pow(VEHICLES[level].kmh / 20, 1.2) * (equipmentLevel >= 2 ? 0.55 : 1);
   const b = bumpCount % 2 ? 1 : -1;
   for (const T of allItems()) {
     if (!T.locked || !T.body) {
@@ -776,14 +1005,16 @@ function applyBumps(p) {
       x: f.position.x + b * T.food.w * 0.3,
       y: f.position.y
     }, {
-      x: b * f.mass * 0.0018 * P,
-      y: -f.mass * 0.0045 * P
+      x: b * f.mass * 0.0018 * k,
+      y: -f.mass * 0.0045 * k
     });
   }
   bumpFlashUntil = performance.now() + 450;
 }
 function updateTiltDamage(p) {
-  if (!p.locked || !p.body) {
+  // A7 归责公平：只在配送行进阶段记录倾角。原实现在装箱/拖拽阶段也累计 maxTilt
+  // 且单调不减，"摆正餐品的瞬间"会被永久记账背锅。
+  if (!p.locked || !p.body || !isTraveling) {
     return;
   }
   const P = Math.abs(Math.atan2(Math.sin(p.body.angle), Math.cos(p.body.angle))) * 180 / Math.PI;
@@ -799,6 +1030,8 @@ function packItemsInsideBoxes() {
       updateTiltDamage(P);
       P.box = packBoxes.find(b => P.body.bounds.min.x >= b.x - 2 && P.body.bounds.max.x <= b.x + b.w + 2 && P.body.bounds.min.y >= b.y - 3);
       Body.setStatic(P.body, false);
+      // A7：锁定瞬间抹掉残余角速度，避免"落箱滚半圈"直接记进倾角。
+      Body.setAngularVelocity(P.body, 0);
       p = true;
     }
   }
@@ -820,9 +1053,11 @@ function riderArtHtml() {
 }
 function renderAll() {
   const v = VEHICLES[level];
+  // 原"还需约 N 单"用拍脑袋的每单 ¥24 做分母，与实际单均早已脱节（B 类清单 21），改为大厅均值动态估。
+  const avgFee = Math.max(12, Math.round(availableOrders.reduce((s, o) => s + o.fee, 0) / Math.max(1, availableOrders.length)));
   qs("#rider-art").innerHTML = `${riderArtHtml()}<div class="rider-name">青禾骑手 <span>Lv.${level + 1}</span></div><div class="rider-loadout"><b>${v.name}</b><span>时速 ${v.kmh} km/h · 稳定 ${stabilityPct()}% · ${v.boxes} 箱</span></div><div class="equipment-slots"><span class="${equipmentLevel >= 1 ? "owned" : ""}">${equipmentLevel >= 1 ? "✓" : "◇"} ${EQUIPMENT[0].name}</span><span class="${equipmentLevel >= 2 ? "owned" : ""}">${equipmentLevel >= 2 ? "✓" : "◇"} ${EQUIPMENT[1].name}</span></div>`;
   const next = VEHICLES[level + 1];
-  qs("#rider-progress").innerHTML = next ? `<div class="row"><b>${level + 1}/20 · 下一站 ${next.name}</b><small>¥${money.toFixed(0)} / ${next.price}</small></div><progress max="${next.price}" value="${money}"></progress><small>速度提升 ${Math.round((next.kmh / v.kmh - 1) * 100)}% · 稳定 ${Math.min(95, 35 + (level + 1) * 2.8 + (equipmentLevel >= 2 ? 15 : 0)).toFixed(0)}% · ${next.boxes} 箱 · 还需约 ${Math.ceil(Math.max(0, next.price - money) / 24)} 单</small>` : "<b>专业骑手 · 座驾已满级</b>";
+  qs("#rider-progress").innerHTML = next ? `<div class="row"><b>${level + 1}/20 · 下一站 ${next.name}</b><small>¥${money.toFixed(0)} / ${next.price}</small></div><progress max="${next.price}" value="${money}"></progress><small>速度提升 ${Math.round((next.kmh / v.kmh - 1) * 100)}% · 稳定 ${Math.min(95, 35 + (level + 1) * 2.8 + (equipmentLevel >= 2 ? 15 : 0)).toFixed(0)}% · ${next.boxes} 箱 · 按当前单均 ¥${avgFee} 还需约 ${Math.ceil(Math.max(0, next.price - money) / avgFee)} 单</small>` : "<b>专业骑手 · 座驾已满级</b>";
   qs("#packing-hint").textContent = isTraveling ? resting ? "体力不足 · 原地恢复中" : "骑手正在路上" : allItems().some(P => P.body && !P.locked) ? "请先装箱 · 可继续接单，装箱后自动前往下一店" : activeOrders.some(P => !P.picked) ? "前往取餐处后才能装箱" : activeOrders.length ? "已到店 · 请装箱后出发送达" : "接单后自动前往取餐处";
   renderGoButton();
   qs("#money").textContent = `¥ ${money.toLocaleString("zh-CN", {
@@ -852,13 +1087,15 @@ function renderAll() {
       }
     };
   });
-  saveGame();
+  scheduleSaveSoon();
 }
+qs("#auto").checked = autoDispatch;
 qs("#auto").onchange = p => {
   autoDispatch = p.target.checked;
   if (autoDispatch) {
     dispatchNext();
   }
+  scheduleSaveSoon();
 };
 qs("#up").onclick = () => {
   if (activeOrders.length || isTraveling) {
@@ -887,16 +1124,31 @@ qs("#equipment").onclick = () => {
     engine.gravity.y = 0.6;
     allItems().forEach(P => {
       if (P.body) {
-        P.body.frictionAir = equipmentLevel === 2 ? 0.08 : 0.01;
+        P.body.frictionAir = equipmentLevel >= 2 ? 0.02 : 0.01;
       }
     });
+    if (equipmentLevel === 2) {
+      toast("减震已校准：行进颠簸冲量降低 45%");
+    }
     renderAll();
     toast("装备已安装");
   }
 };
 let dragConstraint = null;
+function boxForPointX(x) {
+  return packBoxes.find(b => x >= b.x && x <= b.x + b.w) || null;
+}
 function clampItemToBox(p) {
-  if (!p.locked || !p.box) {
+  if (!p.locked || !p.body) {
+    return;
+  }
+  // A9：兑现"可在箱内调整"——归属箱按物品中心实时重解析，跨箱拖动会自动换箱吸附，
+  // 不再像原实现那样永远拽回装箱瞬间绑定的那只格。
+  const current = boxForPointX(p.body.position.x);
+  if (current) {
+    p.box = current;
+  }
+  if (!p.box) {
     return;
   }
   const {
@@ -912,8 +1164,8 @@ function clampItemToBox(p) {
   }
   if (body.bounds.min.y < box.y) {
     f = box.y - body.bounds.min.y;
-  } else if (body.bounds.max.y > 380) {
-    f = 380 - body.bounds.max.y;
+  } else if (body.bounds.max.y > PACK.floorY) {
+    f = PACK.floorY - body.bounds.max.y;
   }
   if (T || f) {
     Body.translate(body, {
@@ -937,15 +1189,15 @@ function clampDragTarget(p, P) {
   if (!p.locked) {
     return P;
   }
-  const {
-    box,
-    body
-  } = p;
+  // A9：锁定件拖动范围放宽为"所有格的并集 + 底板"，跨箱调整手不再被弹回。
+  const body = p.body;
   const f = (body.bounds.max.x - body.bounds.min.x) / 2;
   const e = (body.bounds.max.y - body.bounds.min.y) / 2;
+  const first = packBoxes[0];
+  const last = packBoxes[packBoxes.length - 1];
   return {
-    x: Math.max(box.x + f, Math.min(box.x + box.w - f, P.x)),
-    y: Math.max(box.y + e, Math.min(380 - e, P.y))
+    x: Math.max(first.x + f, Math.min(last.x + last.w - f, P.x)),
+    y: Math.max(first.y + e, Math.min(PACK.floorY - e, P.y))
   };
 }
 function endDrag() {
@@ -1013,13 +1265,23 @@ qs("#go").onclick = () => {
 let wasFollowingRider = false;
 let lastFrameTime = performance.now();
 function gameLoop(p) {
-  let P = Math.min((p - lastFrameTime) / 1000, 0.04);
+  const P = Math.min((p - lastFrameTime) / 1000, 0.04);
   lastFrameTime = p;
-  stamina = Math.min(100, stamina + STAMINA_REGEN_PER_SEC * P);
-  if (resting && stamina >= 5) {
-    resting = false;
+  gameSec += P;
+  // A4：移动中体力不恢复；休息态快恢复至 20 点自动续行。
+  if (resting) {
+    stamina = Math.min(100, stamina + REST_REGEN_PER_SEC * P);
+    if (stamina >= REST_RESUME_STAMINA) {
+      resting = false;
+    }
+  } else if (!isTraveling) {
+    stamina = Math.min(100, stamina + STAMINA_REGEN_PER_SEC * P);
   }
   renderStamina();
+  if (gameSec - lastPersistSec >= 1) {
+    lastPersistSec = gameSec;
+    scheduleSaveSoon();
+  }
   Engine.update(engine, Math.min(P * 1000, 16));
   allItems().forEach((T, f) => {
     if (T.body) {
@@ -1089,7 +1351,7 @@ function gameLoop(p) {
               restitution: 0.08,
               friction: 0.7
             });
-            c.body.frictionAir = equipmentLevel === 2 ? 0.08 : 0.01;
+            c.body.frictionAir = equipmentLevel >= 2 ? 0.02 : 0.01;
             Body.setStatic(c.body, true);
             Composite.add(engine.world, c.body);
           });
@@ -1097,12 +1359,16 @@ function gameLoop(p) {
           requestAnimationFrame(() => animatePickupFlight(T.o));
           toast(`已到店：${T.o.name}，请装箱后出发`);
         } else {
-          let c = Math.round(T.o.fee * (equipmentLevel >= 1 ? 1.2 : 1));
           T.o.items.forEach(updateTiltDamage);
           T.o.compensation = T.o.items.reduce((acc, item) => acc + (item.compensation || 0), 0);
           T.o.maxTilt = Math.max(...T.o.items.map(o => o.maxTilt || 0));
-          T.o.grossFee = c;
-          c -= T.o.compensation || 0;
+          // A3：超时真生效——每超 1 分钟扣 4% 配送费，封顶 75%。
+          const lateSec = (T.o.deadlineSec ?? gameSec) - gameSec;
+          T.o.lateMin = lateSec < 0 ? Math.ceil(-lateSec / 60) : 0;
+          const lateFactor = Math.max(0.25, 1 - 0.04 * T.o.lateMin);
+          const c = Math.round(T.o.fee * lateFactor * (equipmentLevel >= 1 ? 1.2 : 1)) - (T.o.compensation || 0);
+          T.o.grossFee = c + (T.o.compensation || 0);
+          T.o.netFee = c;
           money += c;
           done++;
           T.o.items.forEach(o => Composite.remove(engine.world, o.body));
@@ -1187,15 +1453,15 @@ function drawMap() {
       mapCtx.textAlign = "center";
       mapCtx.fillText(T, P.x, P.y + 5);
       if (T === "送") {
-        const f = p.deadline ? Math.ceil((p.deadline - Date.now()) / 1000) : timeLimitSeconds(p);
+        const f = p.deadlineSec != null ? Math.ceil(p.deadlineSec - gameSec) : timeLimitSeconds(p);
         const e = Math.abs(f);
         const l = `${String(Math.floor(e / 60)).padStart(2, "0")}:${String(e % 60).padStart(2, "0")}`;
-        const s = p.deadline ? f < 0 ? `已超时 ${l}` : `剩余 ${l}` : `时限 ${l}`;
+        const s = p.deadlineSec != null ? f < 0 ? `已超时 ${l}` : `剩余 ${l}` : `时限 ${l}`;
         mapCtx.font = "bold 24px sans-serif";
         const r = mapCtx.measureText(s).width + 24;
         const d = Math.max(r / 2 + 4, Math.min(1796 - r / 2, P.x));
         const n = P.y + 43;
-        mapCtx.fillStyle = f <= 30 && p.deadline ? "#ac4638" : "#254d3e";
+        mapCtx.fillStyle = f <= 30 && p.deadlineSec != null ? "#ac4638" : "#254d3e";
         mapCtx.beginPath();
         mapCtx.roundRect(d - r / 2, n - 22, r, 34, 9);
         mapCtx.fill();
@@ -1378,28 +1644,41 @@ function drawPack() {
   });
   packCtx.restore();
 }
+// B15：v3 存档恢复放在所有 let 状态初始化之后（measureRoute 会触碰 boostBudget，调用太早会踩 TDZ）。
+restoreSavedOrders();
+availableOrders = Array.from({
+  length: 3
+}, createOrder);
 renderAll();
 requestAnimationFrame(gameLoop);
 globalThis.__OHMYGAME_PLAYTEST__ = {
+  // 测试辅助：直接问几何装箱判定（full-run 用它验证 A2 拦截逻辑）。
+  canFitCount: (k, n) => canFitRects(Array.from({ length: n }, () => ({ w: FOODS[k].w, h: FOODS[k].h }))),
   snapshot: () => ({
     money,
     level,
     done,
     active: activeOrders.map(p => ({
       id: p.id,
+      fee: p.fee,
+      picked: !!p.picked,
       itemCount: p.items.length,
       items: p.items.map(P => ({
         locked: !!P.locked,
-        inside: isInsidePackBox(P)
+        inside: isInsidePackBox(P),
+        pos: P.body ? { x: +P.body.position.x.toFixed(1), y: +P.body.position.y.toFixed(1) } : null
       })),
       tolerance: p.tolerance,
       value: p.value,
       maxTilt: p.maxTilt || 0,
       compensation: p.compensation || 0,
-      locked: !!p.locked,
-      dynamic: p.body ? !p.body.isStatic : false,
-      inside: isInsidePackBox(p),
-      remainingSeconds: Math.ceil((p.deadline - Date.now()) / 1000)
+      // B18 修复：原实现把订单对象当餐品对象传给 isInsidePackBox——order 没有 body，
+      // inside/dynamic 恒为 false，playtest 快照在这三个字段上拿不到有效信号。现按 items 聚合。
+      locked: p.items.length > 0 && p.items.every(i => !!i.locked),
+      dynamic: p.items.some(i => i.body && !i.body.isStatic),
+      inside: p.items.length > 0 && p.items.every(i => isInsidePackBox(i)),
+      remainingSeconds: Math.ceil((p.deadlineSec ?? gameSec) - gameSec),
+      lateMin: p.lateMin || 0
     })),
     travel: isTraveling,
     pos: riderPos,

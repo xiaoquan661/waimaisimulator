@@ -1,5 +1,10 @@
 // 原发布包 vs 可读源码：同一随机种子下的行为对照。
 // 运行: node tools/parity.cjs
+//
+// ⚠ LEGACY（2026-12-09 M2 起）：readable.js 已按批准的优化计划有意偏离原版
+// （超时真罚/体力/定价/颠簸/存档 v3 等）。本对照不再是回归门禁，仅保留作
+// 逆向取证——M1 提交（aed2d1d）是最后一次"7/7 等价"的证明点。
+// 默认以信息模式运行：差异会打印但退出码恒为 0；需要严格模式时传 --strict。
 const puppeteer = require("C:/zuihouyiwu/node_modules/puppeteer-core");
 
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
@@ -122,5 +127,8 @@ function stableAccepted(snapshot) {
 
   const failed = checks.filter((c) => !c.ok);
   console.log(JSON.stringify({ passed: checks.length - failed.length, failed: failed.length, checks: failed }, null, 2));
-  if (failed.length) process.exit(1);
+  if (failed.length) {
+    console.log("（预期内：readable 自 M2 起有意偏离原版，本对照仅用于历史取证。严格模式请加 --strict）");
+    if (process.argv.includes("--strict")) process.exit(1);
+  }
 })();

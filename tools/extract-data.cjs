@@ -1,4 +1,5 @@
-// 从可读源码抽取静态数据表，生成 data/lane-delivery-data.json
+// 从可读源码抽取静态数据表，生成 data/lane-delivery-data.json（v2）。
+// 自 M2 起：源码是真源（具名字段对象），本脚本单向导出 JSON 供文档/校验消费。
 // 运行: node tools/extract-data.cjs
 const fs = require("fs");
 const path = require("path");
@@ -15,12 +16,20 @@ const ast = parser.parse(source, { sourceType: "module" });
 const wanted = new Set([
   "VEHICLES",
   "SHOPS",
+  "DESTINATIONS",
   "FOODS",
-  "SPEEDS_KMH",
+  "EQUIPMENT",
   "WORLD_UNITS_PER_KM",
-  "STAMINA_PER_KM",
   "STAMINA_REGEN_PER_SEC",
-  "BOOST_FRACTION"
+  "REST_REGEN_PER_SEC",
+  "REST_RESUME_STAMINA",
+  "STAMINA_SNACK_PRICE",
+  "STAMINA_SNACK_GAIN",
+  "BOOST_FRACTION",
+  "FEED_WEIGHT",
+  "FEED_UNLOCK",
+  "FEE_PREMIUM",
+  "PACK"
 ]);
 const raw = {};
 
@@ -33,33 +42,36 @@ traverse(ast, {
   }
 });
 
-const vehicles = raw.VEHICLES.map((row, level) => {
-  const [name, speedFactor, packWidth, packHeight, boxCount, price] = row;
-  return {
-    level,
-    name,
-    speedFactor,
-    packWidth,
-    packHeight,
-    boxCount,
-    price,
-    speedKmh: raw.SPEEDS_KMH[level],
-    packCanvasWidth: 72 + packWidth * boxCount + 22 * (boxCount - 1),
-    cargoCapacity: packWidth * packHeight * boxCount * 0.72,
-    baseStability: Math.min(95, 35 + level * 2.8),
-    staminaPerKm: raw.STAMINA_PER_KM[level]
-  };
-});
+for (const key of wanted) {
+  if (!(key in raw)) {
+    console.error(`missing binding in source: ${key}`);
+    process.exit(1);
+  }
+}
 
-const foods = raw.FOODS.map(([name, width, height, color], index) => ({
+const vehicles = raw.VEHICLES.map((v, level) => ({
+  level,
+  name: v.name,
+  packWidth: v.boxW,
+  packHeight: v.boxH,
+  boxCount: v.boxes,
+  price: v.price,
+  speedKmh: v.kmh,
+  staminaPerKm: v.staminaPerKm,
+  packCanvasWidth: 2 * raw.PACK.startX + v.boxW * v.boxes + raw.PACK.gap * (v.boxes - 1),
+  cargoCapacity: v.boxW * v.boxH * v.boxes * 0.72,
+  baseStability: Math.min(95, 35 + level * 2.8)
+}));
+
+const foods = raw.FOODS.map((f, index) => ({
   index,
-  name,
-  width,
-  height,
-  color,
-  volume: width * height,
-  value: [32, 48, 26, 35, 68][index],
-  toleranceDeg: [25, 360, 15, 10, 45][index]
+  name: f.name,
+  width: f.w,
+  height: f.h,
+  color: f.color,
+  volume: f.w * f.h,
+  value: f.value,
+  toleranceDeg: f.tolerance
 }));
 
 const data = {
@@ -70,55 +82,63 @@ const data = {
     source: "https://www.ohmygame.ai/g/92rn54",
     iframe: "https://g-f1c4d388-9694-4a14-b6cc-91b596fa7e39.ohmygame.zone/",
     saveKey: "delivery-save",
-    saveVersion: 2,
+    saveVersion: 3,
     engine: "Canvas 2D + matter-js",
+    variant: "optimized (M2 策略经营向)",
     lastExtracted: "2026-12-09"
   },
   world: {
     mapCanvas: { width: 1800, height: 1040 },
-    packCanvas: { width: 900, height: 400 },
+    packCanvas: { width: raw.PACK.canvasW, height: raw.PACK.canvasH },
     worldUnitsPerKm: raw.WORLD_UNITS_PER_KM,
     gridStep: { x: 180, y: 160 },
     startPos: { x: 120, y: 90 },
-    packBaselineY: 380,
+    packBaselineY: raw.PACK.floorY,
     staminaMax: 100,
     staminaRegenPerSec: raw.STAMINA_REGEN_PER_SEC,
+    regenWhileMoving: false,
+    restRegenPerSec: raw.REST_REGEN_PER_SEC,
+    restResumeStamina: raw.REST_RESUME_STAMINA,
+    dailyStretchBonus: 20,
+    snackPrice: raw.STAMINA_SNACK_PRICE,
+    snackGain: raw.STAMINA_SNACK_GAIN,
     boostFraction: raw.BOOST_FRACTION,
-    bumpDistance: 70,
+    boostCostsStamina: false,
     bumpFlashMs: 450,
     postRewardLockMs: 450
   },
   shops: raw.SHOPS,
+  destinations: raw.DESTINATIONS,
   foods,
   vehicles,
-  speedsKmh: raw.SPEEDS_KMH,
-  staminaPerKm: raw.STAMINA_PER_KM,
+  speedUnits: vehicles.map((v) => v.speedKmh * raw.WORLD_UNITS_PER_KM / 3600),
   orderRules: {
     offerCount: 3,
     minItems: 1,
     maxItems: 3,
-    feeBase: 18,
-    feePerFoodIndex: 4,
-    feePerExtraItem: 6,
-    destinations: ["青禾公寓", "湖畔小区", "创意园", "梧桐里"],
+    kindWeights: raw.FEED_WEIGHT,
+    unlockDone: raw.FEED_UNLOCK,
+    feePremium: raw.FEE_PREMIUM,
+    feeFormula: "round((20 + k*5 + (n-1)*8) * premium[k])",
+    itemCap: "n = 1..min(3, maxItemsThatGeometricallyFit(k))",
     offerSpawn: "a=120+(id%9)*180,90+(id%6)*160; b=120+((id+2)%9)*180,90+((id+1)%6)*160",
-    deadlineFormula: "ceil(distance/speedUnitsPerSec*1.5+180) seconds",
-    payoutFormula: "round(fee*(thermal?1.2:1)) - compensation"
+    deadlineFormula: "ceil(distance/speedUnitsPerSec*1.2+150) gameSec seconds",
+    latePenalty: "factor = clamp(1 - 0.04*lateMinutes, 0.25, 1); fee *= factor",
+    payoutFormula: "round(fee*lateFactor*(thermal?1.2:1)) - compensation",
+    acceptCheck: "canFit: axis-aligned upright packing across boxes (replaces volume*0.72)",
+    returnOrderFine: "round(fee*0.5), only offered when geometrically impossible"
   },
-  equipment: [
-    { id: "thermal", price: 45, effect: "配送费 +20%", effectKey: "grossFeeMultiplier", value: 1.2 },
-    { id: "suspension", price: 90, effect: "稳定性 +15", effectKey: "stabilityBonus", value: 15 }
-  ],
+  equipment: raw.EQUIPMENT,
   derivedFormulas: {
-    packWidth: "72 + packWidth*boxCount + 22*(boxCount-1)",
-    capacityCheck: "sum(food.width*food.height) + add <= packWidth*packHeight*boxCount*0.72",
-    speedUnitsPerSec: "speedKmh*300/3600",
+    packWidth: "2*startX + boxW*boxes + gap*(boxes-1)",
+    boxLayout: "x = startX + i*(boxW+gap); y = floorY - boxH",
+    speedUnitsPerSec: "kmh*300/3600",
     staminaCost: "manhattanDistance/300*staminaPerKm[level]",
     stability: "min(95, 35+level*2.8+(equipmentLevel>=2?15:0))",
-    damageRatio: "clamp((maxTilt-tolerance)/(90-tolerance),0,1)",
-    compensation: "round(value*damageRatio)",
-    bumpIntervalUnits: 70,
-    bumpImpulse: "x: direction*mass*0.0018*((100-stability)/100), y: -mass*0.0045*((100-stability)/100)"
+    bumpInterval: "max(30, 90 - speedUnitsPerSec()*4)",
+    bumpImpulse: "base 0.0018/0.0045 * mass * (1 - stability/100*0.6) * (kmh/20)^1.2 * (suspension?0.55:1)",
+    damageRatio: "clamp((maxTilt-tolerance)/(90-tolerance),0,1); sealed(360)=0",
+    compensation: "round(value*damageRatio); recorded only while traveling"
   }
 };
 
