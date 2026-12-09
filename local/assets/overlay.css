@@ -99,6 +99,47 @@
   font-weight: 700;
 }
 
+/* ── M7：送达卡按钮 + 速度档切换 ── */
+#use-card {
+  background: #fff3d0;
+  border: 2px solid #c19e61;
+  color: #7a5c22;
+  font-weight: 800;
+}
+#use-card:disabled {
+  opacity: .5;
+}
+#buy-card {
+  background: #eef5e6;
+  border: 2px dashed #7b9b6d;
+  color: #2c5d50;
+  font-weight: 700;
+}
+.ld-speed-seg {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 10px;
+  vertical-align: middle;
+  border: 1.5px solid #b7c5a6;
+  border-radius: 999px;
+  padding: 2px;
+  background: #f4f8ee;
+}
+.ld-speed-seg button {
+  border: 0;
+  background: transparent;
+  color: #5a6b52;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ld-speed-seg button.on {
+  background: #254d3e;
+  color: #f4ffe5;
+}
+
 /* ── M6-C 出发选路卡 ── */
 .ld-route-choice {
   position: absolute;

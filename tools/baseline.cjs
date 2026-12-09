@@ -84,10 +84,10 @@ async function domState(page) {
   await sleep(1400);
   const moving = await snapshot(page);
 
-  // 加速按钮
-  await page.evaluate(() => document.querySelector("#boost").click());
+  // M7：切 3× 速度档（原 #boost 按钮已换成送达卡道具）
+  await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.setSpeed(3));
   await sleep(300);
-  const boosted = await snapshot(page);
+  const sped = await snapshot(page);
 
   // 刷新：检查持久化字段
   await page.reload({ waitUntil: "networkidle0" });
@@ -110,7 +110,7 @@ async function domState(page) {
     accepted,
     acceptedDom,
     moving,
-    boosted,
+    sped,
     reloaded
   };
 

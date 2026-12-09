@@ -6,9 +6,9 @@
     "source": "https://www.ohmygame.ai/g/92rn54",
     "iframe": "https://g-f1c4d388-9694-4a14-b6cc-91b596fa7e39.ohmygame.zone/",
     "saveKey": "delivery-save",
-    "saveVersion": 4,
+    "saveVersion": 5,
     "engine": "Canvas 2D + matter-js",
-    "variant": "optimized (M2 策略经营 + M6 决策注入，自动寻路保留)",
+    "variant": "optimized (M2 策略经营 + M6 决策注入 + M7 送达卡/速度档，自动寻路保留)",
     "lastExtracted": "2026-12-09"
   },
   "world": {
@@ -38,13 +38,6 @@
     "dailyStretchBonus": 20,
     "snackPrice": 8,
     "snackGain": 40,
-    "boostFraction": 0.12,
-    "boostCharges": 3,
-    "boostCooldownMs": 3000,
-    "boostEmergency": {
-      "frac": 0.2,
-      "mult": 2
-    },
     "bumpFlashMs": 450,
     "postRewardLockMs": 450
   },
@@ -375,28 +368,28 @@
       "baseStability": 88.19999999999999
     }
   ],
-  "speedArcade": 5,
+  "speedArcade": 16.7,
   "speedUnits": [
-    2.9166666666666665,
-    4.583333333333333,
-    5.416666666666667,
-    6.25,
-    7.083333333333333,
-    7.916666666666667,
-    8.75,
-    9.583333333333334,
-    10.416666666666666,
-    11.25,
-    12.083333333333334,
-    12.916666666666666,
-    13.75,
-    14.583333333333334,
-    15.416666666666666,
-    16.25,
-    17.083333333333332,
-    17.916666666666668,
-    18.75,
-    20
+    9.741666666666667,
+    15.308333333333334,
+    18.091666666666665,
+    20.875,
+    23.658333333333335,
+    26.441666666666666,
+    29.225,
+    32.00833333333333,
+    34.791666666666664,
+    37.575,
+    40.358333333333334,
+    43.141666666666666,
+    45.925,
+    48.708333333333336,
+    51.49166666666667,
+    54.275,
+    57.05833333333333,
+    59.84166666666667,
+    62.625,
+    66.8
   ],
   "orderRules": {
     "offerCount": 3,
@@ -474,7 +467,18 @@
     "tip": {
       "rate": 0.1,
       "trigger": "on-time and maxTilt < tolerance*0.5"
-    }
+    },
+    "cards": {
+      "price": 25,
+      "initial": 1,
+      "effect": "途中一键瞬间走完当前路线剩余路径点（取餐点→出餐，送达点→结算）"
+    },
+    "gameSpeeds": [
+      1,
+      2,
+      3
+    ],
+    "speedArcade": 16.7
   },
   "derivedFormulas": {
     "packWidth": "2*startX + boxW*boxes + gap*(boxes-1)",

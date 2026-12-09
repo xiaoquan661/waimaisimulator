@@ -21,19 +21,21 @@
       "preview": null,
       "streak": 0,
       "hour": 6,
-      "rush": false
+      "rush": false,
+      "speed": 1,
+      "cards": 1
     },
     "600": {
       "money": 0,
       "done": 0,
       "travel": true,
       "resting": false,
-      "bumpCount": 0,
+      "bumpCount": 1,
       "pos": {
-        "x": 148.73,
+        "x": 215.96,
         "y": 90
       },
-      "stamina": 98.085,
+      "stamina": 93.603,
       "route": 2,
       "active": [
         {
@@ -41,129 +43,139 @@
           "fee": 28,
           "picked": false,
           "locked": false,
-          "remaining": 495
+          "remaining": 247
         }
       ],
       "preview": 3,
       "streak": 0,
       "hour": 6,
-      "rush": false
+      "rush": false,
+      "speed": 1,
+      "cards": 1
     },
     "2400": {
       "money": 8,
       "done": 0,
-      "travel": true,
+      "travel": false,
       "resting": false,
-      "bumpCount": 1,
+      "bumpCount": 6,
       "pos": {
-        "x": 236.23,
-        "y": 90
+        "x": 300,
+        "y": 250
       },
-      "stamina": 94.468,
-      "route": 2,
+      "stamina": 84.984,
+      "route": 0,
       "active": [
         {
           "id": 1,
           "fee": 28,
-          "picked": false,
+          "picked": true,
           "locked": false,
-          "remaining": 465
+          "remaining": 217
         }
       ],
       "preview": 3,
       "streak": 0,
       "hour": 8,
-      "rush": false
+      "rush": false,
+      "speed": 1,
+      "cards": 1
     },
     "5400": {
       "money": 8,
       "done": 0,
-      "travel": true,
+      "travel": false,
       "resting": false,
-      "bumpCount": 3,
+      "bumpCount": 6,
       "pos": {
         "x": 300,
-        "y": 172.06
+        "y": 250
       },
-      "stamina": 84.746,
-      "route": 1,
+      "stamina": 87.484,
+      "route": 0,
       "active": [
         {
           "id": 1,
           "fee": 28,
-          "picked": false,
+          "picked": true,
           "locked": false,
-          "remaining": 415
+          "remaining": 167
         }
       ],
       "preview": 3,
       "streak": 0,
       "hour": 10,
-      "rush": false
+      "rush": false,
+      "speed": 1,
+      "cards": 1
     },
     "6000": {
       "money": 8,
       "done": 0,
-      "travel": true,
+      "travel": false,
       "resting": false,
-      "bumpCount": 3,
+      "bumpCount": 6,
       "pos": {
         "x": 300,
-        "y": 201.22
+        "y": 250
       },
-      "stamina": 82.802,
-      "route": 1,
+      "stamina": 87.984,
+      "route": 0,
       "active": [
         {
           "id": 1,
           "fee": 28,
-          "picked": false,
+          "picked": true,
           "locked": false,
-          "remaining": 405
+          "remaining": 157
         }
       ],
       "preview": 3,
       "streak": 0,
       "hour": 11,
-      "rush": true
+      "rush": true,
+      "speed": 1,
+      "cards": 1
     },
     "6600": {
       "money": 8,
       "done": 0,
-      "travel": true,
+      "travel": false,
       "resting": false,
-      "bumpCount": 4,
+      "bumpCount": 6,
       "pos": {
         "x": 300,
-        "y": 230.39
+        "y": 250
       },
-      "stamina": 80.857,
-      "route": 1,
+      "stamina": 88.484,
+      "route": 0,
       "active": [
         {
           "id": 1,
           "fee": 28,
-          "picked": false,
+          "picked": true,
           "locked": false,
-          "remaining": 395
+          "remaining": 147
         }
       ],
       "preview": 3,
       "streak": 0,
       "hour": 11,
-      "rush": true
+      "rush": true,
+      "speed": 1,
+      "cards": 1
     },
     "7800": {
       "money": 8,
       "done": 0,
       "travel": false,
       "resting": false,
-      "bumpCount": 4,
+      "bumpCount": 6,
       "pos": {
         "x": 300,
         "y": 250
       },
-      "stamina": 80.213,
+      "stamina": 89.484,
       "route": 0,
       "active": [
         {
@@ -171,25 +183,27 @@
           "fee": 28,
           "picked": true,
           "locked": false,
-          "remaining": 375
+          "remaining": 127
         }
       ],
       "preview": 3,
       "streak": 0,
       "hour": 12,
-      "rush": true
+      "rush": true,
+      "speed": 1,
+      "cards": 1
     },
     "9600": {
       "money": 8,
       "done": 0,
       "travel": false,
       "resting": false,
-      "bumpCount": 4,
+      "bumpCount": 6,
       "pos": {
         "x": 300,
         "y": 250
       },
-      "stamina": 81.713,
+      "stamina": 90.984,
       "route": 0,
       "active": [
         {
@@ -197,25 +211,27 @@
           "fee": 28,
           "picked": true,
           "locked": false,
-          "remaining": 345
+          "remaining": 97
         }
       ],
       "preview": 3,
       "streak": 0,
       "hour": 14,
-      "rush": false
+      "rush": false,
+      "speed": 1,
+      "cards": 1
     },
     "10200": {
       "money": 8,
       "done": 0,
       "travel": false,
       "resting": false,
-      "bumpCount": 4,
+      "bumpCount": 6,
       "pos": {
         "x": 300,
         "y": 250
       },
-      "stamina": 82.213,
+      "stamina": 91.484,
       "route": 0,
       "active": [
         {
@@ -223,13 +239,15 @@
           "fee": 28,
           "picked": true,
           "locked": false,
-          "remaining": 335
+          "remaining": 87
         }
       ],
       "preview": 3,
       "streak": 0,
       "hour": 14,
-      "rush": false
+      "rush": false,
+      "speed": 1,
+      "cards": 1
     }
   }
 }

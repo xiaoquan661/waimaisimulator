@@ -123,9 +123,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     return false;
   };
 
-  // ── 阶段 0：boost 配额（进游戏应是 3 格）──
-  const boostCharges0 = (await snap()).boostCharges;
-  const boostBtnText = await page.evaluate(() => document.querySelector("#boost")?.textContent);
+  // ── 阶段 0：M7 送达卡初始 1 张、boost 已移除 ──
+  const cards0 = (await snap()).deliveryCards;
+  const noBoostBtn = await page.evaluate(() => !document.querySelector("#boost"));
+  const cardBtnText = await page.evaluate(() => document.querySelector("#use-card")?.textContent);
+  // 给测试补充 3 张卡，供后续阶段使用（购买路径单独验证）
+  await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.grantCard(3));
 
   // ── 阶段 1：标准配送闭环（最快路线）──
   const acceptedOk = await acceptHall(0);
@@ -139,8 +142,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     sushi3: globalThis.__OHMYGAME_PLAYTEST__.canFitCount(1, 3)
   }));
 
-  // 快进到取餐点到店
-  const leg1 = await fastForward("s => s.active.some(o => o.picked)");
+  // M7：送达卡秒到取餐点（替代快进等待，同时验证卡机制）
+  await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.useCard());
+  await sleep(400);
+  const leg1 = { hit: (await snap()).active.some(o => o.picked) };
   const arrived = await snap();
 
   await dragAll();
@@ -179,10 +184,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   await claimReward();
 
+  // ── 阶段 1.5：M7 购卡路径 ──
+  const moneyBeforeBuy = (await snap()).money;
+  await page.evaluate(() => document.querySelector("#buy-card").click());
+  const afterBuy = await snap();
+
   // ── 阶段 2：顺路路线（piggyback）——出发自动接大厅首单并挂到路线尾 ──
   const beforePiggy = (await snap()).active.length;
   const accept2 = await acceptHall(0);
-  await fastForward("s => s.active.some(o => o.picked)");
+  await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.useCard()); // 卡秒到第 2 单取餐点
+  await sleep(400);
   const pack2snap = await snap();
   if (pack2snap.active.some(o => o.picked && o.items.some(i => !i.locked))) {
     await dragAll();
@@ -242,7 +253,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       continue;
     }
     if (!s.travel) break;
-    await fastForward("s2 => s2.rewardVisible === true || !s2.travel");
+    if (s.deliveryCards > 0) {
+      await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.useCard());
+      await sleep(400);
+    } else {
+      await fastForward("s2 => s2.rewardVisible === true || !s2.travel");
+    }
   }
   const finalSnap = await snap();
   stranded = finalSnap.active.some(o => !o.picked) && finalSnap.travel === false && finalSnap.rewardVisible === false;
@@ -252,10 +268,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const failures = [];
   const expect = (name, cond) => { if (!cond) failures.push(name); };
   expect("no page errors", errors.length === 0);
-  expect("boost starts at 3 charges", boostCharges0 === 3);
+  expect("M7 starts with 1 delivery card", cards0 === 1);
+  expect("M7 boost button removed", noBoostBtn === true);
+  expect("M7 card button rendered", /送达卡/.test(cardBtnText || ""));
+  expect("M7 card reaches shop instantly", leg1.hit && arrived.active[0]?.picked === true);
+  // 1(初始) +3(grant) −1(阶段1用卡) +1(购买) = 4
+  expect("M7 buy card works", afterBuy.money === moneyBeforeBuy - 25 && afterBuy.deliveryCards === 4);
   expect("accepted one order", acceptedOk && accepted.active.length === 1);
   expect("route L shape = 2 legs", accepted.route.length === 2);
-  expect("fastForward reached shop", leg1.hit && arrived.active[0]?.picked === true);
   expect("item locked inside box", packed.active[0]?.items?.every(it => it.locked && it.inside));
   expect("M6-C #go shows route choice card", cardShown === true);
   expect("M6-C smooth depart ok", departSmooth === true && smoothState.travel === true);
@@ -281,8 +301,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   }
 
   const result = {
-    meta: { url: URL, seed: SEED, recordedAt: new Date().toISOString(), milestone: "M6" },
-    failures, errors, boostBtnText, accepted, arrived, packed, smoothState, delivered, deliveredDom,
+    meta: { url: URL, seed: SEED, recordedAt: new Date().toISOString(), milestone: "M7" },
+    failures, errors, cards0, cardBtnText, afterBuy, accepted, arrived, packed, smoothState, delivered, deliveredDom,
     piggy: { beforePiggy, accept2, piggyAccepted, piggyHasPickTail }, a1: { accept3, accept4, stranded, finalActive: finalSnap.active.length }
   };
   fs.writeFileSync(OUT, JSON.stringify(result, null, 2) + "\n", "utf8");
@@ -290,7 +310,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   console.log(JSON.stringify({
     failures,
     errors: errors.slice(0, 4),
-    boostBtnText,
+    cards0, cardBtnText, bought: { moneyBeforeBuy, moneyAfter: afterBuy.money, cardsAfter: afterBuy.deliveryCards },
     leg1: leg1.hit, cardShown, smooth: departSmooth,
     delivered: { money: delivered.money, done: delivered.done, baseFee, late, comp, tip, streakBonus, loadBonus, compSaved, ledger },
     piggy: result.piggy,

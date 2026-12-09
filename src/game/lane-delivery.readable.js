@@ -381,15 +381,14 @@ function renderFrameUI() {
       els.packingHint.textContent = `餐品已备好！请拖入配送箱 · ${unpacked} 份待装箱`;
     }
   }
-  // M6-A：boost 按钮显示配额与冷却/紧急状态（文本脏检查，沿用 M3 约定）。
-  const boostReady = boostCharges > 0 && performance.now() >= boostCooldownUntil;
-  const boostDisabled = !isTraveling || !route.length || !boostReady;
-  if (boostButton.disabled !== boostDisabled) {
-    boostButton.disabled = boostDisabled;
+  // M7：送达卡按钮状态（文本脏检查，沿用 M3 约定）。
+  const cardUsable = isTraveling && route.length > 0 && deliveryCards > 0 && !rewardDialog.open;
+  if (cardButton.disabled === cardUsable) {
+    cardButton.disabled = !cardUsable;
   }
-  const boostText = !isTraveling || !route.length ? "⚡ 加速（未在路上）" : boostCharges <= 0 ? "⚡ 配额用尽" : performance.now() < boostCooldownUntil ? "⚡ 冷却中…" : deadlineFraction() < BOOST_EMERGENCY_FRAC ? `⚡ 加速 ×${boostCharges} · 告急翻倍!` : `⚡ 加速 ×${boostCharges}（限时紧张时翻倍）`;
-  if (boostButton.textContent !== boostText) {
-    boostButton.textContent = boostText;
+  const cardText = !isTraveling || !route.length ? `🎫 送达卡 ×${deliveryCards}（未在路上）` : `🎫 直接送达 ×${deliveryCards} · 秒完本程`;
+  if (cardButton.textContent !== cardText) {
+    cardButton.textContent = cardText;
   }
   // 退还按钮的几何判定只在订单结构/等级变化时重算（原实现每帧全量回溯装箱）。
   const fitSig = `${level}|` + activeOrders.map(o => `${o.id}:${o.items.length}:${o.items.filter(i => i.locked).length}`).join(",");
@@ -613,7 +612,6 @@ function showNextReward() {
   rewardDialog.querySelector("button").onclick = () => rewardDialog.close();
 }
 rewardDialog.addEventListener("close", () => {
-  boostButton.resumeAfter = performance.now() + 450;
   if (rewardShowing) {
     showNextReward();
   }
@@ -635,7 +633,7 @@ function toast(p) {
 // deadline 存剩余额外秒数而非墙钟时间戳，配合 A3 的游戏时钟语义。
 function saveGame() {
   localStorage.setItem("delivery-save", JSON.stringify({
-    saveVersion: 4, // M6：SPEED_ARCADE 提速与路线档位，旧 v3 档剩余时限需钳制（见恢复逻辑）
+    saveVersion: 5, // M7：送达卡与速度档持久化；v3/v4 旧档剩余时限仍需钳制（见恢复逻辑）
     money,
     level,
     equip: equipmentLevel,
@@ -645,6 +643,8 @@ function saveGame() {
     streak,
     stretchDay: lastStretchDay,
     routeMode: lastRouteMode,
+    gameSpeed,
+    deliveryCards,
     riderPos,
     travel: isTraveling,
     resting,
@@ -940,8 +940,8 @@ function restoreSavedOrders() {
     riderPos = { x: s.riderPos.x, y: s.riderPos.y };
   }
   resting = !!s.resting;
-  // M6-A：v3 旧档的剩余时限按 5 倍慢速标定，相对新移速过于宽松——钳进"当前时限×0.6"。
-  if ((s.saveVersion ?? 2) < 4) {
+  // M6/M7：v3/v4 旧档的剩余时限按更慢移速标定，相对 16.7 倍速过于宽松——钳进"当前时限×0.6"。
+  if ((s.saveVersion ?? 2) < 5) {
     for (const o of activeOrders) {
       if (o.deadlineSec != null) {
         o.deadlineSec = Math.max(30, Math.min(o.deadlineSec, timeLimitSeconds(o) * 0.6));
@@ -962,15 +962,14 @@ function restoreSavedOrders() {
       return point;
     });
     isTraveling = true;
-    measureRoute();
   }
 }
-// 注意：restoreSavedOrders 必须等到 boostBudget/routeLength 等 let 状态初始化之后调用（见文件底部）。
+// 注意：restoreSavedOrders 必须等到 M7 状态 let 初始化之后调用（见文件底部）。
 const WORLD_UNITS_PER_KM = 300;
-// M6-A 节奏（测评修正版，不碰核心循环）：现实换算下步行一单要 20+ 分钟纯等待。
-// SPEED_ARCADE 把世界移速放大 5 倍（俯视街机化：步行单 ~4 分钟、电动车 ~1 分钟、摩托 ~45s）。
+// M6-A 节奏 + M7 再提速：SPEED_ARCADE=16.7 使 1× 档行程 ≈ 原版的 30%
+// （步行单 ~1.5 分钟、电动车 ~25s、摩托 ~12s）；玩家还可用 1×/2×/3× 速度档进一步压缩真实时间。
 // km 语义、体力/公里、时限公式都从 speedUnitsPerSec 派生，自动重标；表盘 kmh 保持标称。
-const SPEED_ARCADE = 5;
+const SPEED_ARCADE = 16.7;
 function speedUnitsPerSec() {
   return VEHICLES[level].kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600;
 }
@@ -996,7 +995,7 @@ function acceptOrder(p) {
     return toast("装不进现有配送箱（物理尺寸放不下），请先完成配送或升级运力");
   }
   // 高峰时段接单：时限收紧 10%（fee 的 +30% 已在生成时定价）。
-  // deadlineTotal 记录总时长，供 boost 紧急判定（剩余<20%）使用，不随骑手位置漂移。
+  // deadlineTotal 记录总时长（不随骑手位置漂移），供剩余时限显示与后续扩展使用。
   P.deadlineTotal = timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1);
   P.deadlineSec = gameSec + P.deadlineTotal;
   activeOrders.push(P);
@@ -1011,15 +1010,14 @@ function acceptOrder(p) {
   // 配送按钮的 needs-attention 角标与 toast 已足够引导。到店仍自动开装箱面板（交互时刻）。
   flushSave();
 }
-// ── M6-A boost 配额化 ──
-// 原版"无限点击=跳过行程"是伪决策。新规则：每单 3 格、每格 3 秒冷却、
-// 常规 1 格=12% 路线；**时限剩余 <20% 时使用按 2 格收益**——把决策从"点不点"
-// 变成"留到哪一刻"，超时预警时刻成为真正的战术时刻。
-const BOOST_FRACTION = 0.12;
-const BOOST_CHARGES = 3;
-const BOOST_COOLDOWN_MS = 3000;
-const BOOST_EMERGENCY_FRAC = 0.2; // 时限剩余低于此值 → 配额翻倍
-const BOOST_EMERGENCY_MULT = 2;
+// ── M7：直接送达卡（道具）取代 boost 按钮 ──
+// 用户决策：底部按钮改为"🎫 直接送达卡"——途中一键瞬间走完当前路线的剩余路径点
+// （取餐点→到店出餐；送达点→立即结算），把"等路"变成可囤积的资源。
+// 初始 1 张，¥25 可购；只在行进中可用；高峰/连击等结算规则照常生效（等于必然准时）。
+const CARD_PRICE = 25;
+let deliveryCards = Math.max(0, Math.round(savedGame.deliveryCards ?? 1));
+// M7：游戏速度档（1×/2×/3×）——声明提前到使用它的 UI 块之前（TDZ）。
+let gameSpeed = [1, 2, 3].includes(savedGame.gameSpeed) ? savedGame.gameSpeed : 1;
 // M6-C/M6-B 决策参数（单一真源，verify/extract 引用同值）
 const SMOOTH_SPEED = 0.85;
 const SMOOTH_BUMP = 1.7;
@@ -1030,64 +1028,47 @@ const LOAD_BONUS_RATE = 0.05;
 // 赔偿封顶（公平性）：倾倒赔偿最多吃掉本单毛收入的 60%，杜绝"送一单反而倒欠钱"
 // （实测曾出现净结算 −¥32）。净收入地板 = 0.4×gross ≥ 0，天然非负。
 const COMP_CAP = 0.6;
-let boostCharges = BOOST_CHARGES;
-let boostCooldownUntil = 0;
-let routeLength = 0;
-let boostBudget = 0;
-function measureRoute() {
-  boostBudget = 0;
-  routeLength = 0;
-  let p = riderPos;
-  for (const P of route) {
-    routeLength += Math.hypot(P.x - p.x, P.y - p.y);
-    p = P;
-  }
-}
-function refillBoost() {
-  boostCharges = BOOST_CHARGES;
-  boostCooldownUntil = 0;
-}
-// 剩余时限比例：取手头订单最紧的一单（deadlineTotal 在接单时记录，之后不随位置漂移）。
-function deadlineFraction() {
-  let frac = 1;
-  for (const o of activeOrders) {
-    if (o.deadlineSec != null && o.deadlineTotal) {
-      frac = Math.min(frac, Math.max(0, (o.deadlineSec - gameSec) / o.deadlineTotal));
-    }
-  }
-  return frac;
-}
-const boostButton = document.createElement("button");
-boostButton.id = "boost";
-boostButton.textContent = "⚡ 加速 ×3（限时紧张时翻倍）";
-document.querySelector(".foot").append(boostButton);
-boostButton.onclick = () => {
-  if (rewardDialog.open || performance.now() < (boostButton.resumeAfter || 0) || !isTraveling || !route.length) {
+const cardButton = document.createElement("button");
+cardButton.id = "use-card";
+cardButton.textContent = "🎫 直接送达卡 ×1";
+document.querySelector(".foot").append(cardButton);
+const buyCardButton = document.createElement("button");
+buyCardButton.id = "buy-card";
+buyCardButton.textContent = `＋购卡 ¥${CARD_PRICE}`;
+document.querySelector(".foot").append(buyCardButton);
+function useDeliveryCard() {
+  if (rewardDialog.open) {
     return;
   }
-  if (resting) {
-    if (!staminaDialog.open) {
-      staminaDialog.showModal();
-    }
-    return;
+  if (!isTraveling || !route.length) {
+    return toast("送达卡只能在配送途中使用");
   }
-  if (boostCharges <= 0) {
-    return toast("加速配额用尽，留给快超时的单");
+  if (deliveryCards <= 0) {
+    return toast(`送达卡不足 · ¥${CARD_PRICE} 可购买`);
   }
-  const now = performance.now();
-  if (now < boostCooldownUntil) {
-    return;
+  deliveryCards--;
+  while (route.length) {
+    const T = route.shift();
+    riderPos = {
+      x: T.x,
+      y: T.y
+    };
+    processArrival(T);
   }
-  boostCooldownUntil = now + BOOST_COOLDOWN_MS;
-  boostCharges--;
-  const emergency = deadlineFraction() < BOOST_EMERGENCY_FRAC;
-  boostBudget += routeLength * BOOST_FRACTION * (emergency ? BOOST_EMERGENCY_MULT : 1);
-  if (emergency) {
-    toast("时限告急：这次加速按双倍推进！");
+  finishRoute();
+  toast(`🎫 送达卡已用 · 剩余 ${deliveryCards} 张`);
+  flushSave();
+}
+cardButton.onclick = useDeliveryCard;
+buyCardButton.onclick = () => {
+  if (money < CARD_PRICE) {
+    return toast("收入不足，买不了送达卡");
   }
-  boostButton.classList.remove("boost-hit");
-  boostButton.offsetWidth;
-  boostButton.classList.add("boost-hit");
+  money -= CARD_PRICE;
+  deliveryCards++;
+  renderAll();
+  toast(`已购入送达卡 · 持有 ${deliveryCards} 张`);
+  flushSave();
 };
 // A2 救济层：接单已有 canFit 预判，但仍可能出现"到店后确实装不下"的边角情况
 // （例如历史存档带入的死局单）。此时配送箱面板底部出现退还按钮，罚金 50% 配送费，
@@ -1118,9 +1099,6 @@ function returnOrder(order) {
   if (previewOrder === order) {
     previewOrder = null;
   }
-  if (!activeOrders.length) {
-    refillBoost(); // M6-A：订单清空同样视为一个配送周期结束
-  }
   const fine = Math.round(order.fee * 0.5);
   money = Math.max(0, money - fine);
   streak = 0; // 退单视同失约，连击清零
@@ -1143,12 +1121,32 @@ rushBadge.hidden = true;
 const streakChip = document.createElement("span");
 streakChip.className = "ld-chip ld-chip-streak";
 streakChip.hidden = true;
+// M7：速度档切换（1×/2×/3×）——纯时间压缩，玩法结构不变。
+const speedSeg = document.createElement("span");
+speedSeg.className = "ld-speed-seg";
+speedSeg.setAttribute("role", "group");
+speedSeg.setAttribute("aria-label", "游戏速度");
+for (const sp of [1, 2, 3]) {
+  const b = document.createElement("button");
+  b.textContent = `${sp}×`;
+  b.dataset.speed = sp;
+  b.onclick = () => {
+    gameSpeed = sp;
+    updateSpeedSeg();
+    flushSave();
+  };
+  speedSeg.append(b);
+}
+function updateSpeedSeg() {
+  speedSeg.querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.speed === gameSpeed));
+}
 {
   const statusEl = document.querySelector("#status");
   if (statusEl && statusEl.parentElement) {
-    statusEl.parentElement.append(streakChip);
+    statusEl.parentElement.append(streakChip, speedSeg);
   }
 }
+updateSpeedSeg();
 function updateRushBadge() {
   rushBadge.hidden = !inRush();
 }
@@ -1202,7 +1200,6 @@ function startPickupTravel() {
     tripBumpMult = 1;
     tripSpeedMult = 1;
     armNextEvent();
-    measureRoute();
     renderAll();
   }
 }
@@ -1311,7 +1308,6 @@ function startDeliveryTravel(mode) {
       o: piggy
     }));
   }
-  measureRoute();
   renderAll();
   openDialog("map");
   toast(mode === "smooth" ? `平稳路线：减少颠簸、放慢车速 · 铺箱 ${avgScore}★` : piggy ? `顺路接下 #${piggy.id}（配送费+15%）· 送完顺路取件` : `路线已规划，开始送达 · 铺箱 ${avgScore}★${avgScore >= 75 ? "（装载奖励已解锁）" : ""}`);
@@ -1421,7 +1417,6 @@ function detourRoute() {
     x: Math.max(60, Math.min(1740, t.x + 180 * dir)),
     y: t.y
   });
-  measureRoute();
   toast("🚧 已绕行，多花一段路程");
 }
 function forceBumpNow() {
@@ -1788,13 +1783,9 @@ let loopPaused = false;
 let rafHandle = 0;
 let stepClock = 0;
 let suppressRender = false;
-function gameLoop(p) {
-  const rawDt = (p - lastFrameTime) / 1000;
-  // 防御：rAF 时间戳/虚拟 stepClock 在 resume↔pause 交替的边界偶发非有限或剧烈倒退，
-  // 直接钳到 [0,0.04]，绝不把异常 dt 传进 stamina/gameSec（M6 手动接入后回归发现的边界）。
-  const P = Number.isFinite(rawDt) ? Math.max(0, Math.min(rawDt, 0.04)) : 0;
-  lastFrameTime = Number.isFinite(p) ? p : lastFrameTime;
-  if (!Number.isFinite(stamina)) { console.error("STAMINA-NAN", JSON.stringify({ rawDt, p, lastFrameTime, traveling: isTraveling, routeLen: route.length })); stamina = 0; }
+// M7：gameSpeed 声明在送达卡区块（TDZ 顺序）。tickFrame = 单逻辑帧全部状态推进，
+// gameLoop 每真实帧调用 gameSpeed 次——移动/物理/体力/游戏钟/高峰钟同步压缩，玩法不变。
+function tickFrame(P) {
   gameSec += P;
   const hourNow = gameHour();
   if (hourNow !== lastGameHour) {
@@ -1815,7 +1806,6 @@ function gameLoop(p) {
   } else if (!isTraveling) {
     stamina = Math.min(100, stamina + STAMINA_REGEN_PER_SEC * P);
   }
-  renderStamina();
   if (gameSec - lastPersistSec >= 1) {
     lastPersistSec = gameSec;
     scheduleSaveSoon();
@@ -1853,100 +1843,26 @@ function gameLoop(p) {
     let s = speedUnitsPerSec() * tripSpeedMult; // M6-C smooth 档降速
     const v = VEHICLES[level];
     const staminaReach = stamina / v.staminaPerKm * 300;
-    // B16 修复：体力上限只约束常规里程；加速里程单独结算，不再被上限一并截掉。
-    // 原实现把加速里程也计入体力消耗（文档承诺"加速不额外扣体力"与代码不符，现按文档语义实现）。
-    const paid = Math.min(s * P, staminaReach, l);
-    const r = Math.min(boostBudget, l - paid);
-    const d = paid + r;
-    boostBudget -= r;
+    const d = Math.min(s * P, staminaReach, l);
     if (l > 0 && d > 0) {
       riderHeading = Math.atan2(e, f);
     }
-    if (!Number.isFinite(s) || !Number.isFinite(P) || !Number.isFinite(paid) || !Number.isFinite(staminaReach) || !Number.isFinite(boostBudget) || !Number.isFinite(tripSpeedMult)) {
-      console.error("MOVE-NaN", JSON.stringify({ s, P, paid, staminaReach, boostBudget, tripSpeedMult, routeLen: route.length, l }));
-    }
-    stamina = Math.max(0, stamina - paid / 300 * v.staminaPerKm);
+    stamina = Math.max(0, stamina - d / 300 * v.staminaPerKm);
     applyBumps(d / s);
     if (stamina <= 0.000001) {
       stamina = 0;
       resting = true;
-      boostBudget = 0;
       toast("体力耗尽，正在原地休息恢复");
     }
     if (l <= d) {
-      // B20 修复：删除"到点剩余可移动量转入 boostBudget"的隐藏转化，加速额度只来自点击。
       riderPos = {
         x: T.x,
         y: T.y
       };
       route.shift();
-      if (T.o) {
-        if (T.pick) {
-          T.o.picked = true;
-          T.o.items.forEach((c, o) => {
-            c.appearedAt = performance.now();
-            c.body = c.k === 2 || c.k === 3 ? Bodies.trapezoid(packCenterX() + (o - (T.o.items.length - 1) / 2) * 80, 65 + o * 42, c.food.w, c.food.h, 0.22, {
-              restitution: 0.08,
-              friction: 0.7
-            }) : Bodies.rectangle(packCenterX() + (o - (T.o.items.length - 1) / 2) * 80, 65 + o * 42, c.food.w, c.food.h, {
-              restitution: 0.08,
-              friction: 0.7
-            });
-            c.body.frictionAir = equipmentLevel >= 2 ? 0.02 : 0.01;
-            Body.setStatic(c.body, true);
-            Composite.add(engine.world, c.body);
-          });
-          openDialog("pack");
-          requestAnimationFrame(() => animatePickupFlight(T.o));
-          toast(`已到店：${T.o.name}，请装箱后出发`);
-        } else {
-          T.o.items.forEach(updateTiltDamage);
-          const compRaw = T.o.items.reduce((acc, item) => acc + (item.compensation || 0), 0);
-          T.o.maxTilt = Math.max(...T.o.items.map(o => o.maxTilt || 0));
-          // A3：超时真生效——每超 1 分钟扣 4% 配送费，封顶 75%。
-          // M4：准时+零赔偿 → 连击加成（+6%/连击，封顶+30%，本单按上一连击数计）；
-          //     且倾角低于容差一半再给货值 10% 的准时小费。迟到或破损清零连击。
-          const lateSec = (T.o.deadlineSec ?? gameSec) - gameSec;
-          T.o.lateMin = lateSec < 0 ? Math.ceil(-lateSec / 60) : 0;
-          const lateFactor = Math.max(0.25, 1 - 0.04 * T.o.lateMin);
-          const base = T.o.fee * lateFactor * (equipmentLevel >= 1 ? 1.2 : 1);
-          T.o.streakMult = streakMult();
-          const gross = Math.round(base * T.o.streakMult);
-          T.o.streakBonus = gross - Math.round(base);
-          // 公平性：赔偿封顶毛收入 60%，并记录"封顶免赔额"透明化；净收入恒 ≥ 0.4×gross ≥ 0。
-          T.o.compensation = Math.min(compRaw, Math.round(gross * COMP_CAP));
-          T.o.compSaved = compRaw - T.o.compensation;
-          const clean = T.o.lateMin === 0 && compRaw === 0;
-          T.o.tip = clean && T.o.maxTilt < T.o.tolerance * 0.5 ? Math.round(T.o.value * TIP_RATE) : 0;
-          const c = gross - T.o.compensation + T.o.tip + (T.o.loadBonus || 0);
-          T.o.grossFee = gross;
-          T.o.netFee = c;
-          streak = clean ? streak + 1 : 0;
-          money += c;
-          done++;
-          T.o.items.forEach(o => Composite.remove(engine.world, o.body));
-          activeOrders = activeOrders.filter(o => o !== T.o);
-          if (previewOrder === T.o) {
-            previewOrder = null;
-          }
-          renderAll();
-          queueReward(T.o, c);
-        }
-      }
+      processArrival(T);
       if (!route.length) {
-        boostBudget = 0;
-        isTraveling = false;
-        tripBumpMult = 1;
-        tripSpeedMult = 1;
-        closeEventCard();
-        // M6-A：全部订单送完 → 重置加速配额（"每单周期 3 格"的周期边界）。
-        if (!activeOrders.length) {
-          refillBoost();
-        }
-        renderAll();
-        // A1 修复点：路线走完后统一续调度——途中接的新单在这里被安排取餐，
-        // 而不是像原实现那样只在 autoDispatch 时重新接单、把已接的订单永久搁置。
-        dispatchNext();
+        finishRoute();
       }
     } else {
       riderPos.x += f / l * d;
@@ -1954,6 +1870,87 @@ function gameLoop(p) {
     }
   }
   wasFollowingRider = !!(isTraveling && !resting && route.length);
+}
+// 到点事件处理（移动与"🎫直接送达卡"共用）：取餐点→出餐弹装箱；送达点→完整结算。
+function processArrival(T) {
+  if (!T.o) {
+    return;
+  }
+  if (T.pick) {
+    T.o.picked = true;
+    T.o.items.forEach((c, o) => {
+      c.appearedAt = performance.now();
+      c.body = c.k === 2 || c.k === 3 ? Bodies.trapezoid(packCenterX() + (o - (T.o.items.length - 1) / 2) * 80, 65 + o * 42, c.food.w, c.food.h, 0.22, {
+        restitution: 0.08,
+        friction: 0.7
+      }) : Bodies.rectangle(packCenterX() + (o - (T.o.items.length - 1) / 2) * 80, 65 + o * 42, c.food.w, c.food.h, {
+        restitution: 0.08,
+        friction: 0.7
+      });
+      c.body.frictionAir = equipmentLevel >= 2 ? 0.02 : 0.01;
+      Body.setStatic(c.body, true);
+      Composite.add(engine.world, c.body);
+    });
+    openDialog("pack");
+    requestAnimationFrame(() => animatePickupFlight(T.o));
+    toast(`已到店：${T.o.name}，请装箱后出发`);
+  } else {
+    T.o.items.forEach(updateTiltDamage);
+    const compRaw = T.o.items.reduce((acc, item) => acc + (item.compensation || 0), 0);
+    T.o.maxTilt = Math.max(...T.o.items.map(o => o.maxTilt || 0));
+    // A3：超时真生效——每超 1 分钟扣 4% 配送费，封顶 75%。
+    // M4：准时+零赔偿 → 连击加成（+6%/连击，封顶+30%，本单按上一连击数计）；
+    //     且倾角低于容差一半再给货值 10% 的准时小费。迟到或破损清零连击。
+    const lateSec = (T.o.deadlineSec ?? gameSec) - gameSec;
+    T.o.lateMin = lateSec < 0 ? Math.ceil(-lateSec / 60) : 0;
+    const lateFactor = Math.max(0.25, 1 - 0.04 * T.o.lateMin);
+    const base = T.o.fee * lateFactor * (equipmentLevel >= 1 ? 1.2 : 1);
+    T.o.streakMult = streakMult();
+    const gross = Math.round(base * T.o.streakMult);
+    T.o.streakBonus = gross - Math.round(base);
+    // 公平性：赔偿封顶毛收入 60%，并记录"封顶免赔额"透明化；净收入恒 ≥ 0.4×gross ≥ 0。
+    T.o.compensation = Math.min(compRaw, Math.round(gross * COMP_CAP));
+    T.o.compSaved = compRaw - T.o.compensation;
+    const clean = T.o.lateMin === 0 && compRaw === 0;
+    T.o.tip = clean && T.o.maxTilt < T.o.tolerance * 0.5 ? Math.round(T.o.value * TIP_RATE) : 0;
+    const c = gross - T.o.compensation + T.o.tip + (T.o.loadBonus || 0);
+    T.o.grossFee = gross;
+    T.o.netFee = c;
+    streak = clean ? streak + 1 : 0;
+    money += c;
+    done++;
+    T.o.items.forEach(o => Composite.remove(engine.world, o.body));
+    activeOrders = activeOrders.filter(o => o !== T.o);
+    if (previewOrder === T.o) {
+      previewOrder = null;
+    }
+    renderAll();
+    queueReward(T.o, c);
+  }
+}
+// 路线走完的统一收尾：复位本程乘子、关事件卡，并做 A1 续调度
+// （途中接的新单在这里被安排取餐，而不是像原实现那样永久搁置）。
+function finishRoute() {
+  isTraveling = false;
+  tripBumpMult = 1;
+  tripSpeedMult = 1;
+  closeEventCard();
+  renderAll();
+  dispatchNext();
+}
+function gameLoop(p) {
+  const rawDt = (p - lastFrameTime) / 1000;
+  // 防御：rAF 时间戳/虚拟 stepClock 在 resume↔pause 交替边界偶发非有限或剧烈倒退，钳到 [0,0.04]。
+  const P = Number.isFinite(rawDt) ? Math.max(0, Math.min(rawDt, 0.04)) : 0;
+  lastFrameTime = Number.isFinite(p) ? p : lastFrameTime;
+  // M7：速度档 = 每真实帧推进 N 个逻辑帧（物理/移动/时钟同步压缩，玩法不变）。
+  for (let i = 0; i < gameSpeed; i++) {
+    tickFrame(P);
+  }
+  if (!Number.isFinite(stamina)) {
+    stamina = 0;
+  }
+  renderStamina();
   const statusText = resting && isTraveling ? "体力不足 · 原地恢复" : previewOrder ? `路线预览 · ${previewOrder.name}` : isTraveling ? activeOrders.some(T => !T.picked) ? "● 前往取餐处" : "● 配送途中" : activeOrders.length ? "等待装箱出发" : "● 自由接单";
   if (els.status.textContent !== statusText) {
     els.status.textContent = statusText;
@@ -2210,7 +2207,7 @@ function drawPack() {
   });
   packCtx.restore();
 }
-// B15：v3 存档恢复放在所有 let 状态初始化之后（measureRoute 会触碰 boostBudget，调用太早会踩 TDZ）。
+// B15：存档恢复放在所有 let 状态初始化之后（恢复逻辑触碰路线/订单对象，调用太早会踩 TDZ）。
 restoreSavedOrders();
 availableOrders = Array.from({
   length: 3
@@ -2224,7 +2221,15 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
   canFitCount: (k, n) => canFitRects(Array.from({ length: n }, () => ({ w: FOODS[k].w, h: FOODS[k].h }))),
   // M6：绕过选路卡直接出发（自动化测试/辅助流程用）。
   depart: mode => startDeliveryTravel(mode || "fast"),
-  useBoost: () => boostButton.click(),
+  useCard: () => useDeliveryCard(),
+  grantCard: n => {
+    deliveryCards += Math.max(0, Math.round(Number(n) || 0));
+    renderAll();
+  },
+  setSpeed: n => {
+    gameSpeed = [1, 2, 3].includes(Number(n)) ? Number(n) : 1;
+    updateSpeedSeg();
+  },
   // 测试：开关路上事件（阶段1账目核对需确定性），并可手动触发一次事件验证 M6-D。
   events: on => { eventSuppressed = !on; if (on) armNextEvent(); },
   forceEvent: () => rollRoadEvent(),
@@ -2301,7 +2306,8 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     speedKmh: VEHICLES[level].kmh,
     stamina,
     resting,
-    boostCharges,
+    deliveryCards,
+    gameSpeed,
     tripMode: lastRouteMode,
     bumpCount,
     streak,

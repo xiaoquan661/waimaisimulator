@@ -25,7 +25,7 @@ const wanted = new Set([
   "REST_RESUME_STAMINA",
   "STAMINA_SNACK_PRICE",
   "STAMINA_SNACK_GAIN",
-  "BOOST_FRACTION",
+  "CARD_PRICE",
   "FEED_WEIGHT",
   "FEED_UNLOCK",
   "FEE_PREMIUM",
@@ -40,10 +40,6 @@ const wanted = new Set([
   "STREAK_CAP",
   "TIP_RATE",
   "SPEED_ARCADE",
-  "BOOST_CHARGES",
-  "BOOST_COOLDOWN_MS",
-  "BOOST_EMERGENCY_FRAC",
-  "BOOST_EMERGENCY_MULT",
   "SMOOTH_SPEED",
   "SMOOTH_BUMP",
   "PIGGY_FEE",
@@ -104,9 +100,9 @@ const data = {
     source: "https://www.ohmygame.ai/g/92rn54",
     iframe: "https://g-f1c4d388-9694-4a14-b6cc-91b596fa7e39.ohmygame.zone/",
     saveKey: "delivery-save",
-    saveVersion: 4,
+    saveVersion: 5,
     engine: "Canvas 2D + matter-js",
-    variant: "optimized (M2 策略经营 + M6 决策注入，自动寻路保留)",
+    variant: "optimized (M2 策略经营 + M6 决策注入 + M7 送达卡/速度档，自动寻路保留)",
     lastExtracted: "2026-12-09"
   },
   world: {
@@ -124,10 +120,6 @@ const data = {
     dailyStretchBonus: 20,
     snackPrice: raw.STAMINA_SNACK_PRICE,
     snackGain: raw.STAMINA_SNACK_GAIN,
-    boostFraction: raw.BOOST_FRACTION,
-    boostCharges: raw.BOOST_CHARGES,
-    boostCooldownMs: raw.BOOST_COOLDOWN_MS,
-    boostEmergency: { frac: raw.BOOST_EMERGENCY_FRAC, mult: raw.BOOST_EMERGENCY_MULT },
     bumpFlashMs: 450,
     postRewardLockMs: 450
   },
@@ -173,7 +165,14 @@ const data = {
     tip: {
       rate: raw.TIP_RATE,
       trigger: "on-time and maxTilt < tolerance*0.5"
-    }
+    },
+    cards: {
+      price: raw.CARD_PRICE,
+      initial: 1,
+      effect: "途中一键瞬间走完当前路线剩余路径点（取餐点→出餐，送达点→结算）"
+    },
+    gameSpeeds: [1, 2, 3],
+    speedArcade: raw.SPEED_ARCADE
   },
   derivedFormulas: {
     packWidth: "2*startX + boxW*boxes + gap*(boxes-1)",

@@ -2,12 +2,39 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-09T10:38:35.327Z",
-    "milestone": "M6"
+    "recordedAt": "2026-12-09T10:52:46.321Z",
+    "milestone": "M7"
   },
   "failures": [],
   "errors": [],
-  "boostBtnText": "⚡ 加速（未在路上）",
+  "cards0": 1,
+  "cardBtnText": "🎫 送达卡 ×1（未在路上）",
+  "afterBuy": {
+    "money": 9,
+    "level": 0,
+    "done": 1,
+    "active": [],
+    "travel": false,
+    "pos": {
+      "x": 660,
+      "y": 410
+    },
+    "heading": 1.5707963267948966,
+    "route": [],
+    "previewOrderId": null,
+    "rewardVisible": false,
+    "stability": 35,
+    "speedKmh": 7,
+    "stamina": 65.36732833332339,
+    "resting": false,
+    "deliveryCards": 4,
+    "gameSpeed": 1,
+    "tripMode": "smooth",
+    "bumpCount": 7,
+    "streak": 1,
+    "gameHour": 9,
+    "rush": false
+  },
   "accepted": {
     "money": 0,
     "level": 0,
@@ -37,13 +64,13 @@
         "locked": false,
         "dynamic": false,
         "inside": false,
-        "remainingSeconds": 504,
+        "remainingSeconds": 256,
         "lateMin": 0
       }
     ],
     "travel": true,
     "pos": {
-      "x": 120.72916666666667,
+      "x": 122.66337166666668,
       "y": 90
     },
     "heading": 0,
@@ -61,9 +88,10 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.9513888888889,
+    "stamina": 99.82244188888889,
     "resting": false,
-    "boostCharges": 3,
+    "deliveryCards": 4,
+    "gameSpeed": 1,
     "tripMode": "fast",
     "bumpCount": 0,
     "streak": 0,
@@ -105,7 +133,7 @@
         "locked": false,
         "dynamic": false,
         "inside": false,
-        "remainingSeconds": 388,
+        "remainingSeconds": 256,
         "lateMin": 0
       }
     ],
@@ -114,20 +142,21 @@
       "x": 300,
       "y": 250
     },
-    "heading": 1.5707963267948966,
+    "heading": 0,
     "route": [],
     "previewOrderId": null,
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 77.33333333336512,
+    "stamina": 99.8416018888889,
     "resting": false,
-    "boostCharges": 3,
+    "deliveryCards": 3,
+    "gameSpeed": 1,
     "tripMode": "fast",
-    "bumpCount": 4,
+    "bumpCount": 0,
     "streak": 0,
-    "gameHour": 11,
-    "rush": true
+    "gameHour": 6,
+    "rush": false
   },
   "packed": {
     "money": 0,
@@ -144,15 +173,15 @@
             "locked": true,
             "inside": true,
             "pos": {
-              "x": 94,
-              "y": 277.9
+              "x": 95.9,
+              "y": 277.5
             }
           },
           {
             "locked": true,
             "inside": true,
             "pos": {
-              "x": 97.4,
+              "x": 130,
               "y": 345.3
             }
           }
@@ -164,7 +193,7 @@
         "locked": true,
         "dynamic": true,
         "inside": true,
-        "remainingSeconds": 383,
+        "remainingSeconds": 251,
         "lateMin": 0
       }
     ],
@@ -173,20 +202,21 @@
       "x": 300,
       "y": 250
     },
-    "heading": 1.5707963267948966,
+    "heading": 0,
     "route": [],
     "previewOrderId": null,
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 77.56136333336674,
+    "stamina": 100,
     "resting": false,
-    "boostCharges": 3,
+    "deliveryCards": 3,
+    "gameSpeed": 1,
     "tripMode": "fast",
-    "bumpCount": 4,
+    "bumpCount": 0,
     "streak": 0,
-    "gameHour": 12,
-    "rush": true
+    "gameHour": 6,
+    "rush": false
   },
   "smoothState": {
     "money": 0,
@@ -203,15 +233,15 @@
             "locked": true,
             "inside": true,
             "pos": {
-              "x": 93.9,
-              "y": 277.9
+              "x": 96,
+              "y": 277.4
             }
           },
           {
             "locked": true,
             "inside": true,
             "pos": {
-              "x": 97.4,
+              "x": 130.1,
               "y": 345.3
             }
           }
@@ -223,16 +253,16 @@
         "locked": true,
         "dynamic": true,
         "inside": true,
-        "remainingSeconds": 383,
+        "remainingSeconds": 251,
         "lateMin": 0
       }
     ],
     "travel": true,
     "pos": {
-      "x": 300,
+      "x": 300.275737875,
       "y": 250
     },
-    "heading": 1.5707963267948966,
+    "heading": 0,
     "route": [
       {
         "x": 660,
@@ -247,14 +277,15 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 77.57136333336673,
+    "stamina": 99.98161747500001,
     "resting": false,
-    "boostCharges": 3,
+    "deliveryCards": 3,
+    "gameSpeed": 1,
     "tripMode": "smooth",
-    "bumpCount": 4,
+    "bumpCount": 0,
     "streak": 0,
-    "gameHour": 12,
-    "rush": true
+    "gameHour": 6,
+    "rush": false
   },
   "delivered": {
     "money": 34,
@@ -272,17 +303,18 @@
     "rewardVisible": true,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.90469666667111,
+    "stamina": 65.33333333332342,
     "resting": false,
-    "boostCharges": 3,
+    "deliveryCards": 3,
+    "gameSpeed": 1,
     "tripMode": "smooth",
-    "bumpCount": 8,
+    "bumpCount": 7,
     "streak": 1,
-    "gameHour": 22,
+    "gameHour": 9,
     "rush": false
   },
   "deliveredDom": {
-    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 巷口饭堂配送完成本单净收益¥17基础配送费¥28准时小费+ ¥6货物价值¥64最大倾角0°倾倒赔偿− ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥34收下奖励",
+    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 巷口饭堂配送完成本单净收益¥17基础配送费¥28准时小费+ ¥6货物价值¥64最大倾角1°倾倒赔偿− ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥34收下奖励",
     "money": "¥ 34",
     "done": "01"
   },

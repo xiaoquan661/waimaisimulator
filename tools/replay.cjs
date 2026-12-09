@@ -18,15 +18,15 @@ const RECORD = process.argv.includes("--record");
 // tick 序号 → 点击选择器（目标不存在则跳过）。tick×(1/60)s 游玩；
 // GAME_SECONDS_PER_HOUR=20 → tick 6000 = 游戏 11:00 进午高峰，tick 9600 = 14:00 出峰。
 const ACTIONS = [
+  { tick: 1, fn: ["events", false] }, // 事件卡含真实 setTimeout，为保证 golden 跨运行稳定，回放在关闭随机事件下跑（事件逻辑由 full-run 的 forceEventKind 覆盖）
   { tick: 5, click: "#orders [data-preview]" },
   { tick: 10, click: "#go" },
-  { tick: 120, click: "#boost" },
-  { tick: 300, click: "#boost" },
+  { tick: 120, fn: ["setSpeed", 2] },
+  { tick: 300, fn: ["useCard"] }, // M7：送达卡秒到取餐点
   // 行进中接第二单（A1 场景）
   { tick: 500, click: "#orders .order:nth-child(2)" },
   { tick: 510, click: "#go" },
-  { tick: 900, click: "#boost" },
-  { tick: 5400, click: "#boost" }
+  { tick: 900, fn: ["setSpeed", 3] }
 ];
 const END_TICK = 10200;
 const CHECKPOINTS = [1, 600, 2400, 5400, 6000, 6600, 7800, 9600, 10200];
@@ -97,7 +97,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       preview: s.previewOrderId,
       streak: s.streak,
       hour: s.gameHour,
-      rush: s.rush
+      rush: s.rush,
+      speed: s.gameSpeed,
+      cards: s.deliveryCards
     };
   }
 
