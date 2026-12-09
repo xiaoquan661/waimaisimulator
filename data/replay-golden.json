@@ -1,0 +1,185 @@
+{
+  "meta": {
+    "seed": 20261209,
+    "endTick": 3000,
+    "errors": []
+  },
+  "frames": {
+    "1": {
+      "money": 0,
+      "done": 0,
+      "travel": false,
+      "resting": false,
+      "bumpCount": 0,
+      "pos": {
+        "x": 120,
+        "y": 90
+      },
+      "stamina": 100,
+      "route": 0,
+      "active": [],
+      "preview": null
+    },
+    "60": {
+      "money": 0,
+      "done": 0,
+      "travel": true,
+      "resting": false,
+      "bumpCount": 0,
+      "pos": {
+        "x": 120.5,
+        "y": 90
+      },
+      "stamina": 99.967,
+      "route": 2,
+      "active": [
+        {
+          "id": 1,
+          "fee": 28,
+          "picked": false,
+          "locked": false,
+          "remaining": 1920
+        }
+      ],
+      "preview": null
+    },
+    "240": {
+      "money": 0,
+      "done": 0,
+      "travel": true,
+      "resting": false,
+      "bumpCount": 0,
+      "pos": {
+        "x": 163.05,
+        "y": 90
+      },
+      "stamina": 99.85,
+      "route": 2,
+      "active": [
+        {
+          "id": 1,
+          "fee": 28,
+          "picked": false,
+          "locked": false,
+          "remaining": 1917
+        }
+      ],
+      "preview": null
+    },
+    "600": {
+      "money": 0,
+      "done": 0,
+      "travel": true,
+      "resting": false,
+      "bumpCount": 1,
+      "pos": {
+        "x": 248.15,
+        "y": 90
+      },
+      "stamina": 99.617,
+      "route": 2,
+      "active": [
+        {
+          "id": 1,
+          "fee": 28,
+          "picked": false,
+          "locked": false,
+          "remaining": 1911
+        }
+      ],
+      "preview": 3
+    },
+    "1200": {
+      "money": 0,
+      "done": 0,
+      "travel": true,
+      "resting": false,
+      "bumpCount": 1,
+      "pos": {
+        "x": 294.78,
+        "y": 90
+      },
+      "stamina": 99.228,
+      "route": 2,
+      "active": [
+        {
+          "id": 1,
+          "fee": 28,
+          "picked": false,
+          "locked": false,
+          "remaining": 1901
+        }
+      ],
+      "preview": 3
+    },
+    "1800": {
+      "money": 0,
+      "done": 0,
+      "travel": true,
+      "resting": false,
+      "bumpCount": 2,
+      "pos": {
+        "x": 300,
+        "y": 131.41
+      },
+      "stamina": 98.839,
+      "route": 1,
+      "active": [
+        {
+          "id": 1,
+          "fee": 28,
+          "picked": false,
+          "locked": false,
+          "remaining": 1891
+        }
+      ],
+      "preview": 3
+    },
+    "2400": {
+      "money": 0,
+      "done": 0,
+      "travel": true,
+      "resting": false,
+      "bumpCount": 3,
+      "pos": {
+        "x": 300,
+        "y": 178.05
+      },
+      "stamina": 98.45,
+      "route": 1,
+      "active": [
+        {
+          "id": 1,
+          "fee": 28,
+          "picked": false,
+          "locked": false,
+          "remaining": 1881
+        }
+      ],
+      "preview": 3
+    },
+    "3000": {
+      "money": 0,
+      "done": 0,
+      "travel": true,
+      "resting": false,
+      "bumpCount": 3,
+      "pos": {
+        "x": 300,
+        "y": 183.88
+      },
+      "stamina": 98.061,
+      "route": 1,
+      "active": [
+        {
+          "id": 1,
+          "fee": 28,
+          "picked": false,
+          "locked": false,
+          "remaining": 1871
+        }
+      ],
+      "preview": 3
+    }
+  }
+}

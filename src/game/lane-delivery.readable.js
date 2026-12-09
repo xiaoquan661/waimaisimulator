@@ -117,16 +117,22 @@ let lastStretchDay = savedGame.stretchDay ?? "";
 // ¥8 → +40 体力，无冷却，成为真实的小额经济权衡。
 const STAMINA_SNACK_PRICE = 8;
 const STAMINA_SNACK_GAIN = 40;
+// B10：原实现每帧 document.querySelectorAll(".stamina-meter") + 两次子查询。
+// 现在引用缓存 + 状态键脏检查，文本/进度条只在显示值变化时写入。
+let lastStaminaKey = "";
 function renderStamina() {
   document.body.classList.toggle("stamina-exhausted", resting);
-  // 原实现对 #delivery-recover-stamina / #recover-stamina 的每帧查询已删除：
-  // 整个 bundle 从未创建这两个元素（docs/05 已记录），属于死代码。
+  const key = `${Math.floor(stamina)}|${resting ? 1 : 0}|${isTraveling ? 1 : 0}|${stamina >= 100 ? 1 : 0}`;
+  if (key === lastStaminaKey) {
+    return;
+  }
+  lastStaminaKey = key;
   const b = resting ? `体力不足 · 休息恢复至${REST_RESUME_STAMINA}点后继续` : `体力 ${Math.floor(stamina)} / 100 · ${stamina >= 100 ? "体力已满" : isTraveling ? "行进中不恢复" : "自动恢复中"}`;
-  document.querySelectorAll(".stamina-meter").forEach(T => {
-    T.classList.toggle("low", stamina < 20);
-    T.querySelector("span").textContent = b;
-    T.querySelector("progress").value = stamina;
-  });
+  for (const m of els.staminaMeters) {
+    m.el.classList.toggle("low", stamina < 20);
+    m.span.textContent = b;
+    m.progress.value = stamina;
+  }
 }
 // 具名车辆表（替代原 [name, speedFactor, packW, packH, boxes, price] 下标数组 +
 // SPEEDS_KMH / STAMINA_PER_KM 两个平行魔法数组；speedFactor 原版未被任何逻辑读取，已删）。
@@ -225,6 +231,24 @@ for (const p of [wealthDisplay, document.querySelector("#dialog-delivery .dialog
   P.innerHTML = '<span>体力 100 / 100</span><progress max="100" value="100"></progress>';
   p.append(P);
 }
+// ── M3/B10：每帧路径的 DOM 引用缓存 + 字符串脏检查（原版每帧 querySelector×N + innerHTML 重写）──
+const els = {
+  status: document.querySelector("#status"),
+  count: document.querySelector("#count"),
+  deliveryMoney: document.querySelector("#delivery-money"),
+  packingHint: document.querySelector("#packing-hint"),
+  go: document.querySelector("#go"),
+  continueOrders: document.querySelector("#continue-orders"),
+  deliveryDialog: document.querySelector("#dialog-delivery"),
+  deliveryNavBtn: document.querySelector('[data-open="delivery"]'),
+  staminaMeters: [...document.querySelectorAll(".stamina-meter")].map(m => ({
+    el: m,
+    span: m.querySelector("span"),
+    progress: m.querySelector("progress")
+  }))
+};
+// B11（M3）：matchMedia 单例。原实现在每帧 drawMap 与 drawPack 的每个餐品循环里各建一次 MediaQueryList。
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const staminaDialog = document.createElement("dialog");
 staminaDialog.id = "stamina-dialog";
 staminaDialog.innerHTML = `<div class="stamina-content"><h2>便利店小憩</h2><p>花 ¥${STAMINA_SNACK_PRICE} 买瓶水歇脚，体力 +${STAMINA_SNACK_GAIN}（体力耗尽时也可在此恢复）</p><button id="stamina-confirm">¥${STAMINA_SNACK_PRICE} · 恢复体力</button><button id="stamina-cancel">继续配送</button></div>`;
@@ -300,48 +324,168 @@ function isPreviewSelected() {
 }
 function renderGoButton() {
   const p = isPreviewSelected();
-  qs("#go").textContent = p ? "＋ 确认接单" : "去配送";
-  qs("#go").classList.toggle("confirm-order", !!p);
-  qs("#continue-orders").textContent = "接单大厅";
-  qs("#go").disabled = p ? false : !activeOrders.length || isTraveling;
+  const label = p ? "＋ 确认接单" : "去配送";
+  if (els.go && els.go.textContent !== label) {
+    els.go.textContent = label;
+  }
+  els.go.classList.toggle("confirm-order", !!p);
+  const disabled = p ? false : !activeOrders.length || isTraveling;
+  if (els.go.disabled !== disabled) {
+    els.go.disabled = disabled;
+  }
   if (p) {
     // A4：移动中不再恢复体力，毛耗=净耗，预估变得诚实；不足时给出真实的小憩秒数。
     const P = staminaCostOfOrder(previewOrder);
     const lack = P - stamina;
-    qs("#packing-hint").textContent = `预计消耗体力 ${P.toFixed(1)} 点${lack > 0 ? ` · 体力不足，途中需小憩约 ${Math.ceil(lack / REST_REGEN_PER_SEC)} 秒（或便利店 ¥${STAMINA_SNACK_PRICE} 补力）` : ""}`;
+    const hint = `预计消耗体力 ${P.toFixed(1)} 点${lack > 0 ? ` · 体力不足，途中需小憩约 ${Math.ceil(lack / REST_REGEN_PER_SEC)} 秒（或便利店 ¥${STAMINA_SNACK_PRICE} 补力）` : ""}`;
+    if (els.packingHint.textContent !== hint) {
+      els.packingHint.textContent = hint;
+    }
   }
 }
+els.continueOrders && (els.continueOrders.textContent = "接单大厅");
+// B10（M3）：原版每帧 6+ 次 qs() + 每秒一次订单列表 innerHTML 全量重建并重绑 onclick。
+// 现在：引用缓存、字符串脏检查、订单行 keyed 增量更新、事件委托一次绑定。
+let lastUnpackedCount = -1;
+let lastMoneyText = "";
+let lastCountText = "";
+let lastFitSig = "";
+let lastAspectLevel = -1;
+let lastSecKey = -1;
+const jobRows = new Map();
+let jobHeader = null;
+let jobEmpty = null;
+let jobStructKey = "";
+function jobLineText(f) {
+  const e = Math.ceil((f.deadlineSec ?? gameSec) - gameSec);
+  const lateMin = e < 0 ? Math.ceil(-e / 60) : 0;
+  const lateLoss = lateMin ? Math.round(f.fee * (1 - Math.max(0.25, 1 - 0.04 * lateMin))) : 0;
+  return `${f.picked ? f.items.some(l => !l.locked) ? "待装箱" : "待送达" : "待取餐"} · ${e < 0 ? "超时" : "剩余"} ${Math.abs(e)}秒${lateMin ? ` · 约 -¥${lateLoss}` : ""}`;
+}
 function renderFrameUI() {
-  qs("#delivery-money").textContent = `¥ ${money.toLocaleString("zh-CN", {
+  const moneyText = `¥ ${money.toLocaleString("zh-CN", {
     maximumFractionDigits: 0
   })}`;
-  const p = allItems().filter(f => f.body && !f.locked);
-  const P = p.length > 0;
-  document.querySelector("#dialog-delivery").classList.toggle("needs-packing", P);
-  const b = document.querySelector('[data-open="delivery"]');
-  b.classList.toggle("needs-attention", P);
-  b.querySelector("span").textContent = P ? `待取餐 · ${p.length} 份未装箱` : "配送 · 地图与装箱";
-  if (P) {
-    qs("#packing-hint").textContent = `餐品已备好！请拖入配送箱 · ${p.length} 份待装箱`;
+  if (els.deliveryMoney && els.deliveryMoney.textContent !== moneyText) {
+    els.deliveryMoney.textContent = moneyText;
   }
-  boostButton.disabled = !isTraveling || !route.length;
-  returnButton.hidden = canFitRects(itemRects());
+  const unpacked = allItems().filter(f => f.body && !f.locked).length;
+  if (unpacked !== lastUnpackedCount) {
+    lastUnpackedCount = unpacked;
+    const P = unpacked > 0;
+    els.deliveryDialog.classList.toggle("needs-packing", P);
+    els.deliveryNavBtn.classList.toggle("needs-attention", P);
+    els.deliveryNavBtn.querySelector("span").textContent = P ? `待取餐 · ${unpacked} 份未装箱` : "配送 · 地图与装箱";
+    if (P) {
+      els.packingHint.textContent = `餐品已备好！请拖入配送箱 · ${unpacked} 份待装箱`;
+    }
+  }
+  const boostDisabled = !isTraveling || !route.length;
+  if (boostButton.disabled !== boostDisabled) {
+    boostButton.disabled = boostDisabled;
+  }
+  // 退还按钮的几何判定只在订单结构/等级变化时重算（原实现每帧全量回溯装箱）。
+  const fitSig = `${level}|` + activeOrders.map(o => `${o.id}:${o.items.length}:${o.items.filter(i => i.locked).length}`).join(",");
+  if (fitSig !== lastFitSig) {
+    lastFitSig = fitSig;
+    returnButton.hidden = canFitRects(itemRects());
+  }
   renderGoButton();
-  packCanvas.style.aspectRatio = `${packWidth()}/400`;
-  qs("#count").textContent = `${allItems().length} 件 · 稳定 ${stabilityPct()}%${performance.now() < bumpFlashUntil ? " · 颠簸中" : ""}`;
-  const T = activeOrders.length ? `<h3>手头订单 · ${activeOrders.length}</h3>${activeOrders.map(f => {
-    // A3：倒计时挂游戏时钟；超时现在按 -4%/分钟扣配送费（封顶 -75%），列表里直接显示预估损失。
-    const e = Math.ceil((f.deadlineSec ?? gameSec) - gameSec);
-    const lateMin = e < 0 ? Math.ceil(-e / 60) : 0;
-    const lateLoss = lateMin ? Math.round(f.fee * (1 - Math.max(0.25, 1 - 0.04 * lateMin))) : 0;
-    return `<button class="job ${f.compensation ? "damaged" : ""}" data-job="${f.id}"><b>#${f.id} ${f.name} · ${f.items.length} 件</b><span>${f.picked ? f.items.some(l => !l.locked) ? "待装箱" : "待送达" : "待取餐"} · ${e < 0 ? "超时" : "剩余"} ${Math.abs(e)}秒${lateMin ? ` · 约 -¥${lateLoss}` : ""}</span><small>${f.items.every(l => l.locked) ? `预计赔偿 ¥${f.compensation || 0} · 最大倾角 ${Math.round(f.maxTilt || 0)}° · ${tiltText(f)}` : `货值 ¥${f.value}  · ${tiltText(f)}`}</small></button>`;
-  }).join("")}` : '<p class="muted">暂无订单，去接单大厅开始营业</p>';
-  if (activeJobsEl.innerHTML !== T) {
-    activeJobsEl.innerHTML = T;
-    activeJobsEl.querySelectorAll("button").forEach(f => f.onclick = () => {
-      previewOrder = activeOrders.find(e => e.id === +f.dataset.job);
-      toast(`已定位订单 #${f.dataset.job}`);
-    });
+  if (level !== lastAspectLevel) {
+    lastAspectLevel = level;
+    packCanvas.style.aspectRatio = `${packWidth()}/400`;
+  }
+  const countText = `${allItems().length} 件 · 稳定 ${stabilityPct()}%${performance.now() < bumpFlashUntil ? " · 颠簸中" : ""}`;
+  if (countText !== lastCountText) {
+    lastCountText = countText;
+    els.count.textContent = countText;
+  }
+  // 事件委托一次绑定（替代原每秒重建时的批量重绑 onclick）。
+  if (!activeJobsEl.dataset.bound) {
+    activeJobsEl.dataset.bound = "1";
+    activeJobsEl.onclick = e => {
+      const btn = e.target.closest("[data-job]");
+      if (btn) {
+        const target = activeOrders.find(o2 => o2.id === +btn.dataset.job);
+        if (target) {
+          previewOrder = target;
+        }
+        toast(`已定位订单 #${btn.dataset.job}`);
+      }
+    };
+  }
+  const struct = activeOrders.map(f => `${f.id}:${f.picked ? 1 : 0}:${f.items.filter(l => l.locked).length}:${f.compensation ? 1 : 0}:${Math.round(f.maxTilt || 0)}`).join(",");
+  if (struct !== jobStructKey) {
+    jobStructKey = struct;
+    if (!activeOrders.length) {
+      if (jobHeader) jobHeader.remove();
+      if (!jobEmpty) {
+        jobEmpty = document.createElement("p");
+        jobEmpty.className = "muted";
+        jobEmpty.textContent = "暂无订单，去接单大厅开始营业";
+      }
+      if (!jobEmpty.isConnected) activeJobsEl.append(jobEmpty);
+      jobRows.forEach(r => r.el.remove());
+      jobRows.clear();
+    } else {
+      if (jobEmpty) jobEmpty.remove();
+      if (!jobHeader) {
+        jobHeader = document.createElement("h3");
+      }
+      activeJobsEl.prepend(jobHeader);
+      jobHeader.textContent = `手头订单 · ${activeOrders.length}`;
+      const seen = new Set();
+      for (const f of activeOrders) {
+        seen.add(f.id);
+        let row = jobRows.get(f.id);
+        if (!row) {
+          const el = document.createElement("button");
+          el.className = "job";
+          el.dataset.job = f.id;
+          const b = document.createElement("b");
+          const span = document.createElement("span");
+          const small = document.createElement("small");
+          el.append(b, span, small);
+          row = {
+            el,
+            b,
+            span,
+            small,
+            key: ""
+          };
+          jobRows.set(f.id, row);
+        }
+        const key = `${f.name}|${f.items.length}|${f.picked ? 1 : 0}|${f.items.filter(l => l.locked).length}|${f.compensation ? 1 : 0}|${Math.round(f.maxTilt || 0)}|${f.value}`;
+        if (key !== row.key) {
+          row.key = key;
+          row.b.textContent = `#${f.id} ${f.name} · ${f.items.length} 件`;
+          row.small.textContent = f.items.every(l => l.locked) ? `预计赔偿 ¥${f.compensation || 0} · 最大倾角 ${Math.round(f.maxTilt || 0)}° · ${tiltText(f)}` : `货值 ¥${f.value}  · ${tiltText(f)}`;
+          row.el.classList.toggle("damaged", !!f.compensation);
+          row.span.textContent = jobLineText(f);
+        }
+        activeJobsEl.append(row.el);
+      }
+      jobRows.forEach((row, id) => {
+        if (!seen.has(id)) {
+          row.el.remove();
+          jobRows.delete(id);
+        }
+      });
+    }
+  }
+  // 倒计时文本每秒刷新一次，只写变化的 span 子节点。
+  const secKey = Math.floor(gameSec);
+  if (secKey !== lastSecKey) {
+    lastSecKey = secKey;
+    for (const f of activeOrders) {
+      const row = jobRows.get(f.id);
+      if (row) {
+        const txt = jobLineText(f);
+        if (row.span.textContent !== txt) {
+          row.span.textContent = txt;
+        }
+      }
+    }
   }
 }
 // 装箱场景几何唯一真源：格子上限、起点、间距、底板只在这里定义一次，
@@ -1264,6 +1408,11 @@ qs("#go").onclick = () => {
 };
 let wasFollowingRider = false;
 let lastFrameTime = performance.now();
+// M3：确定性回放支持（tools/replay.cjs）。pause() 停掉 rAF 链，step(n) 用固定 dt 手动推进，
+// 配合页面注入的种子化 Math.random，实现完全确定的行为复现。
+let loopPaused = false;
+let rafHandle = 0;
+let stepClock = 0;
 function gameLoop(p) {
   const P = Math.min((p - lastFrameTime) / 1000, 0.04);
   lastFrameTime = p;
@@ -1394,14 +1543,19 @@ function gameLoop(p) {
     }
   }
   wasFollowingRider = !!(isTraveling && !resting && route.length);
-  qs("#status").textContent = resting && isTraveling ? "体力不足 · 原地恢复" : previewOrder ? `路线预览 · ${previewOrder.name}` : isTraveling ? activeOrders.some(T => !T.picked) ? "● 前往取餐处" : "● 配送途中" : activeOrders.length ? "等待装箱出发" : "● 自由接单";
+  const statusText = resting && isTraveling ? "体力不足 · 原地恢复" : previewOrder ? `路线预览 · ${previewOrder.name}` : isTraveling ? activeOrders.some(T => !T.picked) ? "● 前往取餐处" : "● 配送途中" : activeOrders.length ? "等待装箱出发" : "● 自由接单";
+  if (els.status.textContent !== statusText) {
+    els.status.textContent = statusText;
+  }
   if (followRider && mapScroller.clientWidth) {
     centerMapOn(riderPos);
   }
   renderFrameUI();
   drawMap();
   drawPack();
-  requestAnimationFrame(gameLoop);
+  if (!loopPaused) {
+    rafHandle = requestAnimationFrame(gameLoop);
+  }
 }
 function drawMap() {
   mapCtx.fillStyle = "#e9e9d9";
@@ -1417,7 +1571,7 @@ function drawMap() {
     mapCtx.shadowColor = "#f4ffe5";
     mapCtx.shadowBlur = 5;
     mapCtx.setLineDash([18, 12]);
-    mapCtx.lineDashOffset = isTraveling && !resting && !matchMedia("(prefers-reduced-motion: reduce)").matches ? -(performance.now() * 0.06) % 30 : 0;
+    mapCtx.lineDashOffset = isTraveling && !resting && !reducedMotion.matches ? -(performance.now() * 0.06) % 30 : 0;
     mapCtx.beginPath();
     mapCtx.moveTo(riderPos.x, riderPos.y);
     route.forEach(p => mapCtx.lineTo(p.x, p.y));
@@ -1489,7 +1643,7 @@ function drawMap() {
   mapCtx.restore();
 }
 function animatePickupFlight(p) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (reducedMotion.matches) {
     return;
   }
   const dialogDeliveryElement = document.querySelector("#dialog-delivery");
@@ -1577,14 +1731,13 @@ function drawPack() {
       return;
     }
     let p_body = p.body;
+    if (p.flying) {
+      return;
+    }
     packCtx.save();
     packCtx.translate(p_body.position.x, p_body.position.y);
     packCtx.rotate(p_body.angle);
-    const matches = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (p.flying) {
-      packCtx.restore();
-      return;
-    }
+    const matches = reducedMotion.matches;
     if (!matches && p.packedAt) {
       const f = (performance.now() - p.packedAt) / 400;
       if (f < 1) {
@@ -1654,6 +1807,26 @@ requestAnimationFrame(gameLoop);
 globalThis.__OHMYGAME_PLAYTEST__ = {
   // 测试辅助：直接问几何装箱判定（full-run 用它验证 A2 拦截逻辑）。
   canFitCount: (k, n) => canFitRects(Array.from({ length: n }, () => ({ w: FOODS[k].w, h: FOODS[k].h }))),
+  pause: () => {
+    loopPaused = true;
+    cancelAnimationFrame(rafHandle);
+    stepClock = lastFrameTime;
+  },
+  resume: () => {
+    if (!loopPaused) {
+      return;
+    }
+    loopPaused = false;
+    lastFrameTime = performance.now();
+    rafHandle = requestAnimationFrame(gameLoop);
+  },
+  step: (n, dtMs = 1000 / 60) => {
+    for (let i = 0; i < n; i++) {
+      stepClock += dtMs;
+      gameLoop(stepClock);
+    }
+  },
+  gameSec: () => gameSec,
   snapshot: () => ({
     money,
     level,
