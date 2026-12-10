@@ -63,18 +63,25 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let tick = 0;
   const actionByTick = {};
   for (const a of ACTIONS) {
-    (actionByTick[a.tick] ||= []).push(a.click);
+    const list = (actionByTick[a.tick] ||= []);
+    if (a.click) list.push({ click: a.click });
+    // M12：fn 动作此前被静默丢弃（events(false) 实际没执行）；现在按 tick 调 playtest API。
+    if (a.fn) list.push({ fn: a.fn });
   }
   while (tick < END_TICK) {
     const next = CHECKPOINTS.find((c) => c > tick);
     const runTo = next === undefined ? END_TICK : next;
-    // 段内在页一次性推进：tick 精确的点击穿插在固定步长之间，渲染抑制保证速度与确定性。
+    // 段内在页一次性推进：tick 精确的动作穿插在固定步长之间，渲染抑制保证速度与确定性。
     await page.evaluate(
       ([from, to, byTick]) => {
         const api = globalThis.__OHMYGAME_PLAYTEST__;
         for (let t = from; t <= to; t++) {
-          for (const sel of byTick[t] || []) {
-            document.querySelector(sel)?.click();
+          for (const act of byTick[t] || []) {
+            if (act.click) {
+              document.querySelector(act.click)?.click();
+            } else if (act.fn) {
+              api[act.fn[0]](...act.fn.slice(1));
+            }
           }
           api.step(1, 1000 / 60, { suppressRender: true });
         }

@@ -1607,39 +1607,60 @@ let eventSuppressed = false; // 测试用：阶段1账目核对时关闭随机�
 function armNextEvent() {
   nextEventAt = gameSec + 8 + Math.random() * 10;
 }
+// M12：路上选择事件改为「暂停时间 + 模态弹窗」——不再在顶部浮卡，玩家必须二选一；
+// 弹窗期间 tickFrame 不推进（时钟/体力/移动全部冻结），9 秒未选按安全选项自动处理。
+let eventPaused = false;
+let eventTimer = null;
+const eventDialog = document.createElement("dialog");
+eventDialog.id = "event-dialog";
+eventDialog.setAttribute("aria-label", "路上事件");
+document.body.append(eventDialog);
+eventDialog.addEventListener("close", () => {
+  if (eventTimer) {
+    clearTimeout(eventTimer);
+    eventTimer = null;
+  }
+  pendingEventCard = null;
+  eventPaused = false;
+});
+eventDialog.addEventListener("cancel", e => {
+  e.preventDefault(); // 不让 ESC 直接关掉，必须做选择或等超时
+});
 function closeEventCard() {
-  if (pendingEventCard) {
-    pendingEventCard.remove();
-    pendingEventCard = null;
+  if (eventTimer) {
+    clearTimeout(eventTimer);
+    eventTimer = null;
+  }
+  pendingEventCard = null;
+  eventPaused = false;
+  if (eventDialog.open) {
+    eventDialog.close();
   }
 }
 function showEventCard(title, leftLabel, leftFn, rightLabel, rightFn, timeoutFn) {
   closeEventCard();
-  const card = document.createElement("div");
-  card.className = "ld-event-card";
-  const h = document.createElement("b");
-  h.textContent = title;
-  card.append(h);
+  eventDialog.innerHTML = `<div class="dialog-head"><h2>路上事件</h2></div><div class="ld-event-body"><b class="ld-event-title"></b><div class="ld-event-actions"></div><small class="ld-event-note">时间已暂停 · 9 秒后默认选择安全选项</small></div>`;
+  eventDialog.querySelector(".ld-event-title").textContent = title;
+  const actions = eventDialog.querySelector(".ld-event-actions");
   const mk = (label, fn) => {
     const b = document.createElement("button");
     b.textContent = label;
     b.onclick = () => {
-      if (pendingEventCard === card) {
-        closeEventCard();
-      }
+      closeEventCard();
       fn();
     };
     return b;
   };
-  card.append(mk(leftLabel, leftFn), mk(rightLabel, rightFn));
-  mapShell.append(card);
-  pendingEventCard = card;
-  setTimeout(() => {
-    if (pendingEventCard === card) {
+  actions.append(mk(leftLabel, leftFn), mk(rightLabel, rightFn));
+  pendingEventCard = eventDialog;
+  eventPaused = true;
+  eventDialog.showModal();
+  eventTimer = setTimeout(() => {
+    if (pendingEventCard === eventDialog) {
       closeEventCard();
       timeoutFn();
     }
-  }, 6000);
+  }, 9000);
 }
 function detourRoute() {
   const t = route[0];
@@ -2207,7 +2228,11 @@ function gameLoop(p) {
   const P = Number.isFinite(rawDt) ? Math.max(0, Math.min(rawDt, 0.04)) : 0;
   lastFrameTime = Number.isFinite(p) ? p : lastFrameTime;
   // M7：速度档 = 每真实帧推进 N 个逻辑帧（物理/移动/时钟同步压缩，玩法不变）。
+  // M12：路上事件弹窗打开时暂停推进（时间/体力/移动全冻结），选择后恢复。
   for (let i = 0; i < gameSpeed; i++) {
+    if (eventPaused) {
+      break;
+    }
     tickFrame(P);
   }
   if (!Number.isFinite(stamina)) {

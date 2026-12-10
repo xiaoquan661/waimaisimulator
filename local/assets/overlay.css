@@ -497,43 +497,40 @@ main > .panel > .bar h2 small {
   text-align: center;
 }
 
-/* ── M6-D 路上事件卡 ── */
-.ld-event-card {
-  position: absolute;
-  left: 50%;
-  top: 16px;
-  transform: translateX(-50%);
-  z-index: 6;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: rgba(255, 249, 232, .97);
+/* ── M12 路上事件：暂停时间的模态弹窗 ── */
+#event-dialog {
+  max-width: 380px;
   border: 2px solid #df8c50;
-  box-shadow: 0 6px 18px rgba(140, 80, 30, .28);
-  animation: ld-event-in .25s ease-out;
 }
-.ld-event-card b { color: #7a4a18; font-size: 14px; white-space: nowrap; }
-.ld-event-card button {
-  padding: 7px 12px;
-  border-radius: 10px;
+.ld-event-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 2px 2px;
+}
+.ld-event-title {
+  font-size: 16px;
+  color: #7a4a18;
+}
+.ld-event-actions {
+  display: flex;
+  gap: 10px;
+}
+.ld-event-actions button {
+  flex: 1 1 0;
+  padding: 12px 8px;
+  border-radius: 12px;
   border: 2px solid #254d3e;
   background: #eef5e6;
   color: #203d35;
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
-  white-space: nowrap;
 }
-.ld-event-card button:hover { background: #dcead0; }
-@keyframes ld-event-in {
-  from { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(.96); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-}
+.ld-event-actions button:hover { background: #dcead0; }
+.ld-event-note { color: #6f7c68; }
 
 /* 动效尊重系统偏好 */
 @media (prefers-reduced-motion: reduce) {
   .ld-rush-badge { animation: none; box-shadow: 0 0 0 3px rgba(193, 158, 97, .35); }
-  .ld-event-card { animation: none; }
 }

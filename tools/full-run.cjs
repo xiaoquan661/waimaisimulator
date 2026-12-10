@@ -163,7 +163,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const rainTok = await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.forceEventKind("rain"));
   const constructTok = await page.evaluate(() => {
     const t = globalThis.__OHMYGAME_PLAYTEST__.forceEventKind("construct");
-    document.querySelector(".ld-event-card button")?.click(); // 触发绕行并清理卡片
+    document.querySelector("#event-dialog .ld-event-actions button")?.click(); // 弹窗内选择绕行
     return t;
   });
 
