@@ -206,3 +206,10 @@ M7 起 gameLoop 拆为 `tickFrame(P)`（单逻辑帧全部状态推进）+ 外�
   配送弹窗彻底移除，`dialog` 仅剩接单大厅 / 骑手成长 / 今日收益（看广告领取益，每日 3 次）；
   进行中订单列表迁入接单大厅，选路卡与路上事件卡挂到地图容器（`mapShell`）；
   金币 chip 增加"＋"按钮；`adDay/adCount` 随存档持久化（加字段不升版本）。
+- **M10 全自动核心循环**：大厅点单即 `acceptOrder`（取消"预览→确认接单"两段式与 #go 按钮）；
+  到店 `processArrival` 出餐后 `autoPackOrder()` 按箱位货架式落位并直接锁定，随后 `dispatchNext()`
+  固定以 `"fast"` 自动出发；结算/路线走完由 `finishRoute → dispatchNext` 继续调度，全程无需玩家操作。
+  选路卡 `askRouteMode` 保留为遗留函数但不再进入日常流程；送达卡系统整体删除。
+  新增免责卡：`indemnityCards`（初始 1，¥30 可购）+ 本程标记 `tripIndemnity`（随路线存档，
+  `finishRoute` 复位）；结算时 `lateFactor = waived ? 1`、`compensation = waived ? 0`。
+  `main` 不再含骑手面板（并入 `#dialog-growth`）；底部三按钮 = 接单大厅 / 升级装备 / 免责卡。

@@ -175,13 +175,13 @@ ok("matchMedia still per frame (M3 target)", SRC.includes("matchMedia(\"(prefers
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));
-ok("delivery card use fast-forwards route", SRC.includes("function useDeliveryCard()") && SRC.includes("while (route.length)") && SRC.includes("processArrival(T);"));
-ok("card consumes & guards", SRC.includes("deliveryCards--") && SRC.includes("送达卡只能在配送途中使用") && SRC.includes("deliveryCards <= 0"));
-ok("card purchasable", SRC.includes("money -= CARD_PRICE") && SRC.includes("deliveryCards++"));
+ok("M10 delivery card fully removed", !SRC.includes("deliveryCards") && !SRC.includes("useDeliveryCard") && !SRC.includes("CARD_PRICE") && !SRC.includes("use-card") && !SRC.includes("buy-card"));
+ok("M10 indemnity use guards & state", SRC.includes("function useIndemnityCard()") && SRC.includes("tripIndemnity = true") && SRC.includes("indemnityCards--"));
+ok("M10 indemnity purchasable", SRC.includes("money -= INDEMNITY_PRICE") && SRC.includes("indemnityCards++"));
 ok("gameSpeed multi-tick loop", SRC.includes("for (let i = 0; i < gameSpeed; i++)") && SRC.includes("[1, 2, 3].includes(savedGame.gameSpeed)"));
-ok("speed seg UI + persisted", SRC.includes('speedSeg.className = "ld-speed-seg"') && SRC.includes("gameSpeed,") && SRC.includes("deliveryCards,"));
+ok("speed seg UI + persisted", SRC.includes('speedSeg.className = "ld-speed-seg"') && SRC.includes("gameSpeed,") && SRC.includes("indemnityCards,"));
 // ── M8 主屏重排 ──
-ok("M8 map panel is home center", SRC.includes("mainElement.replaceChildren(mapPanel, packingPanel, riderPanel, vault)") && SRC.includes('vault.id = "ui-vault"'));
+ok("M8 map panel is home center", SRC.includes("mainElement.replaceChildren(mapPanel, packingPanel, vault)") && SRC.includes('vault.id = "ui-vault"'));
 ok("M8b backpack below map, vault keeps rest", SRC.includes("vault.hidden = true") && SRC.includes("vault.append(upgradePanel, tipsEl)"));
 ok("M8b map keeps aspect (css)", OV.includes("main > .panel .map canvas") && OV.includes("width: auto") && OV.includes("height: 100%"));
 ok("M8b map pans on home (css)", OV.includes("main > .panel .map") && OV.includes("overflow: auto") && OV.includes("touch-action: none"));
@@ -193,7 +193,7 @@ ok("M8c zoom controls css", OV.includes(".ld-zoom-box") && OV.includes("#zoom-in
 ok("M8 coin chip in header", SRC.includes('document.querySelector("header").prepend(coinChip)') && SRC.includes('coinChip.className = "ld-coin-chip"'));
 ok("M8 home nav removed", !SRC.includes('className = "home-nav"') && !SRC.includes("homeNav"));
 ok("M8 wealth display gone", !SRC.includes("wealthDisplay"));
-ok("M9 packing permanent below map", SRC.includes("mainElement.replaceChildren(mapPanel, packingPanel, riderPanel, vault)"));
+ok("M9 packing permanent below map", SRC.includes("mainElement.replaceChildren(mapPanel, packingPanel, vault)"));
 ok("M9 delivery dialog removed", !SRC.includes("dialog-delivery") && !SRC.includes("packChip") && !SRC.includes("delivery-content"));
 ok("M9 pack panel fills screen css", OV.includes("main > .packing") && OV.includes("flex: 1 1 0"));
 ok("M9 pack height synced to viewport", SRC.includes("syncPackPanelHeight") && SRC.includes("window.innerHeight - topDoc"));
@@ -216,6 +216,14 @@ ok("events: card & roll", SRC.includes("function rollRoadEvent()") && SRC.includ
 ok("events: rain/bump/charge", SRC.includes("rainUntil = gameSec + 30") && SRC.includes("bumpAccumulator += bumpIntervalUnits();") && SRC.includes("stamina + 10"));
 ok("events armed per leg", SRC.includes("armNextEvent()") && SRC.includes("nextEventAt = gameSec + 8 + Math.random() * 10"));
 ok("routeMode persisted", SRC.includes("routeMode: lastRouteMode") && SRC.includes("savedGame.routeMode ?? \"fast\""));
+// ── M10 全自动闭环 ──
+ok("M10 hall click accepts", SRC.includes("acceptOrder(+P.dataset.preview)") && SRC.includes("接单 →"));
+ok("M10 auto pack on arrival", SRC.includes("function autoPackOrder(order)") && SRC.includes("autoPackOrder(T.o);"));
+ok("M10 auto depart after pack", SRC.includes('startDeliveryTravel("fast")') && SRC.includes("dispatchNext();"));
+ok("M10 footer three buttons", SRC.includes('id="continue-orders"') && SRC.includes('id="open-growth"') && SRC.includes('id="indemnity"') && !SRC.includes('id="go"'));
+ok("M10 rider block inside growth dialog", SRC.includes("growthDialog.append(riderPanel, growthZone)"));
+ok("M10 indemnity waives late & comp", SRC.includes("const lateFactor = waived ? 1 :") && SRC.includes("T.o.compensation = waived ? 0 :"));
+ok("M10 indemnity resets per trip", SRC.includes("tripIndemnity = false;") && SRC.includes("indemnity: tripIndemnity,"));
 
 // ── DOM 基线（M2 后重录）──
 check("baseline errors", BASE.errors, []);
@@ -229,7 +237,7 @@ check("baseline offers", BASE.initialDom.orders.length, 3);
 check("baseline pack aspect", BASE.initialDom.packAspect, "312 / 400");
 check("baseline upgrade text", BASE.initialDom.upgrade, "升级为入门自行车　 ¥48");
 check("baseline equipment text", BASE.initialDom.equipment, "保温内胆 · 配送费 +20%　¥40");
-check("preview order id", BASE.preview.previewOrderId, 1);
+check("indemnity cards initial", BASE.initial.indemnityCards, 1);
 check("accepted active count", BASE.accepted.active.length, 1);
 check("accepted travel", BASE.accepted.travel, true);
 check("accepted route legs", BASE.accepted.route.length, 2);

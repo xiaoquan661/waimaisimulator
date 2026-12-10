@@ -25,7 +25,7 @@ const wanted = new Set([
   "REST_RESUME_STAMINA",
   "STAMINA_SNACK_PRICE",
   "STAMINA_SNACK_GAIN",
-  "CARD_PRICE",
+  "INDEMNITY_PRICE",
   "FEED_WEIGHT",
   "FEED_UNLOCK",
   "FEE_PREMIUM",
@@ -167,9 +167,9 @@ const data = {
       trigger: "on-time and maxTilt < tolerance*0.5"
     },
     cards: {
-      price: raw.CARD_PRICE,
+      price: raw.INDEMNITY_PRICE,
       initial: 1,
-      effect: "途中一键瞬间走完当前路线剩余路径点（取餐点→出餐，送达点→结算）"
+      effect: "配送途中使用：本程超时扣款与撒漏赔偿全免（连击/小费规则不变）"
     },
     gameSpeeds: [1, 2, 3],
     speedArcade: raw.SPEED_ARCADE

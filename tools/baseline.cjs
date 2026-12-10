@@ -68,15 +68,9 @@ async function domState(page) {
   const initial = await snapshot(page);
   const initialDom = await domState(page);
 
-  // 预览第一单（打开配送弹窗）
+  // 大厅点单即接单（M10 全自动：取餐/装箱/送达不再需要玩家操作）
   await page.evaluate(() => document.querySelector("#orders [data-preview]").click());
-  await sleep(120);
-  const preview = await snapshot(page);
-  const previewDom = await domState(page);
-
-  // 确认接单
-  await page.evaluate(() => document.querySelector("#go").click());
-  await sleep(200);
+  await sleep(300);
   const accepted = await snapshot(page);
   const acceptedDom = await domState(page);
 
@@ -112,8 +106,6 @@ async function domState(page) {
     errors,
     initial,
     initialDom,
-    preview,
-    previewDom,
     accepted,
     acceptedDom,
     moving,
@@ -128,7 +120,7 @@ async function domState(page) {
     errors,
     initial: { money: initial.money, level: initial.level, speedKmh: initial.speedKmh, stability: initial.stability },
     orders: initialDom.orders.length,
-    previewOrderId: preview.previewOrderId,
+    indemnityCards: accepted.indemnityCards,
     acceptedActive: accepted.active.length,
     acceptedTravel: accepted.travel,
     routeLength: accepted.route.length,

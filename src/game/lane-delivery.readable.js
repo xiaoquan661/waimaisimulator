@@ -163,7 +163,7 @@ const FOODS = [{ name: "招牌便当", w: 108, h: 67.5, color: "#dfa36c", value:
 // 装备表（原 ¥45/¥90 在 L691/L733 双处硬编码，收敛于此）。
 // M2：内胆 ¥45→40；减震 ¥90→120 且语义升级（A7：不再是"免疫器"，是高速下的减速保险）。
 const EQUIPMENT = [{ id: "thermal", name: "保温内胆", desc: "配送费 +20%", price: 40 }, { id: "suspension", name: "减震支架", desc: "稳定性 +15 · 颠簸冲量 −45%", price: 120 }];
-document.querySelector("#app").innerHTML = '<header><span style="font-size:32px">▧</span><div><h1>巷里速递<span style="color:#8ca47a">.</span></h1><small>LANE DELIVERY / 把热爱准时送达</small></div><div class="stats"><div><small>配送收入</small><br><strong id="money"></strong></div><div><small>已完成</small><br><strong id="done"></strong></div><span class="pill">● 营业中</span></div></header><main><section><div class="panel"><div class="bar"><h2>街区实况 <small> / 青禾街区</small></h2><span id="status" class="tag">等待接单</span></div><div class="map"><canvas id="map"></canvas></div></div><div class="panel packing"><div class="bar"><h2>我的配送箱 <small id="capacity"></small></h2><span class="tag" id="count"></span></div><canvas id="pack"></canvas><div class="foot"><span id="packing-hint">先接单，再把餐品装入配送箱</span><button id="continue-orders">接单大厅</button><button id="go">去配送</button></div></div></section><aside><div class="panel rider-panel"><div class="bar"><h2>我的骑手</h2><button id="open-growth" class="tag ld-growth-link">成长之路 →</button></div><div id="rider-art"></div><div id="rider-progress"></div></div><div class="panel"><div class="bar"><h2>接单大厅</h2><label><input id="auto" type="checkbox"> 自动派单</label></div><div id="orders"></div></div><div class="panel" style="margin-top:20px"><div class="bar"><h2>骑手成长</h2><span class="tag">运力升级</span></div><div class="upgrade"><div id="vehicle"></div><p class="muted">更快的速度，更大的配送空间。</p><button id="up"></button><button id="equipment"></button></div></div><p class="muted" style="padding:0 10px;line-height:1.9">配送小贴士<br>先放大餐盒，再利用空隙装入饮品。<br>每份餐品都要完整放入箱内才能出发。</p></aside></main><div class="toast" id="toast"></div>';
+document.querySelector("#app").innerHTML = '<header><span style="font-size:32px">▧</span><div><h1>巷里速递<span style="color:#8ca47a">.</span></h1><small>LANE DELIVERY / 把热爱准时送达</small></div><div class="stats"><div><small>配送收入</small><br><strong id="money"></strong></div><div><small>已完成</small><br><strong id="done"></strong></div><span class="pill">● 营业中</span></div></header><main><section><div class="panel"><div class="bar"><h2>街区实况 <small> / 青禾街区</small></h2><span id="status" class="tag">等待接单</span></div><div class="map"><canvas id="map"></canvas></div></div><div class="panel packing"><div class="bar"><h2>我的配送箱 <small id="capacity"></small></h2><span class="tag" id="count"></span></div><canvas id="pack"></canvas><div class="foot"><span id="packing-hint">点「接单大厅」接单，取餐、装箱、送达全自动</span><button id="continue-orders">接单大厅</button><button id="open-growth">升级装备</button><button id="indemnity">🧾 免责卡</button></div></div></section><aside><div class="panel rider-panel"><div class="bar"><h2>我的骑手</h2><span class="tag">骑手档案</span></div><div id="rider-art"></div><div id="rider-progress"></div></div><div class="panel"><div class="bar"><h2>接单大厅</h2><label><input id="auto" type="checkbox"> 自动派单</label></div><div id="orders"></div></div><div class="panel" style="margin-top:20px"><div class="bar"><h2>骑手成长</h2><span class="tag">运力升级</span></div><div class="upgrade"><div id="vehicle"></div><p class="muted">更快的速度，更大的配送空间。</p><button id="up"></button><button id="equipment"></button></div></div><p class="muted" style="padding:0 10px;line-height:1.9">配送小贴士<br>先放大餐盒，再利用空隙装入饮品。<br>每份餐品都要完整放入箱内才能出发。</p></aside></main><div class="toast" id="toast"></div>';
 const mainElement = document.querySelector("main");
 const riderPanel = document.querySelector(".rider-panel");
 const upgradePanel = document.querySelector(".upgrade").parentElement;
@@ -175,11 +175,12 @@ const DIALOG_VIEWS = [["orders", "接单大厅", ordersPanel]];
 const growthZone = document.createElement("div");
 growthZone.className = "growth-zone";
 growthZone.append(document.querySelector("#rider-progress"), document.querySelector("#up"), document.querySelector("#equipment"));
+// M10：骑手整块（立绘/载具/装备槽）+ 成长区都收进"升级装备"弹窗，主屏不再有骑手面板
 const growthDialog = document.createElement("dialog");
 growthDialog.id = "dialog-growth";
-growthDialog.setAttribute("aria-label", "骑手成长");
-growthDialog.innerHTML = '<div class="dialog-head"><h2>骑手成长</h2><button aria-label="关闭骑手成长" data-close>✕</button></div>';
-growthDialog.append(growthZone);
+growthDialog.setAttribute("aria-label", "骑手与装备");
+growthDialog.innerHTML = '<div class="dialog-head"><h2>骑手与装备</h2><button aria-label="关闭骑手与装备" data-close>✕</button></div>';
+growthDialog.append(riderPanel, growthZone);
 document.body.append(growthDialog);
 growthDialog.querySelector("[data-close]").onclick = () => closeDialog(growthDialog);
 growthDialog.onclick = e => {
@@ -199,7 +200,7 @@ vault.id = "ui-vault";
 vault.hidden = true;
 const tipsEl = mainElement.querySelector("aside p.muted");
 vault.append(upgradePanel, tipsEl);
-mainElement.replaceChildren(mapPanel, packingPanel, riderPanel, vault);
+mainElement.replaceChildren(mapPanel, packingPanel, vault);
 // M9：到店后装箱面板常驻可见，只需滚到它并高亮提醒
 function focusPacking() {
   packingPanel.scrollIntoView({
@@ -341,7 +342,6 @@ const els = {
   status: document.querySelector("#status"),
   count: document.querySelector("#count"),
   packingHint: document.querySelector("#packing-hint"),
-  go: document.querySelector("#go"),
   continueOrders: document.querySelector("#continue-orders"),
   staminaMeters: [...document.querySelectorAll(".stamina-meter")].map(m => ({
     el: m,
@@ -411,30 +411,6 @@ cityImage.src = "./city.png";
 const activeJobsEl = document.createElement("div");
 activeJobsEl.id = "active-jobs";
 ordersPanel.append(activeJobsEl);
-function isPreviewSelected() {
-  return previewOrder && availableOrders.includes(previewOrder);
-}
-function renderGoButton() {
-  const p = isPreviewSelected();
-  const label = p ? "＋ 确认接单" : "去配送";
-  if (els.go && els.go.textContent !== label) {
-    els.go.textContent = label;
-  }
-  els.go.classList.toggle("confirm-order", !!p);
-  const disabled = p ? false : !activeOrders.length || isTraveling;
-  if (els.go.disabled !== disabled) {
-    els.go.disabled = disabled;
-  }
-  if (p) {
-    // A4：移动中不再恢复体力，毛耗=净耗，预估变得诚实；不足时给出真实的小憩秒数。
-    const P = staminaCostOfOrder(previewOrder);
-    const lack = P - stamina;
-    const hint = `预计消耗体力 ${P.toFixed(1)} 点${lack > 0 ? ` · 体力不足，途中需小憩约 ${Math.ceil(lack / REST_REGEN_PER_SEC)} 秒（或便利店 ¥${STAMINA_SNACK_PRICE} 补力）` : ""}`;
-    if (els.packingHint.textContent !== hint) {
-      els.packingHint.textContent = hint;
-    }
-  }
-}
 els.continueOrders && (els.continueOrders.textContent = "接单大厅");
 // B10（M3）：原版每帧 6+ 次 qs() + 每秒一次订单列表 innerHTML 全量重建并重绑 onclick。
 // 现在：引用缓存、字符串脏检查、订单行 keyed 增量更新、事件委托一次绑定。
@@ -465,22 +441,13 @@ function renderFrameUI() {
       els.packingHint.textContent = `餐品已备好！请拖入配送箱 · ${unpacked} 份待装箱`;
     }
   }
-  // M7：送达卡按钮状态（文本脏检查，沿用 M3 约定）。
-  const cardUsable = isTraveling && route.length > 0 && deliveryCards > 0 && !rewardDialog.open;
-  if (cardButton.disabled === cardUsable) {
-    cardButton.disabled = !cardUsable;
-  }
-  const cardText = !isTraveling || !route.length ? `🎫 送达卡 ×${deliveryCards}（未在路上）` : `🎫 直接送达 ×${deliveryCards} · 秒完本程`;
-  if (cardButton.textContent !== cardText) {
-    cardButton.textContent = cardText;
-  }
+  // M10：免责卡按钮文本随库存/本程状态刷新（弹窗内状态单独刷新）。
   // 退还按钮的几何判定只在订单结构/等级变化时重算（原实现每帧全量回溯装箱）。
   const fitSig = `${level}|` + activeOrders.map(o => `${o.id}:${o.items.length}:${o.items.filter(i => i.locked).length}`).join(",");
   if (fitSig !== lastFitSig) {
     lastFitSig = fitSig;
     returnButton.hidden = canFitRects(itemRects());
   }
-  renderGoButton();
   if (level !== lastAspectLevel) {
     lastAspectLevel = level;
     packCanvas.style.aspectRatio = `${packWidth()}/400`;
@@ -765,7 +732,7 @@ function showNextReward() {
     fee
   } = rewardQueue.shift();
   const latePenalty = order.lateMin ? Math.round(order.fee * 0.04 * Math.min(order.lateMin, 18.75)) : 0;
-  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${order.lateMin ? `<div class="row"><span>超时 ${order.lateMin} 分钟（-4%/分）</span><b>− ¥${latePenalty}</b></div>` : ""}${equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含 +20%</b></div>` : ""}${order.streakBonus > 0 ? `<div class="row"><span>连击加成 +${Math.round((order.streakMult - 1) * 100)}%</span><b>+ ¥${order.streakBonus}</b></div>` : ""}${order.tip ? `<div class="row"><span>准时小费</span><b>+ ¥${order.tip}</b></div>` : ""}${order.loadBonus ? `<div class="row"><span>装载奖励（铺箱 ${order.packScore}★）</span><b>+ ¥${order.loadBonus}</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div><div class="row"><span>倾倒赔偿</span><b>− ¥${order.compensation || 0}</b></div>${order.compSaved ? `<div class="row"><span>封顶免赔（−60%上限外）</span><b>已减免 ¥${order.compSaved}</b></div>` : ""}<div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p><button id="claim-reward">收下奖励</button></div>`;
+  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${order.lateMin && !order.indemnity ? `<div class="row"><span>超时 ${order.lateMin} 分钟（-4%/分）</span><b>− ¥${latePenalty}</b></div>` : ""}${order.indemnity ? `<div class="row"><span>免责卡生效</span><b>超时/撒漏已免</b></div>` : ""}${equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含 +20%</b></div>` : ""}${order.streakBonus > 0 ? `<div class="row"><span>连击加成 +${Math.round((order.streakMult - 1) * 100)}%</span><b>+ ¥${order.streakBonus}</b></div>` : ""}${order.tip ? `<div class="row"><span>准时小费</span><b>+ ¥${order.tip}</b></div>` : ""}${order.loadBonus ? `<div class="row"><span>装载奖励（铺箱 ${order.packScore}★）</span><b>+ ¥${order.loadBonus}</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div><div class="row"><span>倾倒赔偿</span><b>− ¥${order.compensation || 0}</b></div>${order.compSaved && !order.indemnity ? `<div class="row"><span>封顶免赔（−60%上限外）</span><b>已减免 ¥${order.compSaved}</b></div>` : ""}<div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p><button id="claim-reward">收下奖励</button></div>`;
   const claimRewardElement = rewardDialog.querySelector("#claim-reward");
   claimRewardElement.disabled = true;
   setTimeout(() => {
@@ -819,7 +786,8 @@ function saveGame() {
     stretchDay: lastStretchDay,
     routeMode: lastRouteMode,
     gameSpeed,
-    deliveryCards,
+    indemnityCards,
+    indemnity: tripIndemnity,
     mapZoom,
     adDay,
     adCount,
@@ -1188,12 +1156,12 @@ function acceptOrder(p) {
   // 配送按钮的 needs-attention 角标与 toast 已足够引导。到店仍自动开装箱面板（交互时刻）。
   flushSave();
 }
-// ── M7：直接送达卡（道具）取代 boost 按钮 ──
-// 用户决策：底部按钮改为"🎫 直接送达卡"——途中一键瞬间走完当前路线的剩余路径点
-// （取餐点→到店出餐；送达点→立即结算），把"等路"变成可囤积的资源。
-// 初始 1 张，¥25 可购；只在行进中可用；高峰/连击等结算规则照常生效（等于必然准时）。
-const CARD_PRICE = 25;
-let deliveryCards = Math.max(0, Math.round(savedGame.deliveryCards ?? 1));
+// ── M10：免责卡（取代送达卡）──
+// 配送途中使用：本程超时扣款与撒漏赔偿全免（连击/小费规则不变）。
+// 初始 1 张，¥30 可购；数量与"本程已启用"状态随存档持久化。
+const INDEMNITY_PRICE = 30;
+let indemnityCards = Math.max(0, Math.round(savedGame.indemnityCards ?? 1));
+let tripIndemnity = !!savedGame.indemnity;
 // M7：游戏速度档（1×/2×/3×）——声明提前到使用它的 UI 块之前（TDZ）。
 let gameSpeed = [1, 2, 3].includes(savedGame.gameSpeed) ? savedGame.gameSpeed : 1;
 // M6-C/M6-B 决策参数（单一真源，verify/extract 引用同值）
@@ -1206,48 +1174,67 @@ const LOAD_BONUS_RATE = 0.05;
 // 赔偿封顶（公平性）：倾倒赔偿最多吃掉本单毛收入的 60%，杜绝"送一单反而倒欠钱"
 // （实测曾出现净结算 −¥32）。净收入地板 = 0.4×gross ≥ 0，天然非负。
 const COMP_CAP = 0.6;
-const cardButton = document.createElement("button");
-cardButton.id = "use-card";
-cardButton.textContent = "🎫 直接送达卡 ×1";
-document.querySelector(".foot").append(cardButton);
-const buyCardButton = document.createElement("button");
-buyCardButton.id = "buy-card";
-buyCardButton.textContent = `＋购卡 ¥${CARD_PRICE}`;
-document.querySelector(".foot").append(buyCardButton);
-function useDeliveryCard() {
-  if (rewardDialog.open) {
-    return;
+// M10：免责卡弹窗（底部"免责卡"按钮打开）：查看/使用/购买；途中使用后本程免扣款。
+const indemnityDialog = document.createElement("dialog");
+indemnityDialog.id = "dialog-indemnity";
+indemnityDialog.setAttribute("aria-label", "免责卡");
+indemnityDialog.innerHTML = `<div class="dialog-head"><h2>免责卡</h2><button aria-label="关闭免责卡" data-close>✕</button></div><div class="ld-card-content"><p>持有 <b id="indemnity-count">0</b> 张</p><small>配送途中使用：本程<b>超时扣款</b>与<b>撒漏赔偿</b>全免（连击与小费规则不变）。</small><button id="indemnity-use">🧾 使用一张 · 本程免责</button><button id="indemnity-buy">＋ 购买 ¥${INDEMNITY_PRICE}</button><small class="ld-card-note" id="indemnity-note"></small></div>`;
+document.body.append(indemnityDialog);
+indemnityDialog.querySelector("[data-close]").onclick = () => indemnityDialog.close();
+indemnityDialog.onclick = e => {
+  if (e.target === indemnityDialog) {
+    indemnityDialog.close();
   }
+};
+indemnityDialog.addEventListener("cancel", e => {
+  e.preventDefault();
+  indemnityDialog.close();
+});
+const indemnityCountEl = indemnityDialog.querySelector("#indemnity-count");
+const indemnityUseBtn = indemnityDialog.querySelector("#indemnity-use");
+const indemnityBuyBtn = indemnityDialog.querySelector("#indemnity-buy");
+const indemnityNoteEl = indemnityDialog.querySelector("#indemnity-note");
+function refreshIndemnityState() {
+  indemnityCountEl.textContent = String(indemnityCards);
+  indemnityUseBtn.disabled = !isTraveling || !route.length || tripIndemnity || indemnityCards <= 0;
+  indemnityUseBtn.textContent = tripIndemnity ? "✓ 本程已启用免责" : "🧾 使用一张 · 本程免责";
+  indemnityBuyBtn.disabled = money < INDEMNITY_PRICE;
+  indemnityNoteEl.textContent = tripIndemnity ? "本程超时与撒漏不会扣钱" : isTraveling && route.length ? "现在使用，本程立即生效" : "上路后才能使用";
+}
+function useIndemnityCard() {
   if (!isTraveling || !route.length) {
-    return toast("送达卡只能在配送途中使用");
+    return toast("上路后才能使用免责卡");
   }
-  if (deliveryCards <= 0) {
-    return toast(`送达卡不足 · ¥${CARD_PRICE} 可购买`);
+  if (tripIndemnity) {
+    return toast("本程已启用免责");
   }
-  deliveryCards--;
-  while (route.length) {
-    const T = route.shift();
-    riderPos = {
-      x: T.x,
-      y: T.y
-    };
-    processArrival(T);
+  if (indemnityCards <= 0) {
+    return toast(`免责卡不足 · ¥${INDEMNITY_PRICE} 可购买`);
   }
-  finishRoute();
-  toast(`🎫 送达卡已用 · 剩余 ${deliveryCards} 张`);
+  indemnityCards--;
+  tripIndemnity = true;
+  renderAll();
+  refreshIndemnityState();
+  toast("🧾 本程免责已生效 · 超时与撒漏不扣钱");
   flushSave();
 }
-cardButton.onclick = useDeliveryCard;
-buyCardButton.onclick = () => {
-  if (money < CARD_PRICE) {
-    return toast("收入不足，买不了送达卡");
+qs("#indemnity").onclick = () => {
+  refreshIndemnityState();
+  openDialog("indemnity");
+};
+indemnityUseBtn.onclick = useIndemnityCard;
+indemnityBuyBtn.onclick = () => {
+  if (money < INDEMNITY_PRICE) {
+    return toast("收入不足，买不了免责卡");
   }
-  money -= CARD_PRICE;
-  deliveryCards++;
+  money -= INDEMNITY_PRICE;
+  indemnityCards++;
   renderAll();
-  toast(`已购入送达卡 · 持有 ${deliveryCards} 张`);
+  refreshIndemnityState();
+  toast(`已购入免责卡 · 持有 ${indemnityCards} 张`);
   flushSave();
 };
+refreshIndemnityState();
 // A2 救济层：接单已有 canFit 预判，但仍可能出现"到店后确实装不下"的边角情况
 // （例如历史存档带入的死局单）。此时配送箱面板底部出现退还按钮，罚金 50% 配送费，
 // 订单退还商家且不再回到大厅（防止重复误接）。正常玩家永远看不到这个按钮。
@@ -1636,10 +1623,8 @@ function dispatchNext() {
     return;
   }
   if (activeOrders.length) {
-    if (autoDispatch) {
-      // 自动流程不弹选路卡，也不自动拼单（顺路属于玩家决策）。
-      startDeliveryTravel(lastRouteMode === "piggyback" ? "fast" : lastRouteMode);
-    }
+    // M10：全自动——装好就出发，固定走最快路线，不再等玩家点"去配送"
+    startDeliveryTravel("fast");
     return;
   }
   if (autoDispatch) {
@@ -1720,9 +1705,10 @@ function packItemsInsideBoxes() {
     }
   }
   if (p) {
-    toast("餐品已入箱，可在箱内调整，不可取出");
+    toast("餐品已入箱");
     renderAll();
-    startPickupTravel();
+    // M10：锁定后统一交给调度（有未取单→继续取餐；全部取齐→自动出发送达）
+    dispatchNext();
   }
 }
 function isInsidePackBox(p) {
@@ -1742,8 +1728,7 @@ function renderAll() {
   qs("#rider-art").innerHTML = `${riderArtHtml()}<div class="rider-name">青禾骑手 <span>Lv.${level + 1}</span></div><div class="rider-loadout"><b>${v.name}</b><span>时速 ${v.kmh} km/h · 稳定 ${stabilityPct()}% · ${v.boxes} 箱</span></div><div class="equipment-slots"><span class="${equipmentLevel >= 1 ? "owned" : ""}">${equipmentLevel >= 1 ? "✓" : "◇"} ${EQUIPMENT[0].name}</span><span class="${equipmentLevel >= 2 ? "owned" : ""}">${equipmentLevel >= 2 ? "✓" : "◇"} ${EQUIPMENT[1].name}</span></div>`;
   const next = VEHICLES[level + 1];
   qs("#rider-progress").innerHTML = next ? `<div class="row"><b>${level + 1}/20 · 下一站 ${next.name}</b><small>¥${money.toFixed(0)} / ${next.price}</small></div><progress max="${next.price}" value="${money}"></progress><small>速度提升 ${Math.round((next.kmh / v.kmh - 1) * 100)}% · 稳定 ${Math.min(95, 35 + (level + 1) * 2.8 + (equipmentLevel >= 2 ? 15 : 0)).toFixed(0)}% · ${next.boxes} 箱 · 按当前单均 ¥${avgFee} 还需约 ${Math.ceil(Math.max(0, next.price - money) / avgFee)} 单</small>` : "<b>专业骑手 · 座驾已满级</b>";
-  qs("#packing-hint").textContent = isTraveling ? resting ? "体力不足 · 原地恢复中" : "骑手正在路上" : allItems().some(P => P.body && !P.locked) ? "请先装箱 · 可继续接单，装箱后自动前往下一店" : activeOrders.some(P => !P.picked) ? "前往取餐处后才能装箱" : activeOrders.length ? "已到店 · 请装箱后出发送达" : "接单后自动前往取餐处";
-  renderGoButton();
+  qs("#packing-hint").textContent = isTraveling ? resting ? "体力不足 · 原地恢复中" : "骑手正在路上 · 取餐/装箱/送达全自动" : activeOrders.length ? "自动配送准备中…" : "点「接单大厅」接单 · 其余全自动";
   // M8：左上角金币芯片自带 ¥ 图标，这里只放数字
   qs("#money").textContent = `${money.toLocaleString("zh-CN", {
     maximumFractionDigits: 0
@@ -1754,21 +1739,22 @@ function renderAll() {
   // 占用百分比并入 #count 唯一写者（renderFrameUI）。
   qs("#up").textContent = next ? `升级为${next.name}　 ¥${next.price}` : "✓ 已达最高运力";
   qs("#equipment").textContent = equipmentLevel < 2 ? `${EQUIPMENT[equipmentLevel].name} · ${EQUIPMENT[equipmentLevel].desc}　¥${EQUIPMENT[equipmentLevel].price}` : "✓ 保温与减震已配齐";
+  const indBtn = qs("#indemnity");
+  if (indBtn) {
+    indBtn.textContent = tripIndemnity ? "🧾 已免责 · 本程" : `🧾 免责卡 ×${indemnityCards}`;
+  }
   updateStreakChip();
   qs("#orders").innerHTML = availableOrders.map(P => {
     const fits = canFitIncoming(P);
-    return `<div class="order ${previewOrder?.id === P.id ? "selected-order" : ""}" data-preview="${P.id}" tabindex="0" role="button" aria-label="预览${P.name}路线" aria-pressed="${previewOrder?.id === P.id}"><div class="row"><small>#${String(P.id).padStart(3, "0")} · ${P.food.name} ×${P.items.length}${P.rush ? ' <span class="ld-rush-tag">高峰+30%</span>' : ""}</small><div class="order-cost"><span class="price">¥${P.fee}</span><span class="ld-fit ${fits ? "" : "ld-fit--no"}">${fits ? "✓ 装得下" : "需更大车辆"}</span><span class="stamina-cost">⚡ 预计耗体力 ${staminaCostOfOrder(P).toFixed(1)}</span></div></div>` +
-      `<h3>${P.name}</h3><p>取 ${P.name} → 送 ${DESTINATIONS[P.id % 4]}</p><div class="row"><small>约 ${((Math.abs(P.a.x - P.b.x) + Math.abs(P.a.y - P.b.y)) / 300).toFixed(1)} km · 预计 ${Math.ceil(timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1) / 60)} 分钟时限 · 货值 ¥${P.value} · ${tiltText(P)}</small><span class="preview-link">查看路线 →</span></div></div>`;
+    return `<div class="order" data-preview="${P.id}" tabindex="0" role="button" aria-label="接下${P.name}的订单"><div class="row"><small>#${String(P.id).padStart(3, "0")} · ${P.food.name} ×${P.items.length}${P.rush ? ' <span class="ld-rush-tag">高峰+30%</span>' : ""}</small><div class="order-cost"><span class="price">¥${P.fee}</span><span class="ld-fit ${fits ? "" : "ld-fit--no"}">${fits ? "✓ 装得下" : "需更大车辆"}</span><span class="stamina-cost">⚡ 预计耗体力 ${staminaCostOfOrder(P).toFixed(1)}</span></div></div>` +
+      `<h3>${P.name}</h3><p>取 ${P.name} → 送 ${DESTINATIONS[P.id % 4]}</p><div class="row"><small>约 ${((Math.abs(P.a.x - P.b.x) + Math.abs(P.a.y - P.b.y)) / 300).toFixed(1)} km · 预计 ${Math.ceil(timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1) / 60)} 分钟时限 · 货值 ¥${P.value} · ${tiltText(P)}</small><span class="preview-link">接单 →</span></div></div>`;
   }).join("");
   document.querySelectorAll("[data-preview]").forEach(P => {
     const b = () => {
-      previewOrder = availableOrders.find(T => T.id === +P.dataset.preview);
-      renderAll();
-      // M8：地图常驻主屏，预览路线改为收起大厅让位给地图（原为切到配送弹窗）
+      // M10：大厅里点单即接单——接单后取餐/装箱/送达全自动，无需二次确认
       document.querySelector("#dialog-orders")?.close();
-      followRider = false;
-      centerMapOn(previewOrder.a);
-      toast("预览路线 · 接单后先前往取餐处");
+      followRider = true;
+      acceptOrder(+P.dataset.preview);
     };
     P.onclick = b;
     P.onkeydown = T => {
@@ -1934,26 +1920,6 @@ packCanvas.onpointerup = endDrag;
 packCanvas.onpointercancel = endDrag;
 packCanvas.onlostpointercapture = endDrag;
 qs("#continue-orders").onclick = () => openDialog("orders");
-qs("#go").onclick = () => {
-  if (isPreviewSelected()) {
-    return acceptOrder(previewOrder.id);
-  }
-  if (isTraveling) {
-    return;
-  }
-  if (!activeOrders.length) {
-    return toast("先接一单开始吧");
-  }
-  packItemsInsideBoxes();
-  if (isTraveling) {
-    return; // 补齐锁定后 dispatchNext 可能已自动前往下一店
-  }
-  if (allItems().some(b => !b.locked)) {
-    return toast("还有餐品没装好，请完整放入配送箱");
-  }
-  // M6-C：出发瞬间弹出路线三选一（4 秒超时默认最快）。
-  askRouteMode(mode => startDeliveryTravel(mode));
-};
 let wasFollowingRider = false;
 let lastFrameTime = performance.now();
 // M3：确定性回放支持（tools/replay.cjs）。pause() 停掉 rAF 链，step(n) 用固定 dt 手动推进，
@@ -2050,7 +2016,75 @@ function tickFrame(P) {
   }
   wasFollowingRider = !!(isTraveling && !resting && route.length);
 }
-// 到点事件处理（移动与"🎫直接送达卡"共用）：取餐点→出餐弹装箱；送达点→完整结算。
+// 到点事件处理：取餐点→出餐并自动装箱出发；送达点→完整结算。
+// M10：全自动——到店后按箱位自动落位并锁定，随即走"最快"路线前往送达点。
+function placeAutoItem(it, cx, cy, box) {
+  Body.setPosition(it.body, {
+    x: cx,
+    y: cy
+  });
+  Body.setAngle(it.body, 0);
+  Body.setVelocity(it.body, {
+    x: 0,
+    y: 0
+  });
+  Body.setAngularVelocity(it.body, 0);
+  Body.setStatic(it.body, false);
+  it.locked = true;
+  it.packedAt = performance.now();
+  it.box = box;
+  updateTiltDamage(it);
+}
+// 货架式自动装箱：从箱底往上、左到右，每件一次落位；高度降序先放大餐盒。
+function autoPackOrder(order) {
+  const pad = 6;
+  const items = order.items.filter(c => c.body).slice().sort((a, b) => b.food.h - a.food.h || b.food.w - a.food.w);
+  const slots = packBoxes.map(b => ({
+    box: b,
+    rows: []
+  }));
+  for (const it of items) {
+    let placed = false;
+    for (const slot of slots) {
+      const b = slot.box;
+      for (const row of slot.rows) {
+        if (row.used + it.food.w + pad <= b.w) {
+          const cx = b.x + row.used + it.food.w / 2;
+          const cy = PACK.floorY - row.base - it.food.h / 2;
+          placeAutoItem(it, cx, cy, b);
+          row.used += it.food.w + pad;
+          placed = true;
+          break;
+        }
+      }
+      if (placed) {
+        break;
+      }
+      const base = slot.rows.reduce((s, r) => s + r.h + 2, 0);
+      if (base + it.food.h + pad <= b.h) {
+        const row = {
+          base,
+          used: pad,
+          h: it.food.h
+        };
+        const cx = b.x + row.used + it.food.w / 2;
+        const cy = PACK.floorY - base - it.food.h / 2;
+        placeAutoItem(it, cx, cy, b);
+        row.used += it.food.w + pad;
+        slot.rows.push(row);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      // 兜底：canFit 预判理应拦下；放箱子上方让物理落位（保持未锁定，等玩家/下一轮）
+      Body.setPosition(it.body, {
+        x: packCenterX(),
+        y: 80
+      });
+    }
+  }
+}
 function processArrival(T) {
   if (!T.o) {
     return;
@@ -2070,9 +2104,11 @@ function processArrival(T) {
       Body.setStatic(c.body, true);
       Composite.add(engine.world, c.body);
     });
+    autoPackOrder(T.o);
     focusPacking();
     requestAnimationFrame(() => animatePickupFlight(T.o));
-    toast(`已到店：${T.o.name}，请装箱后出发`);
+    toast(`已到店：${T.o.name}，自动装车，出发送达`);
+    dispatchNext();
   } else {
     T.o.items.forEach(updateTiltDamage);
     const compRaw = T.o.items.reduce((acc, item) => acc + (item.compensation || 0), 0);
@@ -2082,14 +2118,17 @@ function processArrival(T) {
     //     且倾角低于容差一半再给货值 10% 的准时小费。迟到或破损清零连击。
     const lateSec = (T.o.deadlineSec ?? gameSec) - gameSec;
     T.o.lateMin = lateSec < 0 ? Math.ceil(-lateSec / 60) : 0;
-    const lateFactor = Math.max(0.25, 1 - 0.04 * T.o.lateMin);
+    // M10：本程免责卡生效 → 超时扣款与撒漏赔偿全免（原始数值仍记录，结算弹窗说明用）
+    const waived = tripIndemnity;
+    T.o.indemnity = waived;
+    const lateFactor = waived ? 1 : Math.max(0.25, 1 - 0.04 * T.o.lateMin);
     const base = T.o.fee * lateFactor * (equipmentLevel >= 1 ? 1.2 : 1);
     T.o.streakMult = streakMult();
     const gross = Math.round(base * T.o.streakMult);
     T.o.streakBonus = gross - Math.round(base);
     // 公平性：赔偿封顶毛收入 60%，并记录"封顶免赔额"透明化；净收入恒 ≥ 0.4×gross ≥ 0。
-    T.o.compensation = Math.min(compRaw, Math.round(gross * COMP_CAP));
-    T.o.compSaved = compRaw - T.o.compensation;
+    T.o.compensation = waived ? 0 : Math.min(compRaw, Math.round(gross * COMP_CAP));
+    T.o.compSaved = waived ? compRaw : compRaw - T.o.compensation;
     const clean = T.o.lateMin === 0 && compRaw === 0;
     T.o.tip = clean && T.o.maxTilt < T.o.tolerance * 0.5 ? Math.round(T.o.value * TIP_RATE) : 0;
     const c = gross - T.o.compensation + T.o.tip + (T.o.loadBonus || 0);
@@ -2113,6 +2152,7 @@ function finishRoute() {
   isTraveling = false;
   tripBumpMult = 1;
   tripSpeedMult = 1;
+  tripIndemnity = false;
   closeEventCard();
   renderAll();
   dispatchNext();
@@ -2130,7 +2170,7 @@ function gameLoop(p) {
     stamina = 0;
   }
   renderStamina();
-  const statusText = resting && isTraveling ? "体力不足 · 原地恢复" : previewOrder ? `路线预览 · ${previewOrder.name}` : isTraveling ? activeOrders.some(T => !T.picked) ? "● 前往取餐处" : "● 配送途中" : activeOrders.length ? "等待装箱出发" : "● 自由接单";
+  const statusText = resting && isTraveling ? "体力不足 · 原地恢复" : isTraveling ? activeOrders.some(T => !T.picked) ? "● 前往取餐处" : "● 配送途中" : activeOrders.length ? "准备出发…" : "● 自由接单";
   if (els.status.textContent !== statusText) {
     els.status.textContent = statusText;
   }
@@ -2407,9 +2447,9 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
   canFitCount: (k, n) => canFitRects(Array.from({ length: n }, () => ({ w: FOODS[k].w, h: FOODS[k].h }))),
   // M6：绕过选路卡直接出发（自动化测试/辅助流程用）。
   depart: mode => startDeliveryTravel(mode || "fast"),
-  useCard: () => useDeliveryCard(),
-  grantCard: n => {
-    deliveryCards += Math.max(0, Math.round(Number(n) || 0));
+  useIndemnity: () => useIndemnityCard(),
+  grantIndemnity: n => {
+    indemnityCards += Math.max(0, Math.round(Number(n) || 0));
     renderAll();
   },
   setSpeed: n => {
@@ -2497,7 +2537,8 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     speedKmh: VEHICLES[level].kmh,
     stamina,
     resting,
-    deliveryCards,
+    indemnityCards,
+    indemnity: tripIndemnity,
     gameSpeed,
     mapZoom,
     tripMode: lastRouteMode,

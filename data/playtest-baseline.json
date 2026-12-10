@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-10T02:31:55.125Z",
+    "recordedAt": "2026-12-10T02:47:52.983Z",
     "viewport": {
       "width": 1280,
       "height": 900
@@ -27,7 +27,8 @@
     "speedKmh": 7,
     "stamina": 100,
     "resting": false,
-    "deliveryCards": 1,
+    "indemnityCards": 1,
+    "indemnity": false,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -44,53 +45,11 @@
     "equipment": "保温内胆 · 配送费 +20%　¥40",
     "packAspect": "312 / 400",
     "orders": [
-      "#001 · 招牌便当 ×2¥28✓ 装得下⚡ 预计耗体力 57.3巷口饭堂取 巷口饭堂 → 送 湖畔小区约 1.7 km · 预计 5 分钟时限 · 货值 ¥64 · 安全倾角 ±25°查看路线 →",
-      "#002 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 80.0小林寿司取 小林寿司 → 送 创意园约 1.7 km · 预计 5 分钟时限 · 货值 ¥48 · 密封 · 可任意旋转查看路线 →",
-      "#003 · 双杯咖啡 ×2¥51✓ 装得下⚡ 预计耗体力 102.7暖暖咖啡取 暖暖咖啡 → 送 梧桐里约 1.7 km · 预计 6 分钟时限 · 货值 ¥52 · 安全倾角 ±15°查看路线 →"
+      "#001 · 招牌便当 ×2¥28✓ 装得下⚡ 预计耗体力 57.3巷口饭堂取 巷口饭堂 → 送 湖畔小区约 1.7 km · 预计 5 分钟时限 · 货值 ¥64 · 安全倾角 ±25°接单 →",
+      "#002 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 80.0小林寿司取 小林寿司 → 送 创意园约 1.7 km · 预计 5 分钟时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
+      "#003 · 双杯咖啡 ×2¥51✓ 装得下⚡ 预计耗体力 102.7暖暖咖啡取 暖暖咖啡 → 送 梧桐里约 1.7 km · 预计 6 分钟时限 · 货值 ¥52 · 安全倾角 ±15°接单 →"
     ],
     "status": "● 自由接单",
-    "packPanelPresent": true
-  },
-  "preview": {
-    "money": 0,
-    "level": 0,
-    "done": 0,
-    "active": [],
-    "travel": false,
-    "pos": {
-      "x": 120,
-      "y": 90
-    },
-    "heading": 0,
-    "route": [],
-    "previewOrderId": 1,
-    "rewardVisible": false,
-    "stability": 35,
-    "speedKmh": 7,
-    "stamina": 100,
-    "resting": false,
-    "deliveryCards": 1,
-    "gameSpeed": 1,
-    "mapZoom": 1,
-    "tripMode": "fast",
-    "bumpCount": 0,
-    "streak": 0,
-    "gameHour": 6,
-    "rush": false
-  },
-  "previewDom": {
-    "money": "0",
-    "done": "00",
-    "progress": "1/20 · 下一站 入门自行车¥0 / 48速度提升 57% · 稳定 38% · 1 箱 · 按当前单均 ¥33 还需约 2 单",
-    "upgrade": "升级为入门自行车　 ¥48",
-    "equipment": "保温内胆 · 配送费 +20%　¥40",
-    "packAspect": "312 / 400",
-    "orders": [
-      "#001 · 招牌便当 ×2¥28✓ 装得下⚡ 预计耗体力 57.3巷口饭堂取 巷口饭堂 → 送 湖畔小区约 1.7 km · 预计 5 分钟时限 · 货值 ¥64 · 安全倾角 ±25°查看路线 →",
-      "#002 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 80.0小林寿司取 小林寿司 → 送 创意园约 1.7 km · 预计 5 分钟时限 · 货值 ¥48 · 密封 · 可任意旋转查看路线 →",
-      "#003 · 双杯咖啡 ×2¥51✓ 装得下⚡ 预计耗体力 102.7暖暖咖啡取 暖暖咖啡 → 送 梧桐里约 1.7 km · 预计 6 分钟时限 · 货值 ¥52 · 安全倾角 ±15°查看路线 →"
-    ],
-    "status": "路线预览 · 巷口饭堂",
     "packPanelPresent": true
   },
   "accepted": {
@@ -128,7 +87,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 122.11101916666664,
+      "x": 123.08518583333323,
       "y": 90
     },
     "heading": 0,
@@ -146,9 +105,10 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.85926538888883,
+    "stamina": 99.79432094444438,
     "resting": false,
-    "deliveryCards": 1,
+    "indemnityCards": 1,
+    "indemnity": false,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -165,9 +125,9 @@
     "equipment": "保温内胆 · 配送费 +20%　¥40",
     "packAspect": "312 / 400",
     "orders": [
-      "#002 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 80.0小林寿司取 小林寿司 → 送 创意园约 1.7 km · 预计 5 分钟时限 · 货值 ¥48 · 密封 · 可任意旋转查看路线 →",
-      "#003 · 双杯咖啡 ×2¥51需更大车辆⚡ 预计耗体力 102.7暖暖咖啡取 暖暖咖啡 → 送 梧桐里约 1.7 km · 预计 6 分钟时限 · 货值 ¥52 · 安全倾角 ±15°查看路线 →",
-      "#004 · 招牌便当 ×2¥28✓ 装得下⚡ 预计耗体力 125.3巷口饭堂取 巷口饭堂 → 送 青禾公寓约 1.7 km · 预计 7 分钟时限 · 货值 ¥64 · 安全倾角 ±25°查看路线 →"
+      "#002 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 80.0小林寿司取 小林寿司 → 送 创意园约 1.7 km · 预计 5 分钟时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
+      "#003 · 双杯咖啡 ×2¥51需更大车辆⚡ 预计耗体力 102.7暖暖咖啡取 暖暖咖啡 → 送 梧桐里约 1.7 km · 预计 6 分钟时限 · 货值 ¥52 · 安全倾角 ±15°接单 →",
+      "#004 · 招牌便当 ×2¥28✓ 装得下⚡ 预计耗体力 125.3巷口饭堂取 巷口饭堂 → 送 青禾公寓约 1.7 km · 预计 7 分钟时限 · 货值 ¥64 · 安全倾角 ±25°接单 →"
     ],
     "status": "● 前往取餐处",
     "packPanelPresent": true
@@ -207,7 +167,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 135.91106416666676,
+      "x": 136.722545,
       "y": 90
     },
     "heading": 0,
@@ -225,9 +185,10 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 98.9392623888884,
+    "stamina": 98.88516366666617,
     "resting": false,
-    "deliveryCards": 1,
+    "indemnityCards": 1,
+    "indemnity": false,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -271,7 +232,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 144.67856416666697,
+      "x": 145.49004500000012,
       "y": 90
     },
     "heading": 0,
@@ -289,9 +250,10 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 98.35476238888809,
+    "stamina": 98.30066366666591,
     "resting": false,
-    "deliveryCards": 1,
+    "indemnityCards": 1,
+    "indemnity": false,
     "gameSpeed": 3,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -335,7 +297,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 161.78882750000062,
+      "x": 160.6100858333337,
       "y": 90
     },
     "heading": 0,
@@ -353,9 +315,10 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 97.21407816666535,
+    "stamina": 97.29266094444323,
     "resting": false,
-    "deliveryCards": 1,
+    "indemnityCards": 1,
+    "indemnity": false,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",

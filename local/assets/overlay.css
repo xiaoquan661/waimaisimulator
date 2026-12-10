@@ -213,9 +213,8 @@ main > .packing > .foot #packing-hint {
   text-overflow: ellipsis;
 }
 main > .packing > .foot #continue-orders,
-main > .packing > .foot #go,
-main > .packing > .foot #use-card,
-main > .packing > .foot #buy-card {
+main > .packing > .foot #open-growth,
+main > .packing > .foot #indemnity {
   flex: 1 1 auto;
   margin-left: 0;
   min-height: 32px;
@@ -278,16 +277,53 @@ main > .packing .pickup-flight {
   text-align: center;
 }
 
-/* ── M9：背包"成长之路"按钮与成长弹窗 ── */
-.ld-growth-link {
-  background: #eef5e6;
-  border: 1.5px solid #7b9b6d;
-  color: #2c5d50;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
+/* ── M10：免责卡弹窗 ── */
+.ld-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px 2px;
+  max-width: 380px;
+}
+.ld-card-content p {
+  margin: 0;
+  font-size: 15px;
+}
+.ld-card-content small {
+  color: #6f7c68;
+  line-height: 1.6;
+}
+.ld-card-content button {
+  padding: 12px;
+  border-radius: 12px;
+  font-weight: 800;
   cursor: pointer;
-  font-size: 12px;
+}
+#indemnity-use {
+  border: 2px solid #c19e61;
+  background: #fff3d0;
+  color: #7a5c22;
+}
+#indemnity-use:disabled {
+  opacity: .55;
+  cursor: default;
+}
+#indemnity-buy {
+  border: 2px dashed #7b9b6d;
+  background: #eef5e6;
+  color: #2c5d50;
+}
+#indemnity-buy:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.ld-card-note {
+  text-align: center;
+}
+
+/* ── M9/M10：骑手与装备弹窗 ── */
+#dialog-growth .rider-panel {
+  margin: 4px 0 8px;
 }
 #dialog-growth .growth-zone {
   padding: 8px 6px 4px;
@@ -362,22 +398,7 @@ main > .panel > .bar h2 small {
   height: min(34vh, 360px);
 }
 
-/* ── M7：送达卡按钮 + 速度档切换 ── */
-#use-card {
-  background: #fff3d0;
-  border: 2px solid #c19e61;
-  color: #7a5c22;
-  font-weight: 800;
-}
-#use-card:disabled {
-  opacity: .5;
-}
-#buy-card {
-  background: #eef5e6;
-  border: 2px dashed #7b9b6d;
-  color: #2c5d50;
-  font-weight: 700;
-}
+/* ── M7：速度档切换 ── */
 .ld-speed-seg {
   display: inline-flex;
   gap: 2px;
