@@ -398,6 +398,91 @@ header {
   border-color: #c19e61;
   animation: ld-pulse 1.6s ease-in-out infinite;
 }
+/* ── M13：顶栏排行榜入口 + 弹窗 ── */
+.ld-lb-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #c19e61;
+  background: #fff3d0;
+  color: #7a5c22;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ld-lb-btn:active { background: #f3e3c2; }
+#dialog-leaderboard { max-width: 400px; }
+.ld-lb-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px;
+  max-height: 62vh;
+}
+.ld-lb-status {
+  font-size: 12px;
+  color: #6f7c68;
+}
+.ld-lb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+}
+.ld-lb-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f6f4ea;
+  font-size: 13px;
+}
+.ld-lb-list li.me {
+  background: #e6f2da;
+  border: 1px solid #7b9b6d;
+}
+.ld-lb-list .rank {
+  width: 30px;
+  text-align: center;
+  font-weight: 800;
+  color: #a86a2c;
+}
+.ld-lb-list .nick {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ld-lb-list .score {
+  font-weight: 800;
+  color: #254d3e;
+  font-variant-numeric: tabular-nums;
+}
+.ld-lb-list li.empty {
+  justify-content: center;
+  color: #8a9683;
+}
+.ld-lb-me {
+  font-size: 12px;
+  color: #2c5d50;
+}
+.ld-lb-actions {
+  display: flex;
+  gap: 8px;
+}
+.ld-lb-actions button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1.5px solid #254d3e;
+  background: #eef5e6;
+  color: #203d35;
+  font-weight: 700;
+  cursor: pointer;
+}
 .panel .bar {
   flex-wrap: wrap;
   gap: 8px;

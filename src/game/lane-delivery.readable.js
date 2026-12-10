@@ -163,7 +163,7 @@ const FOODS = [{ name: "招牌便当", w: 108, h: 67.5, color: "#dfa36c", value:
 // 装备表（原 ¥45/¥90 在 L691/L733 双处硬编码，收敛于此）。
 // M2：内胆 ¥45→40；减震 ¥90→120 且语义升级（A7：不再是"免疫器"，是高速下的减速保险）。
 const EQUIPMENT = [{ id: "thermal", name: "保温内胆", desc: "配送费 +20%", price: 40 }, { id: "suspension", name: "减震支架", desc: "稳定性 +15 · 颠簸冲量 −45%", price: 120 }];
-document.querySelector("#app").innerHTML = '<header><span style="font-size:32px">▧</span><div><h1>巷里速递<span style="color:#8ca47a">.</span></h1><small>LANE DELIVERY / 把热爱准时送达</small></div><div class="stats"><div><small>配送收入</small><br><strong id="money"></strong></div><div><small>已完成</small><br><strong id="done"></strong></div><span class="pill">● 营业中</span></div></header><main><section><div class="panel"><div class="bar"><h2>街区实况 <small> / 青禾街区</small></h2><span id="status" class="tag">等待接单</span></div><div class="map"><canvas id="map"></canvas></div></div><div class="panel packing"><div class="bar"><h2>我的配送箱 <small id="capacity"></small></h2><span class="tag" id="count"></span></div><canvas id="pack"></canvas><div class="foot"><span id="packing-hint">点「接单大厅」接单，取餐、装箱、送达全自动</span><button id="continue-orders">接单大厅</button><button id="open-growth">升级装备</button><button id="indemnity">🧾 免责卡</button></div></div></section><aside><div class="panel rider-panel"><div class="bar"><h2>我的骑手</h2><span class="tag">骑手档案</span></div><div id="rider-art"></div><div id="rider-progress"></div></div><div class="panel"><div class="bar"><h2>接单大厅</h2><label><input id="auto" type="checkbox"> 自动派单</label></div><div id="orders"></div></div><div class="panel" style="margin-top:20px"><div class="bar"><h2>骑手成长</h2><span class="tag">运力升级</span></div><div class="upgrade"><div id="vehicle"></div><p class="muted">更快的速度，更大的配送空间。</p><button id="up"></button><button id="equipment"></button></div></div><p class="muted" style="padding:0 10px;line-height:1.9">配送小贴士<br>先放大餐盒，再利用空隙装入饮品。<br>每份餐品都要完整放入箱内才能出发。</p></aside></main><div class="toast" id="toast"></div>';
+document.querySelector("#app").innerHTML = '<header><div class="stats"><div><small>配送收入</small><br><strong id="money"></strong></div><div><small>已完成</small><br><strong id="done"></strong></div><span class="pill">● 营业中</span></div></header><main><section><div class="panel"><div class="bar"><h2>街区实况 <small> / 青禾街区</small></h2><span id="status" class="tag">等待接单</span></div><div class="map"><canvas id="map"></canvas></div></div><div class="panel packing"><div class="bar"><h2>我的配送箱 <small id="capacity"></small></h2><span class="tag" id="count"></span></div><canvas id="pack"></canvas><div class="foot"><span id="packing-hint">点「接单大厅」接单，取餐、装箱、送达全自动</span><button id="continue-orders">接单大厅</button><button id="open-growth">升级装备</button><button id="indemnity">🧾 免责卡</button></div></div></section><aside><div class="panel rider-panel"><div class="bar"><h2>我的骑手</h2><span class="tag">骑手档案</span></div><div id="rider-art"></div><div id="rider-progress"></div></div><div class="panel"><div class="bar"><h2>接单大厅</h2><label><input id="auto" type="checkbox"> 自动派单</label></div><div id="orders"></div></div><div class="panel" style="margin-top:20px"><div class="bar"><h2>骑手成长</h2><span class="tag">运力升级</span></div><div class="upgrade"><div id="vehicle"></div><p class="muted">更快的速度，更大的配送空间。</p><button id="up"></button><button id="equipment"></button></div></div><p class="muted" style="padding:0 10px;line-height:1.9">配送小贴士<br>先放大餐盒，再利用空隙装入饮品。<br>每份餐品都要完整放入箱内才能出发。</p></aside></main><div class="toast" id="toast"></div>';
 const mainElement = document.querySelector("main");
 const riderPanel = document.querySelector(".rider-panel");
 const upgradePanel = document.querySelector(".upgrade").parentElement;
@@ -334,6 +334,122 @@ clockChip.id = "clock-chip";
 clockChip.className = "ld-clock-chip";
 clockChip.innerHTML = '<span class="ld-clock-day" id="clock-day">第1天</span><strong id="clock-time">06:00</strong>';
 document.querySelector("header").append(clockChip);
+// ── M13：排行榜（顶部入口 + 弹窗；Lamps 平台能力，本地环境优雅降级）──
+// 榜单口径：累计收入（money 整数）。提交/查询必须使用同一个 gameRankType。
+const RANK_TYPE = "money";
+const lbButton = document.createElement("button");
+lbButton.id = "leaderboard";
+lbButton.className = "ld-lb-btn";
+lbButton.textContent = "🏆 排行榜";
+document.querySelector("header").insertBefore(lbButton, document.querySelector("header .stats"));
+const leaderboardDialog = document.createElement("dialog");
+leaderboardDialog.id = "dialog-leaderboard";
+leaderboardDialog.setAttribute("aria-label", "排行榜");
+leaderboardDialog.innerHTML = `<div class="dialog-head"><h2>排行榜 · 累计收入</h2><button aria-label="关闭排行榜" data-close>✕</button></div><div class="ld-lb-content"><div class="ld-lb-status" id="lb-status">加载中…</div><ol class="ld-lb-list" id="lb-list"></ol><div class="ld-lb-me" id="lb-me"></div><div class="ld-lb-actions"><button id="lb-refresh">刷新</button><button id="lb-submit">上报当前收入</button></div></div>`;
+document.body.append(leaderboardDialog);
+leaderboardDialog.querySelector("[data-close]").onclick = () => leaderboardDialog.close();
+leaderboardDialog.onclick = e => {
+  if (e.target === leaderboardDialog) {
+    leaderboardDialog.close();
+  }
+};
+leaderboardDialog.addEventListener("cancel", e => {
+  e.preventDefault();
+  leaderboardDialog.close();
+});
+function lbQ(sel) {
+  return leaderboardDialog.querySelector(sel);
+}
+function escapeLbText(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+function lbScoreText(v) {
+  return `¥${Number(v || 0).toLocaleString("zh-CN")}`;
+}
+function renderLeaderboard(boardData, mineData, infoData) {
+  const rows = (boardData && boardData.list) || [];
+  const listEl = lbQ("#lb-list");
+  listEl.innerHTML = rows.length ? rows.map((it, i) => `<li class="${it.isCurrentUser ? "me" : ""}"><span class="rank">${it.rank ?? i + 1}</span><span class="nick">${escapeLbText(it.nickname || "匿名骑手")}</span><span class="score">${lbScoreText(it.score)}</span></li>`).join("") : '<li class="empty">暂无上榜记录</li>';
+  const rec = mineData && mineData.record;
+  lbQ("#lb-me").textContent = rec ? `我的最佳：第 ${rec.rank} 名 · ${lbScoreText(rec.score)}` : "我还没上榜，继续接单吧";
+  lbQ("#lb-status").textContent = infoData && typeof infoData.totalCount === "number" ? `共 ${infoData.totalCount} 位骑手上榜` : "";
+}
+// 本地顶层页面没有宿主父级，直接提示不可用，避免等 15 秒超时
+function lampsHostAvailable() {
+  const P = window.LampsPlatform;
+  return !!(P && typeof P.submitLeaderboardScore === "function" && window.parent !== window);
+}
+async function submitLbScore(silent) {
+  const P = window.LampsPlatform;
+  if (!lampsHostAvailable()) {
+    if (!silent) {
+      lbQ("#lb-status").textContent = "榜单能力暂不可用（需在 Lamps 环境中运行）";
+    }
+    return null;
+  }
+  try {
+    const res = await P.submitLeaderboardScore(Math.trunc(money), RANK_TYPE, {
+      level: level + 1,
+      done
+    });
+    if (!silent && (!res || !res.ok)) {
+      lbQ("#lb-status").textContent = (res && res.message) || "上报失败";
+    }
+    return res;
+  } catch (err) {
+    if (!silent) {
+      lbQ("#lb-status").textContent = "上报失败，请稍后再试";
+    }
+    return null;
+  }
+}
+async function loadLeaderboard() {
+  const P = window.LampsPlatform;
+  lbQ("#lb-status").textContent = "加载中…";
+  lbQ("#lb-list").innerHTML = "";
+  lbQ("#lb-me").textContent = "";
+  if (!lampsHostAvailable()) {
+    lbQ("#lb-status").textContent = "榜单能力暂不可用（需在 Lamps 环境中运行）";
+    lbQ("#lb-list").innerHTML = '<li class="empty">本地预览不连接云端榜单</li>';
+    return;
+  }
+  const safe = fn => Promise.resolve().then(fn).catch(() => ({
+    ok: false
+  }));
+  const [board, mine, info] = await Promise.all([safe(() => P.getLeaderboard(RANK_TYPE)), safe(() => P.getMyLeaderboardRecord(RANK_TYPE)), safe(() => P.getLeaderboardInfo(RANK_TYPE))]);
+  if (!leaderboardDialog.open) {
+    return;
+  }
+  if (!board || !board.ok) {
+    lbQ("#lb-status").textContent = (board && board.message) || "榜单能力暂不可用";
+    lbQ("#lb-list").innerHTML = '<li class="empty">暂无数据</li>';
+    return;
+  }
+  renderLeaderboard(board.data, mine && mine.ok ? mine.data : null, info && info.ok ? info.data : null);
+}
+lbButton.onclick = () => {
+  openDialog("leaderboard");
+  void (async () => {
+    await submitLbScore(true);
+    await loadLeaderboard();
+  })();
+};
+lbQ("#lb-refresh").onclick = () => void loadLeaderboard();
+lbQ("#lb-submit").onclick = () => {
+  void (async () => {
+    const res = await submitLbScore(false);
+    if (res && res.ok) {
+      toast(`已上报：${lbScoreText(money)}`);
+    }
+    await loadLeaderboard();
+  })();
+};
 // M9：接单大厅入口 = 装箱面板底部的"接单大厅"按钮（弹窗）；装箱面板已常驻，不再有配送弹窗
 for (const [p, P, b] of DIALOG_VIEWS) {
   const T = document.createElement("dialog");
@@ -2210,6 +2326,7 @@ function processArrival(T) {
     streak = clean ? streak + 1 : 0;
     money += c;
     done++;
+    void submitLbScore(true); // M13：每次结算后静默同步榜单（本地无宿主时静默失败）
     T.o.items.forEach(o => Composite.remove(engine.world, o.body));
     activeOrders = activeOrders.filter(o => o !== T.o);
     if (previewOrder === T.o) {

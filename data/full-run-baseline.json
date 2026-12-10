@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-10T04:10:14.540Z",
+    "recordedAt": "2026-12-10T04:18:14.768Z",
     "milestone": "M10"
   },
   "failures": [],
@@ -53,7 +53,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 122.59810249999991,
+      "x": 122.43541666666658,
       "y": 90
     },
     "heading": 0,
@@ -71,7 +71,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.82679316666659,
+    "stamina": 99.8376388888888,
     "resting": false,
     "indemnityCards": 1,
     "indemnity": false,
@@ -142,7 +142,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 77.33333333332504,
+    "stamina": 77.33333333332479,
     "resting": false,
     "indemnityCards": 1,
     "indemnity": false,
@@ -170,7 +170,7 @@
     "rewardVisible": true,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.6666666666632,
+    "stamina": 42.666666666662934,
     "resting": false,
     "indemnityCards": 0,
     "indemnity": false,
@@ -183,7 +183,7 @@
     "rush": false
   },
   "deliveredDom": {
-    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 巷口饭堂配送完成本单净收益¥22基础配送费¥28免责卡生效超时/撒漏已免准时小费+ ¥6装载奖励（铺箱 87★）+ ¥1货物价值¥64最大倾角0°倾倒赔偿− ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥35收下奖励",
+    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 巷口饭堂配送完成本单净收益¥20基础配送费¥28免责卡生效超时/撒漏已免准时小费+ ¥6装载奖励（铺箱 87★）+ ¥1货物价值¥64最大倾角0°倾倒赔偿− ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥35收下奖励",
     "money": "35",
     "done": "01"
   },
@@ -203,7 +203,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.72139666666146,
+    "stamina": 42.72364166666536,
     "resting": false,
     "indemnityCards": 1,
     "indemnity": false,

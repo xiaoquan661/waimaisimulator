@@ -295,6 +295,12 @@ ok("overlay links in page", true);
 const LOCAL_HTML = fs.readFileSync(path.join(ROOT, "local/index.html"), "utf8");
 ok("local page uses overlay css", LOCAL_HTML.includes("./assets/overlay.css") && LOCAL_HTML.includes("./assets/local.css") && !LOCAL_HTML.includes("../raw/assets/"));
 ok("overlay file exists", fs.existsSync(path.join(ROOT, "local/assets/overlay.css")) && fs.existsSync(path.join(ROOT, "local/assets/local.css")));
+// ── M13 排行榜 + 去标题 ──
+ok("M13 leaderboard bridge scripts wired", LOCAL_HTML.includes("./assets/game-leaderboard-bridge.js") && LOCAL_HTML.includes("./assets/game-leaderboard-platform.js") && fs.existsSync(path.join(ROOT, "local/assets/game-leaderboard-bridge.js")) && fs.existsSync(path.join(ROOT, "local/assets/game-leaderboard-platform.js")));
+ok("M13 leaderboard entry + dialog", SRC.includes('lbButton.id = "leaderboard"') && SRC.includes('leaderboardDialog.id = "dialog-leaderboard"') && SRC.includes('const RANK_TYPE = "money"') && SRC.includes("submitLeaderboardScore(Math.trunc(money), RANK_TYPE"));
+ok("M13 leaderboard degrades locally", SRC.includes("function lampsHostAvailable()") && SRC.includes("window.parent !== window"));
+ok("M13 title text removed", !SRC.includes("<h1>") && !SRC.includes("LANE DELIVERY"));
+ok("M13 leaderboard css", OV.includes(".ld-lb-btn") && OV.includes(".ld-lb-list"));
 ok("streak & routeMode persisted", SRC.includes("streak,") && SRC.includes("routeMode: lastRouteMode"));
 ok("playtest exposes step/pause", SRC.includes("step: (n, dtMs") && SRC.includes("pause: ()"));
 

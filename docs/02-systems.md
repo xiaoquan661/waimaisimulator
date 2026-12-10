@@ -354,6 +354,20 @@ streak= 准时且原始零损 ? +1 : 0（顺路/退单不计入连击增长）
 - **大厅单量**：平日 6 张、高峰 8 张（`BASE_OFFERS=6` / `RUSH_OFFERS=8`），右上角"自动派单"保持。
 - 「重置数据」按钮与确认弹窗删除（需要重置时清除 localStorage 即可）。
 
+### 11.11 排行榜（M13）
+
+- **入口**：顶栏「🏆 排行榜」按钮（原「巷里速递」标题已移除），打开「排行榜 · 累计收入」弹窗。
+- **口径**：榜单类型 `gameRankType = "money"`，得分为累计收入整数，`dataLoad = { level, done }`；
+  每次结算后静默上报（`submitLbScore(true)`），打开弹窗时自动上报并拉取。
+- **平台接入**：`local/assets/game-leaderboard-bridge.js` + `game-leaderboard-platform.js`
+  由 `local/index.html` 在游戏模块前引入，只暴露 `window.LampsPlatform` 四个方法。
+- **降级**：顶层本地页面（`window.parent === window`）不发 call，直接提示「榜单能力暂不可用」，
+  避免等待宿主超时；在 Lamps 宿主/dev tool 的 iframe 中正常走 bridge。
+- **本地调试**：`local/lamps-devtool.html`（iframe 指向 `./index.html`），
+  用 `node tools/serve.cjs 4317` 后打开 <http://127.0.0.1:4317/local/lamps-devtool.html>，
+  在抽屉「日志」里可看到 `submitLeaderboardScore / getLeaderboard / getMyLeaderboardRecord / getLeaderboardInfo`
+  均成功，榜单中可见本地玩家。
+
 ### 11.8 为什么不做成手动驾驶
 
 手动化（见 `m5-manual-drive` 分支）把镜头移向驾驶、门槛陡增、调参无底洞，且偏离本作
