@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-10T08:40:47.364Z",
+    "recordedAt": "2026-12-10T09:03:08.710Z",
     "milestone": "M18"
   },
   "failures": [],
@@ -53,7 +53,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 122.59615416666658,
+      "x": 122.43444249999992,
       "y": 90
     },
     "heading": 0,
@@ -71,7 +71,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.82692305555547,
+    "stamina": 99.83770383333325,
     "resting": false,
     "indemnityCards": 1,
     "indemnityBuyCount": 0,
@@ -82,7 +82,32 @@
     "bumpCount": 0,
     "streak": 0,
     "gameHour": 6,
-    "rush": false
+    "rush": false,
+    "riderTitle": "实习骑手",
+    "dailyTasks": [
+      {
+        "id": "sushi",
+        "target": 3,
+        "prog": 0,
+        "reward": 50,
+        "claimed": false
+      },
+      {
+        "id": "clean",
+        "target": 3,
+        "prog": 0,
+        "reward": 80,
+        "claimed": false
+      },
+      {
+        "id": "income",
+        "target": 120,
+        "prog": 0,
+        "reward": 40,
+        "claimed": false
+      }
+    ],
+    "dailyIncome": 0
   },
   "packed": {
     "money": 0,
@@ -151,7 +176,32 @@
     "bumpCount": 6,
     "streak": 0,
     "gameHour": 6,
-    "rush": false
+    "rush": false,
+    "riderTitle": "实习骑手",
+    "dailyTasks": [
+      {
+        "id": "sushi",
+        "target": 3,
+        "prog": 0,
+        "reward": 50,
+        "claimed": false
+      },
+      {
+        "id": "clean",
+        "target": 3,
+        "prog": 0,
+        "reward": 80,
+        "claimed": false
+      },
+      {
+        "id": "income",
+        "target": 120,
+        "prog": 0,
+        "reward": 40,
+        "claimed": false
+      }
+    ],
+    "dailyIncome": 0
   },
   "delivered": {
     "money": 6,
@@ -180,7 +230,32 @@
     "bumpCount": 16,
     "streak": 0,
     "gameHour": 19,
-    "rush": true
+    "rush": true,
+    "riderTitle": "实习骑手",
+    "dailyTasks": [
+      {
+        "id": "sushi",
+        "target": 3,
+        "prog": 1,
+        "reward": 50,
+        "claimed": false
+      },
+      {
+        "id": "clean",
+        "target": 3,
+        "prog": 0,
+        "reward": 80,
+        "claimed": false
+      },
+      {
+        "id": "income",
+        "target": 120,
+        "prog": 6,
+        "reward": 40,
+        "claimed": false
+      }
+    ],
+    "dailyIncome": 6
   },
   "deliveredDom": {
     "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 小林寿司配送完成本单净收益¥6基础配送费¥21超时 3433 分钟（每 1 小时 -4%）− ¥16装载奖励（铺箱 83★）+ ¥1货物价值¥48最大倾角7°倾倒赔偿− ¥0🧾 免责卡抵扣+ ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥6🧾 可使用 · 免去本单扣款 ¥16收下奖励",
@@ -203,7 +278,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.70941666666434,
+    "stamina": 42.707601666661944,
     "resting": false,
     "indemnityCards": 0,
     "indemnityBuyCount": 0,
@@ -214,7 +289,32 @@
     "bumpCount": 16,
     "streak": 0,
     "gameHour": 19,
-    "rush": true
+    "rush": true,
+    "riderTitle": "实习骑手",
+    "dailyTasks": [
+      {
+        "id": "sushi",
+        "target": 3,
+        "prog": 1,
+        "reward": 50,
+        "claimed": false
+      },
+      {
+        "id": "clean",
+        "target": 3,
+        "prog": 0,
+        "reward": 80,
+        "claimed": false
+      },
+      {
+        "id": "income",
+        "target": 120,
+        "prog": 6,
+        "reward": 40,
+        "claimed": false
+      }
+    ],
+    "dailyIncome": 6
   },
   "waive": {
     "info": {
@@ -252,7 +352,32 @@
         "bumpCount": 16,
         "streak": 0,
         "gameHour": 19,
-        "rush": true
+        "rush": true,
+        "riderTitle": "实习骑手",
+        "dailyTasks": [
+          {
+            "id": "sushi",
+            "target": 3,
+            "prog": 1,
+            "reward": 50,
+            "claimed": false
+          },
+          {
+            "id": "clean",
+            "target": 3,
+            "prog": 0,
+            "reward": 80,
+            "claimed": false
+          },
+          {
+            "id": "income",
+            "target": 120,
+            "prog": 6,
+            "reward": 40,
+            "claimed": false
+          }
+        ],
+        "dailyIncome": 6
       },
       "after": {
         "money": 22,
@@ -281,7 +406,32 @@
         "bumpCount": 16,
         "streak": 0,
         "gameHour": 19,
-        "rush": true
+        "rush": true,
+        "riderTitle": "实习骑手",
+        "dailyTasks": [
+          {
+            "id": "sushi",
+            "target": 3,
+            "prog": 1,
+            "reward": 50,
+            "claimed": false
+          },
+          {
+            "id": "clean",
+            "target": 3,
+            "prog": 0,
+            "reward": 80,
+            "claimed": false
+          },
+          {
+            "id": "income",
+            "target": 120,
+            "prog": 6,
+            "reward": 40,
+            "claimed": false
+          }
+        ],
+        "dailyIncome": 6
       },
       "dom": {
         "late": "− ¥0（已免）",

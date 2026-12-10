@@ -179,6 +179,12 @@ ok("scheduleSave debounce", SRC.includes("setTimeout(() => {") && SRC.includes("
 ok("no legacy modulepreload polyfill", !SRC.includes("new MutationObserver") && !SRC.includes('import { T }'));
 ok("no dead recover buttons", !SRC.includes("deliveryRecoverStaminaElement"));
 ok("matchMedia still per frame (M3 target)", SRC.includes("matchMedia(\"(prefers-reduced-motion: reduce)\")"));
+// ── M21 职级 + 每日任务 ──
+ok("M21 rider title ladder", SRC.includes("const RIDER_TITLES = [") && SRC.includes('name: "实习骑手"') && SRC.includes('name: "外卖单王"'));
+ok("M21 daily task pool & deterministic roll", SRC.includes("const DAILY_POOL = [") && SRC.includes("function rollDailyTasks(") && SRC.includes("function dailySeed("));
+ok("M21 daily progress hooks settlement", SRC.includes("recordDailyProgress(T.o, c)") && SRC.includes("bumpDaily(\"clean\"") && SRC.includes("bumpDaily(\"streak\""));
+ok("M21 daily claim pays reward", SRC.includes("function dailyClaim(") && SRC.includes("money += t.reward") && SRC.includes("t.claimed = true"));
+ok("M21 daily persisted (v7 additive)", SRC.includes("dailyTasks: dailyTasks.map(") && SRC.includes("dailyDay,") && SRC.includes("dailyIncome,"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));

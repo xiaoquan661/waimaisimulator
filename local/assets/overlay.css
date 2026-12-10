@@ -303,6 +303,147 @@ main > .packing .pickup-flight {
   font-weight: 800;
   cursor: pointer;
 }
+/* ── M21：职级 / 每日任务 ── */
+.ld-lb-btn.ld-daily-btn {
+  padding: 4px 7px;
+  font-size: 10px;
+}
+@media (max-width: 400px) {
+  .ld-lb-btn.ld-daily-btn {
+    padding: 4px 6px;
+    font-size: 9.5px;
+  }
+}
+.ld-daily-btn.ready {
+  background: #fff3d0;
+  border-color: #c19e61;
+  box-shadow: 0 0 0 2px rgba(193, 158, 97, .35);
+}
+.ld-daily-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px;
+  max-height: 68vh;
+  overflow: auto;
+}
+.ld-daily-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eef5e6;
+  border: 1.5px solid #7b9b6d;
+}
+.ld-daily-title b {
+  font-size: 16px;
+  color: #254d3e;
+}
+.ld-daily-title span {
+  font-size: 12px;
+  color: #5d6f57;
+}
+.ld-daily-ladder {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.ld-daily-ladder span {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f0efe2;
+  color: #8a9683;
+  font-size: 11px;
+  border: 1px solid transparent;
+}
+.ld-daily-ladder span.done {
+  background: #dfead2;
+  color: #4f6b43;
+}
+.ld-daily-ladder span.on {
+  background: #254d3e;
+  color: #fff9e8;
+  border-color: #c19e61;
+}
+.ld-daily-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: #6f7c68;
+}
+.ld-daily-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ld-daily-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f7f5ea;
+  border: 1.5px solid transparent;
+}
+.ld-daily-item.ready {
+  border-color: #c19e61;
+  background: #fff9e8;
+}
+.ld-daily-item.claimed {
+  opacity: .6;
+}
+.ld-daily-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: #25403a;
+}
+.ld-daily-row b {
+  font-variant-numeric: tabular-nums;
+  color: #a86a2c;
+}
+.ld-daily-bar {
+  height: 7px;
+  margin: 7px 0 6px;
+  border-radius: 999px;
+  background: #e3e0cf;
+  overflow: hidden;
+}
+.ld-daily-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8fb573, #5d8f62);
+}
+.ld-daily-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ld-daily-foot small {
+  color: #7b6a43;
+}
+.ld-daily-foot button {
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1.5px solid #254d3e;
+  background: #254d3e;
+  color: #fff9e8;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ld-daily-foot button:disabled {
+  border-color: #b9bda9;
+  background: #e6e4d6;
+  color: #8a906f;
+}
+.ld-daily-foot button:not(:disabled):active {
+  transform: translateY(1px);
+}
+.ld-daily-note {
+  color: #6f7c68;
+  line-height: 1.5;
+}
+
 /* M19：颠簸画面反馈——地图与装箱面板短促抖动 */
 @keyframes ld-bump-shake {
   0% { transform: translate3d(0, 0, 0); }
@@ -406,6 +547,12 @@ header {
 .completed-label {
   font-size: 11px;
   white-space: nowrap;
+}
+/* M21：新增职级 chip 后，窄屏把“送达单数”并入职级 chip，隐藏重复计数 */
+@media (max-width: 420px) {
+  .completed-label {
+    display: none;
+  }
 }
 .completed-label b {
   font-size: 13px;

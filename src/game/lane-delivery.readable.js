@@ -291,6 +291,112 @@ const AD_MONEY = 500, AD_SECONDS = 3;
 // M14：服务器日期（Lamps 公共信息）用于平台侧日期对齐与免责卡每日限购边界。
 let serverDateKey = "";
 const todayKey = () => serverDateKey || new Date().toDateString();
+
+// ── M21：骑手职级（实习骑手 → 外卖单王）+ 每日任务 ──
+// 职级只看累计送达单数；每日任务按"服务器日期"翻篇，用日期做种子确定性抽 3 个，
+// 目标值随职级抬升，避免高等级玩家一单一任务。
+const RIDER_TITLES = [
+  { need: 0, name: "实习骑手", short: "实习" },
+  { need: 5, name: "新手骑手", short: "新手" },
+  { need: 15, name: "熟练骑手", short: "熟练" },
+  { need: 30, name: "金牌骑手", short: "金牌" },
+  { need: 60, name: "王牌骑手", short: "王牌" },
+  { need: 100, name: "城市单王", short: "单王" },
+  { need: 200, name: "外卖单王", short: "卷王" }
+];
+function riderTitleIndex(n = done) {
+  let idx = 0;
+  for (let i = 0; i < RIDER_TITLES.length; i++) {
+    if (n >= RIDER_TITLES[i].need) idx = i;
+  }
+  return idx;
+}
+const DAILY_POOL = [
+  { id: "complete", label: "完成配送", unit: "单", base: 5, step: 2, reward: 60, rstep: 20 },
+  { id: "ontime", label: "准时送达不超时", unit: "单", base: 4, step: 1, reward: 50, rstep: 15 },
+  { id: "clean", label: "零破损送达", unit: "单", base: 3, step: 1, reward: 80, rstep: 20 },
+  { id: "income", label: "今日净收入", unit: "¥", base: 120, step: 80, reward: 40, rstep: 15 },
+  { id: "streak", label: "当日最高连击", unit: "连", base: 3, step: 1, reward: 60, rstep: 15 },
+  { id: "sushi", label: "送达寿司订单", unit: "单", base: 3, step: 1, reward: 50, rstep: 15 }
+];
+function dailySeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function rollDailyTasks(day) {
+  const t = riderTitleIndex();
+  let h = dailySeed(day);
+  const pool = DAILY_POOL.slice();
+  // 确定性洗牌（同一个日期在所有设备上抽到同一组）
+  for (let i = pool.length - 1; i > 0; i--) {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+    const j = h % (i + 1);
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, 3).map((p) => ({
+    id: p.id,
+    label: p.label,
+    unit: p.unit,
+    target: p.base + p.step * t,
+    reward: p.reward + p.rstep * t,
+    prog: 0,
+    claimed: false
+  }));
+}
+function sanitizeDailyTasks(list) {
+  if (!Array.isArray(list) || !list.length) return null;
+  const out = [];
+  for (const it of list) {
+    const def = DAILY_POOL.find((p) => p.id === it.id);
+    if (!def) return null;
+    out.push({
+      id: def.id,
+      label: def.label,
+      unit: def.unit,
+      target: Math.max(1, Math.round(Number(it.target) || def.base)),
+      reward: Math.max(1, Math.round(Number(it.reward) || def.reward)),
+      prog: Math.max(0, Math.round(Number(it.prog) || 0)),
+      claimed: !!it.claimed
+    });
+  }
+  return out.length === 3 ? out : null;
+}
+let dailyDay = typeof savedGame.dailyDay === "string" ? savedGame.dailyDay : "";
+let dailyTasks = sanitizeDailyTasks(savedGame.dailyTasks) || [];
+let dailyIncome = Math.max(0, Math.round(Number(savedGame.dailyIncome) || 0));
+function ensureDailyTasks() {
+  const day = todayKey();
+  if (dailyDay !== day || !dailyTasks.length) {
+    dailyDay = day;
+    dailyTasks = rollDailyTasks(day);
+    dailyIncome = 0;
+  }
+}
+function dailyProgressValue(id) {
+  const t = dailyTasks.find((x) => x.id === id);
+  return t ? t.prog : 0;
+}
+function bumpDaily(id, amount = 1, absolute = false) {
+  const t = dailyTasks.find((x) => x.id === id);
+  if (!t || t.claimed) return;
+  if (t.prog >= t.target && !absolute) return;
+  t.prog = absolute ? Math.max(t.prog, Math.min(t.target, Math.round(amount))) : Math.min(t.target, t.prog + amount);
+}
+// 结算钩子：一单结算完成后更新当日任务进度（在 money/done/streak 落定之后调用）。
+function recordDailyProgress(order, net) {
+  ensureDailyTasks();
+  dailyIncome += Math.max(0, Math.round(net || 0));
+  bumpDaily("complete", 1);
+  if ((order.lateMin || 0) === 0) bumpDaily("ontime", 1);
+  if ((order.lateMin || 0) === 0 && (order.compensation || 0) === 0) bumpDaily("clean", 1);
+  bumpDaily("income", dailyIncome, true);
+  bumpDaily("streak", streak, true);
+  if (order.k === 1) bumpDaily("sushi", 1);
+}
 let adWatching = false;
 const coinPlus = document.createElement("button");
 coinPlus.id = "money-plus";
@@ -403,6 +509,79 @@ leaderboardDialog.addEventListener("cancel", e => {
   e.preventDefault();
   leaderboardDialog.close();
 });
+
+// ── M21：职级/每日任务入口（顶栏）+ 弹窗 ──
+const dailyButton = document.createElement("button");
+dailyButton.id = "daily-tasks";
+dailyButton.className = "ld-lb-btn ld-daily-btn";
+dailyButton.textContent = "🎖 实习骑手";
+document.querySelector("header").insertBefore(dailyButton, document.querySelector("header .stats"));
+const dailyDialog = document.createElement("dialog");
+dailyDialog.id = "dialog-daily";
+dailyDialog.setAttribute("aria-label", "骑手职级与每日任务");
+dailyDialog.innerHTML = `<div class="dialog-head"><h2>骑手职级 · 每日任务</h2><button aria-label="关闭职级/任务" data-close>✕</button></div><div class="ld-daily-content"><div class="ld-daily-title" id="daily-title"></div><div class="ld-daily-ladder" id="daily-ladder"></div><div class="ld-daily-sub">今日任务 · 每日 0 点刷新</div><div class="ld-daily-list" id="daily-list"></div><small class="ld-daily-note" id="daily-note"></small></div>`;
+document.body.append(dailyDialog);
+dailyDialog.querySelector("[data-close]").onclick = () => dailyDialog.close();
+dailyDialog.onclick = (e) => {
+  if (e.target === dailyDialog) dailyDialog.close();
+};
+dailyDialog.addEventListener("cancel", (e) => {
+  e.preventDefault();
+  dailyDialog.close();
+});
+dailyButton.onclick = () => {
+  ensureDailyTasks();
+  renderDailyUI();
+  dailyDialog.showModal();
+};
+function dailyClaim(taskId) {
+  ensureDailyTasks();
+  const t = dailyTasks.find((x) => x.id === taskId);
+  if (!t || t.claimed || t.prog < t.target) return;
+  t.claimed = true;
+  money += t.reward;
+  renderAll();
+  renderDailyUI();
+  toast(`每日任务完成 · +¥${t.reward}`);
+  flushSave();
+}
+function renderDailyUI() {
+  ensureDailyTasks();
+  const ti = riderTitleIndex();
+  const title = RIDER_TITLES[ti];
+  const next = RIDER_TITLES[ti + 1];
+  dailyButton.textContent = `🎖 ${title.short} · ${done}`;
+  dailyButton.classList.toggle("ready", dailyTasks.some((t) => !t.claimed && t.prog >= t.target));
+  const titleEl = dailyDialog.querySelector("#daily-title");
+  if (titleEl) {
+    titleEl.innerHTML = `<b>${title.name}</b><span>累计送达 ${done} 单${next ? ` · 距「${next.name}」还差 ${Math.max(0, next.need - done)} 单` : " · 已登顶"}</span>`;
+  }
+  const ladderEl = dailyDialog.querySelector("#daily-ladder");
+  if (ladderEl) {
+    ladderEl.innerHTML = RIDER_TITLES.map((t, i) => `<span class="${i === ti ? "on" : i < ti ? "done" : ""}">${t.short}</span>`).join("");
+  }
+  const listEl = dailyDialog.querySelector("#daily-list");
+  if (listEl) {
+    listEl.innerHTML = dailyTasks.map((t) => {
+      const pct = Math.min(100, Math.round(t.prog / t.target * 100));
+      const ready = !t.claimed && t.prog >= t.target;
+      const val = t.unit === "¥" ? `¥${Math.min(t.prog, t.target)}/${t.target}` : `${Math.min(t.prog, t.target)}/${t.target}${t.unit}`;
+      return `<div class="ld-daily-item${t.claimed ? " claimed" : ""}${ready ? " ready" : ""}">
+        <div class="ld-daily-row"><span>${t.label}</span><b>${val}</b></div>
+        <div class="ld-daily-bar"><i style="width:${pct}%"></i></div>
+        <div class="ld-daily-foot"><small>奖励 ¥${t.reward}</small><button data-claim="${t.id}"${t.claimed || !ready ? " disabled" : ""}>${t.claimed ? "已领取" : ready ? "领取奖励" : "进行中"}</button></div>
+      </div>`;
+    }).join("");
+    listEl.querySelectorAll("[data-claim]").forEach((b) => {
+      b.onclick = () => dailyClaim(b.dataset.claim);
+    });
+  }
+  const noteEl = dailyDialog.querySelector("#daily-note");
+  if (noteEl) {
+    const readyCount = dailyTasks.filter((t) => !t.claimed && t.prog >= t.target).length;
+    noteEl.textContent = readyCount ? `有 ${readyCount} 个任务可领取` : "完成任务可领取金币奖励，帮助更快升级载具";
+  }
+}
 function lbQ(sel) {
   return leaderboardDialog.querySelector(sel);
 }
@@ -1063,6 +1242,9 @@ function buildSaveSnapshot() {
     indemnityCards,
     indemnityBuyDay,
     indemnityBuyCount,
+    dailyDay,
+    dailyIncome,
+    dailyTasks: dailyTasks.map((t) => ({ id: t.id, target: t.target, reward: t.reward, prog: t.prog, claimed: t.claimed })),
     mapZoom,
     riderPos,
     travel: isTraveling,
@@ -2152,6 +2334,10 @@ function renderAll() {
   if (indBtn) {
     indBtn.textContent = `🧾 免责卡 ×${indemnityCards}`;
   }
+  // M21：顶栏职级/任务角标（完成数、可领取高亮）
+  if (typeof renderDailyUI === "function") {
+    renderDailyUI();
+  }
   updateStreakChip();
   qs("#orders").innerHTML = availableOrders.map(P => {
     const fits = canFitIncoming(P);
@@ -2525,6 +2711,7 @@ function processArrival(T) {
     streak = clean ? streak + 1 : 0;
     money += c;
     done++;
+    recordDailyProgress(T.o, c); // M21：每日任务进度（完成/准时/零破损/收入/连击/寿司）
     void submitLbScore(true); // M13：每次结算后静默同步榜单（本地无宿主时静默失败）
     T.o.items.forEach(o => Composite.remove(engine.world, o.body));
     activeOrders = activeOrders.filter(o => o !== T.o);
@@ -2819,6 +3006,7 @@ restoreSavedOrders();
 availableOrders = Array.from({
   length: BASE_OFFERS
 }, createOrder);
+ensureDailyTasks(); // M21：按今日日期生成/恢复每日任务
 renderAll();
 // M9：主屏全元素就位后再量装箱面板高度（首屏剩余空间）；字体加载/窗口加载后再校准一次。
 syncPackPanelHeight();
@@ -3032,6 +3220,23 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     indemnityCards += Math.max(0, Math.round(Number(n) || 0));
     renderAll();
   },
+  // M21：职级/每日任务测试辅助
+  daily: () => ({
+    day: dailyDay,
+    income: dailyIncome,
+    title: RIDER_TITLES[riderTitleIndex()].name,
+    tasks: dailyTasks.map((t) => ({ id: t.id, target: t.target, prog: t.prog, reward: t.reward, claimed: t.claimed }))
+  }),
+  setDailyProg: (id, n) => {
+    ensureDailyTasks();
+    const t = dailyTasks.find((x) => x.id === id);
+    if (t) {
+      t.prog = Math.max(0, Math.min(t.target, Math.round(Number(n) || 0)));
+      renderDailyUI();
+    }
+    return t ? { ...t } : null;
+  },
+  claimDaily: (id) => dailyClaim(id),
   setSpeed: n => {
     gameSpeed = [1, 2, 3].includes(Number(n)) ? Number(n) : 1;
     updateSpeedSeg();
@@ -3145,6 +3350,9 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     bumpCount,
     streak,
     gameHour: gameHour(),
-    rush: inRush()
+    rush: inRush(),
+    riderTitle: RIDER_TITLES[riderTitleIndex()].name,
+    dailyTasks: dailyTasks.map((t) => ({ id: t.id, target: t.target, prog: t.prog, reward: t.reward, claimed: t.claimed })),
+    dailyIncome
   })
 };
