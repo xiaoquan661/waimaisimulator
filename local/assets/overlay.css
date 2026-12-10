@@ -549,6 +549,74 @@ main > .packing .pickup-flight {
   background: #e6e4d6;
   color: #8a906f;
 }
+/* M26：音效开关行（骑手档案底部） */
+.ld-sfx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f3f1e4;
+  font-size: 12px;
+  color: #3f5540;
+}
+.ld-sfx-row button {
+  min-width: 52px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #254d3e;
+  background: #254d3e;
+  color: #fff9e8;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ld-sfx-row button.off {
+  background: #e6e4d6;
+  border-color: #b9bda9;
+  color: #8a906f;
+}
+
+/* M27：新手引导气泡（地图右下浮层，点“知道了”或 6 秒后消失） */
+#onboard-hint {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 249, 232, .96);
+  border: 1.5px solid #c19e61;
+  box-shadow: 0 4px 16px rgba(30, 60, 46, .18);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #37503f;
+  animation: onboard-in .2s ease-out;
+}
+#onboard-hint[hidden] {
+  display: none;
+}
+#onboard-hint span {
+  flex: 1;
+}
+#onboard-hint button {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #254d3e;
+  color: #fff9e8;
+  font-size: 11px;
+  font-weight: 700;
+}
+@keyframes onboard-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* M24：加急 / 拼单标签 */
 .ld-urgent-tag {
   display: inline-block;

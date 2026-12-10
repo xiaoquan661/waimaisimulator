@@ -108,6 +108,8 @@ let equipmentLevel = savedGame.equip ?? 0;
 let done = savedGame.done ?? 0;
 let autoDispatch = false;
 let streak = Math.max(0, Math.round(savedGame.streak ?? 0));
+// M27：新手引导阶段（0=未接单 1=已接单 2=已送达 3=已完成），只在前 3 单里各提示一次。
+let onboardStage = Math.max(0, Math.min(3, Number(savedGame.onboardStage) || 0));
 let activeOrders = [];
 let availableOrders = [];
 let orderSeq = 0;
@@ -231,6 +233,71 @@ vault.hidden = true;
 const tipsEl = mainElement.querySelector("aside p.muted");
 vault.append(upgradePanel, tipsEl);
 mainElement.replaceChildren(mapPanel, packingPanel, vault);
+
+// ── M26：音效与触感（WebAudio 合成，无外部音频文件，单条远低于 150KB 上限）──
+// 首次用户手势后才创建 AudioContext（浏览器自动播放策略）；失败静默降级。
+let sfxOn = savedGame.sfxOn !== false;
+let audioCtx = null;
+function ensureAudio() {
+  if (!sfxOn) return null;
+  if (audioCtx) return audioCtx;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+  } catch (err) {
+    audioCtx = null;
+  }
+  return audioCtx;
+}
+function haptic(ms) {
+  if (!sfxOn) return;
+  try {
+    if (navigator.vibrate) navigator.vibrate(ms);
+  } catch (err) {}
+}
+// 单个合成音：频率/时长/波形/音量，可选下滑音（to）。
+function sfxTone({ f = 600, to = null, dur = 0.08, type = "sine", vol = 0.18, delay = 0 }) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  try {
+    if (ctx.state === "suspended") void ctx.resume();
+    const t0 = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f, t0);
+    if (to != null) osc.frequency.exponentialRampToValueAtTime(Math.max(30, to), t0 + dur);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  } catch (err) {}
+}
+// 低频闷响：颠簸用（噪声感靠短促低方波 + 快速下滑）
+function sfxThud() {
+  sfxTone({ f: 120, to: 55, dur: 0.16, type: "triangle", vol: 0.32 });
+  sfxTone({ f: 70, to: 40, dur: 0.2, type: "sine", vol: 0.26, delay: 0.01 });
+}
+const SFX = {
+  pack: () => { sfxTone({ f: 900, to: 620, dur: 0.055, type: "square", vol: 0.1 }); haptic(8); },
+  coin: () => {
+    sfxTone({ f: 660, dur: 0.07, type: "sine", vol: 0.16 });
+    sfxTone({ f: 990, dur: 0.11, type: "sine", vol: 0.14, delay: 0.07 });
+    haptic(12);
+  },
+  bump: () => { sfxThud(); haptic(18); },
+  urgent: () => {
+    sfxTone({ f: 880, dur: 0.09, type: "square", vol: 0.12 });
+    sfxTone({ f: 880, dur: 0.09, type: "square", vol: 0.12, delay: 0.13 });
+    haptic([10, 40, 14]);
+  },
+  accept: () => { sfxTone({ f: 520, to: 700, dur: 0.08, type: "triangle", vol: 0.12 }); haptic(10); }
+};
+// 首次任意点击/触摸解锁音频（自动播放策略），只挂一次
+["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, () => ensureAudio(), { once: true, passive: true }));
 // M9：到店后装箱面板常驻可见，只需滚到它并高亮提醒
 function focusPacking() {
   packingPanel.scrollIntoView({
@@ -571,7 +638,22 @@ document.querySelector("header").insertBefore(dailyButton, document.querySelecto
 const dailyDialog = document.createElement("dialog");
 dailyDialog.id = "dialog-daily";
 dailyDialog.setAttribute("aria-label", "骑手职级与每日任务");
-dailyDialog.innerHTML = `<div class="dialog-head"><h2>骑手档案 · 任务/成就</h2><button aria-label="关闭骑手档案" data-close>✕</button></div><div class="ld-daily-content"><div class="ld-daily-title" id="daily-title"></div><div class="ld-daily-ladder" id="daily-ladder"></div><div class="ld-daily-sub">今日任务 · 每日 0 点刷新</div><div class="ld-daily-list" id="daily-list"></div><div class="ld-daily-sub">餐品图鉴 · 累计送达</div><div class="ld-collection" id="dish-collection"></div><div class="ld-daily-sub">成就 · 达成后领取奖励</div><div class="ld-ach-list" id="ach-list"></div><small class="ld-daily-note" id="daily-note"></small></div>`;
+dailyDialog.innerHTML = `<div class="dialog-head"><h2>骑手档案 · 任务/成就</h2><button aria-label="关闭骑手档案" data-close>✕</button></div><div class="ld-daily-content"><div class="ld-daily-title" id="daily-title"></div><div class="ld-daily-ladder" id="daily-ladder"></div><div class="ld-daily-sub">今日任务 · 每日 0 点刷新</div><div class="ld-daily-list" id="daily-list"></div><div class="ld-daily-sub">餐品图鉴 · 累计送达</div><div class="ld-collection" id="dish-collection"></div><div class="ld-daily-sub">成就 · 达成后领取奖励</div><div class="ld-ach-list" id="ach-list"></div><div class="ld-sfx-row"><span>音效与震动</span><button id="sfx-toggle" aria-pressed="true">开</button></div><small class="ld-daily-note" id="daily-note"></small></div>`;
+const sfxToggleBtn = dailyDialog.querySelector("#sfx-toggle");
+function refreshSfxToggle() {
+  if (!sfxToggleBtn) return;
+  sfxToggleBtn.textContent = sfxOn ? "开" : "关";
+  sfxToggleBtn.setAttribute("aria-pressed", sfxOn ? "true" : "false");
+  sfxToggleBtn.classList.toggle("off", !sfxOn);
+}
+sfxToggleBtn.onclick = () => {
+  sfxOn = !sfxOn;
+  refreshSfxToggle();
+  flushSave();
+  if (sfxOn) SFX.pack();
+  toast(sfxOn ? "音效与震动已开启" : "音效与震动已关闭");
+};
+refreshSfxToggle();
 document.body.append(dailyDialog);
 dailyDialog.querySelector("[data-close]").onclick = () => dailyDialog.close();
 dailyDialog.onclick = (e) => {
@@ -1078,6 +1160,26 @@ const mapShell = document.createElement("div");
 mapShell.className = "map-shell";
 mapScroller.before(mapShell);
 mapShell.append(mapScroller, locateButton);
+// M27：新手引导气泡（只在前 3 单各出现一次，点一下即关，不阻断操作）
+const onboardHint = document.createElement("div");
+onboardHint.id = "onboard-hint";
+onboardHint.hidden = true;
+onboardHint.innerHTML = `<span id="onboard-hint-text"></span><button id="onboard-hint-ok" type="button">知道了</button>`;
+mapShell.append(onboardHint);
+const onboardHintText = onboardHint.querySelector("#onboard-hint-text");
+onboardHint.querySelector("#onboard-hint-ok").onclick = () => {
+  onboardHint.hidden = true;
+  clearTimeout(onboardHint.t);
+};
+function showOnboardHint(text, stage) {
+  if (onboardStage >= stage || onboardStage < stage - 1) return;
+  onboardHintText.textContent = text;
+  onboardHint.hidden = false;
+  clearTimeout(onboardHint.t);
+  onboardHint.t = setTimeout(() => {
+    onboardHint.hidden = true;
+  }, 6000);
+}
 function centerMapOn(p) {
   // M8b：画布改为保持原比例显示，缩放不再是写死的 0.5，按实际渲染宽度换算
   const s = mapCanvas.clientWidth / mapCanvas.width || 0.5;
@@ -1355,6 +1457,8 @@ function buildSaveSnapshot() {
     indemnityCards,
     indemnityBuyDay,
     indemnityBuyCount,
+    sfxOn,
+    onboardStage,
     dailyDay,
     dailyIncome,
     dailyTasks: dailyTasks.map((t) => ({ id: t.id, target: t.target, reward: t.reward, prog: t.prog, claimed: t.claimed })),
@@ -1860,7 +1964,16 @@ function acceptOrder(p) {
   previewOrder = null;
   const T = allItems().some(f => f.body && !f.locked);
   dispatchNext();
+  if (typeof SFX !== "undefined") {
+    if (P.urgent) SFX.urgent(); else SFX.accept();
+  }
   toast(isBundle ? "已接拼单 · 两单同店取餐，顺路送达" : P.urgent ? "加急单已接 · 时限更紧，注意超时" : T ? "已接单，先装好当前餐品再前往取餐" : "接单成功");
+  // M27：第一单引导——接单后提示"全自动"，避免新玩家找装货按钮
+  if (onboardStage < 1) {
+    showOnboardHint("已接单！餐品会自动装车、自动出发，你只要看地图等送达。", 1);
+    onboardStage = 1;
+    flushSave();
+  }
   renderAll();
   // A10：接单成功不再自动弹地图抢焦点（原实现在大厅连续接单时被反复打断），
   // 配送按钮的 needs-attention 角标与 toast 已足够引导。到店仍自动开装箱面板（交互时刻）。
@@ -2428,6 +2541,7 @@ function applyBumps(p) {
     Body.setAngularVelocity(f, Math.max(-0.06, Math.min(0.06, w)));
   }
   bumpFlashUntil = performance.now() + 450;
+  if (typeof SFX !== "undefined") SFX.bump();
   // M19：画面反馈——地图与装箱面板短促抖动（尊重系统"减少动态效果"）。
   if (!reducedMotion.matches) {
     for (const el of [mapShell, packingPanel]) {
@@ -2474,6 +2588,13 @@ function packItemsInsideBoxes() {
     }
   }
   if (p) {
+    if (typeof SFX !== "undefined") SFX.pack();
+    // M27：第二段引导——装箱完成后告诉玩家接下来只需等待
+    if (onboardStage < 2) {
+      showOnboardHint("装好了！骑手会自动出发。看地图上的路线，等到达目的地结算。", 2);
+      onboardStage = 2;
+      flushSave();
+    }
     toast("餐品已入箱");
     renderAll();
     // M10：锁定后统一交给调度（有未取单→继续取餐；全部取齐→自动出发送达）
@@ -2914,6 +3035,18 @@ function processArrival(T) {
     money += c;
     done++;
     recordDailyProgress(T.o, c); // M21：每日任务进度（完成/准时/零破损/收入/连击/寿司）
+    if (typeof SFX !== "undefined") SFX.coin(); // M26：到账提示音
+    // M27：第三段引导——首次结算后说明收益来源
+    if (onboardStage < 3) {
+      onboardStage = 3;
+      setTimeout(() => {
+        onboardHintText.textContent = "收益到账！准时不破损有小费和连击加成，攒钱升级更快的车。";
+        onboardHint.hidden = false;
+        clearTimeout(onboardHint.t);
+        onboardHint.t = setTimeout(() => { onboardHint.hidden = true; }, 7000);
+      }, 900);
+      flushSave();
+    }
     void submitLbScore(true); // M13：每次结算后静默同步榜单（本地无宿主时静默失败）
     T.o.items.forEach(o => Composite.remove(engine.world, o.body));
     activeOrders = activeOrders.filter(o => o !== T.o);
