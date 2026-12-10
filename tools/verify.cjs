@@ -202,6 +202,9 @@ ok("M25 modal-aware toast", SRC.includes("toast--modal") && SRC.includes('docume
 ok("M26 WebAudio sfx + haptics", SRC.includes("function sfxTone(") && SRC.includes("navigator.vibrate") && SRC.includes("SFX.pack") && SRC.includes("SFX.bump") && SRC.includes("SFX.coin") && SRC.includes("SFX.urgent"));
 ok("M26 sfx toggle persisted", SRC.includes('id="sfx-toggle"') && SRC.includes("sfxOn") && SRC.includes("音效与震动已关闭"));
 ok("M27 first-3-order hints", SRC.includes("onboardStage") && SRC.includes("function showOnboardHint(") && SRC.includes("已接单！餐品会自动装车") && SRC.includes("装好了！骑手会自动出发"));
+// ── M28 事件倒计时 + 音频解锁增强 ──
+ok("M28 event choice countdown", SRC.includes("EVENT_CHOICE_SECONDS = 9") && SRC.includes("eventCountdownTimer") && SRC.includes("ld-event-cd-bar") && SRC.includes('id="event-cd"'));
+ok("M28 audio unlock robust", SRC.includes('"touchstart"') && SRC.includes("audioCtx.state === \"suspended\"") && SRC.includes("eventCountdownTimer"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));

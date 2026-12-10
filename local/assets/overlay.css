@@ -549,6 +549,42 @@ main > .packing .pickup-flight {
   background: #e6e4d6;
   color: #8a906f;
 }
+/* M28：路上事件倒计时（进度条 + 秒数，最后 3 秒变红） */
+.ld-event-countdown {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+.ld-event-cd-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: #e3e0cf;
+  overflow: hidden;
+}
+.ld-event-cd-bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8fb573, #5d8f62);
+  transition: width .1s linear;
+}
+.ld-event-cd-bar i.urgent {
+  background: linear-gradient(90deg, #e08a52, #c1442e);
+}
+#event-cd {
+  color: #254d3e;
+  font-variant-numeric: tabular-nums;
+}
+#event-cd.urgent {
+  color: #c1442e;
+}
+.ld-event-note {
+  color: #6f7c68;
+  line-height: 1.5;
+}
+
 /* M26：音效开关行（骑手档案底部） */
 .ld-sfx-row {
   display: flex;
@@ -1095,6 +1131,15 @@ main > .panel > .bar h2 small {
   cursor: pointer;
 }
 .ld-event-actions button:hover { background: #dcead0; }
+.ld-event-actions button:focus-visible {
+  outline: 2px solid #dc9b43;
+  outline-offset: -4px;
+}
+.ld-event-actions button {
+  white-space: nowrap;
+  min-height: 52px;
+  line-height: 1.35;
+}
 .ld-event-note { color: #6f7c68; }
 
 /* 动效尊重系统偏好 */

@@ -240,14 +240,20 @@ let sfxOn = savedGame.sfxOn !== false;
 let audioCtx = null;
 function ensureAudio() {
   if (!sfxOn) return null;
-  if (audioCtx) return audioCtx;
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    audioCtx = new AC();
-  } catch (err) {
-    audioCtx = null;
+  if (!audioCtx) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    } catch (err) {
+      audioCtx = null;
+      return null;
+    }
   }
+  // iOS/微信 WebView：创建后可能处于 suspended，必须在用户手势里 resume。
+  try {
+    if (audioCtx.state === "suspended") void audioCtx.resume();
+  } catch (err) {}
   return audioCtx;
 }
 function haptic(ms) {
@@ -268,8 +274,9 @@ function sfxTone({ f = 600, to = null, dur = 0.08, type = "sine", vol = 0.18, de
     osc.type = type;
     osc.frequency.setValueAtTime(f, t0);
     if (to != null) osc.frequency.exponentialRampToValueAtTime(Math.max(30, to), t0 + dur);
+    // 峰值留 0.01 的余量，避免极小音量下听不见。
     gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.02, vol), t0 + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(gain).connect(ctx.destination);
     osc.start(t0);
@@ -282,22 +289,28 @@ function sfxThud() {
   sfxTone({ f: 70, to: 40, dur: 0.2, type: "sine", vol: 0.26, delay: 0.01 });
 }
 const SFX = {
-  pack: () => { sfxTone({ f: 900, to: 620, dur: 0.055, type: "square", vol: 0.1 }); haptic(8); },
+  pack: () => { sfxTone({ f: 900, to: 620, dur: 0.055, type: "square", vol: 0.16 }); haptic(8); },
   coin: () => {
-    sfxTone({ f: 660, dur: 0.07, type: "sine", vol: 0.16 });
-    sfxTone({ f: 990, dur: 0.11, type: "sine", vol: 0.14, delay: 0.07 });
+    sfxTone({ f: 660, dur: 0.07, type: "sine", vol: 0.24 });
+    sfxTone({ f: 990, dur: 0.11, type: "sine", vol: 0.2, delay: 0.07 });
     haptic(12);
   },
   bump: () => { sfxThud(); haptic(18); },
   urgent: () => {
-    sfxTone({ f: 880, dur: 0.09, type: "square", vol: 0.12 });
-    sfxTone({ f: 880, dur: 0.09, type: "square", vol: 0.12, delay: 0.13 });
+    sfxTone({ f: 880, dur: 0.09, type: "square", vol: 0.18 });
+    sfxTone({ f: 880, dur: 0.09, type: "square", vol: 0.18, delay: 0.13 });
     haptic([10, 40, 14]);
   },
-  accept: () => { sfxTone({ f: 520, to: 700, dur: 0.08, type: "triangle", vol: 0.12 }); haptic(10); }
+  accept: () => { sfxTone({ f: 520, to: 700, dur: 0.08, type: "triangle", vol: 0.18 }); haptic(10); }
 };
-// 首次任意点击/触摸解锁音频（自动播放策略），只挂一次
-["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, () => ensureAudio(), { once: true, passive: true }));
+// 首次任意点击/触摸解锁音频（自动播放策略）。pointerdown/keydown 覆盖桌面与多数移动端，
+// touchstart 兜底老 WebView；两个都挂但只创建一次 context。
+["pointerdown", "keydown", "touchstart"].forEach((ev) => {
+  window.addEventListener(ev, () => {
+    const ctx = ensureAudio();
+    if (ctx && ctx.state === "suspended") void ctx.resume();
+  }, { once: true, passive: true });
+});
 // M9：到店后装箱面板常驻可见，只需滚到它并高亮提醒
 function focusPacking() {
   packingPanel.scrollIntoView({
@@ -2365,6 +2378,7 @@ function armNextEvent() {
 // 弹窗期间 tickFrame 不推进（时钟/体力/移动全部冻结），9 秒未选按安全选项自动处理。
 let eventPaused = false;
 let eventTimer = null;
+let eventCountdownTimer = null;
 const eventDialog = document.createElement("dialog");
 eventDialog.id = "event-dialog";
 eventDialog.setAttribute("aria-label", "路上事件");
@@ -2385,19 +2399,25 @@ function closeEventCard() {
     clearTimeout(eventTimer);
     eventTimer = null;
   }
+  if (eventCountdownTimer) {
+    clearInterval(eventCountdownTimer);
+    eventCountdownTimer = null;
+  }
   pendingEventCard = null;
   eventPaused = false;
   if (eventDialog.open) {
     eventDialog.close();
   }
 }
+const EVENT_CHOICE_SECONDS = 9;
 function showEventCard(title, leftLabel, leftFn, rightLabel, rightFn, timeoutFn) {
   closeEventCard();
-  eventDialog.innerHTML = `<div class="dialog-head"><h2>路上事件</h2></div><div class="ld-event-body"><b class="ld-event-title"></b><div class="ld-event-actions"></div><small class="ld-event-note">时间已暂停 · 9 秒后默认选择安全选项</small></div>`;
+  eventDialog.innerHTML = `<div class="dialog-head"><h2>路上事件</h2></div><div class="ld-event-body"><b class="ld-event-title"></b><div class="ld-event-actions"></div><div class="ld-event-countdown"><div class="ld-event-cd-bar"><i></i></div><small class="ld-event-note">时间已暂停 · <b id="event-cd">${EVENT_CHOICE_SECONDS}</b> 秒后默认选择安全选项</small></div></div>`;
   eventDialog.querySelector(".ld-event-title").textContent = title;
   const actions = eventDialog.querySelector(".ld-event-actions");
   const mk = (label, fn) => {
     const b = document.createElement("button");
+    b.type = "button";
     b.textContent = label;
     b.onclick = () => {
       closeEventCard();
@@ -2409,12 +2429,39 @@ function showEventCard(title, leftLabel, leftFn, rightLabel, rightFn, timeoutFn)
   pendingEventCard = eventDialog;
   eventPaused = true;
   eventDialog.showModal();
+  // M28：倒计时可视化——进度条 + 秒数，最后 3 秒变红；到时自动选安全项。
+  const cdEl = eventDialog.querySelector("#event-cd");
+  const barEl = eventDialog.querySelector(".ld-event-cd-bar i");
+  const startedAt = performance.now();
+  const totalMs = EVENT_CHOICE_SECONDS * 1000;
+  if (eventTimer) {
+    clearTimeout(eventTimer);
+    eventTimer = null;
+  }
+  if (eventCountdownTimer) {
+    clearInterval(eventCountdownTimer);
+    eventCountdownTimer = null;
+  }
+  eventCountdownTimer = setInterval(() => {
+    if (pendingEventCard !== eventDialog) {
+      clearInterval(eventCountdownTimer);
+      eventCountdownTimer = null;
+      return;
+    }
+    const left = Math.max(0, totalMs - (performance.now() - startedAt));
+    const sec = Math.ceil(left / 1000);
+    if (cdEl) cdEl.textContent = String(sec);
+    if (barEl) barEl.style.width = `${Math.max(0, left / totalMs * 100)}%`;
+    const urgentNow = left <= 3000;
+    if (cdEl) cdEl.classList.toggle("urgent", urgentNow);
+    if (barEl) barEl.classList.toggle("urgent", urgentNow);
+  }, 100);
   eventTimer = setTimeout(() => {
     if (pendingEventCard === eventDialog) {
       closeEventCard();
       timeoutFn();
     }
-  }, 9000);
+  }, totalMs);
 }
 function detourRoute() {
   const t = route[0];
