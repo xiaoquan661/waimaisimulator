@@ -224,6 +224,8 @@ ok("M10 footer three buttons", SRC.includes('id="continue-orders"') && SRC.inclu
 ok("M10 rider block inside growth dialog", SRC.includes("growthDialog.append(riderPanel, growthZone)"));
 ok("M10 indemnity waives late & comp", SRC.includes("const lateFactor = waived ? 1 :") && SRC.includes("T.o.compensation = waived ? 0 :"));
 ok("M10 indemnity resets per trip", SRC.includes("tripIndemnity = false;") && SRC.includes("indemnity: tripIndemnity,"));
+ok("M10b pack view crops to boxes only", SRC.includes("const viewY = Math.min(...boxes.map(b => b.y)) - 14") && !SRC.includes("尚未接单") && !SRC.includes("拖入箱内"));
+ok("M10b pack canvas drag disabled", !SRC.includes("packCanvas.onpointerdown") && !SRC.includes("packCanvas.onpointermove"));
 
 // ── DOM 基线（M2 后重录）──
 check("baseline errors", BASE.errors, []);

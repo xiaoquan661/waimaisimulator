@@ -1889,36 +1889,7 @@ function endDrag() {
   }
   packItemsInsideBoxes();
 }
-packCanvas.onpointerdown = p => {
-  const P = packPointerPos(p);
-  const b = allItems().reverse().find(T => T.body && !T.flying && Rt.Query.point([T.body], P).length);
-  if (b) {
-    activeDragItem = b;
-    draggingItem = b;
-    Body.setStatic(b.body, false);
-    packCanvas.setPointerCapture(p.pointerId);
-    dragConstraint = Constraint.create({
-      pointA: clampDragTarget(b, P),
-      bodyB: b.body,
-      pointB: {
-        x: 0,
-        y: 0
-      },
-      stiffness: 0.15,
-      damping: 0.2,
-      length: 0
-    });
-    Composite.add(engine.world, dragConstraint);
-  }
-};
-packCanvas.onpointermove = p => {
-  if (dragConstraint && draggingItem) {
-    dragConstraint.pointA = clampDragTarget(draggingItem, packPointerPos(p));
-  }
-};
-packCanvas.onpointerup = endDrag;
-packCanvas.onpointercancel = endDrag;
-packCanvas.onlostpointercapture = endDrag;
+// M10：装箱全自动，配送箱不再接受手动拖拽（拖拽约束/钳制逻辑仅保留给内部锁定校准）。
 qs("#continue-orders").onclick = () => openDialog("orders");
 let wasFollowingRider = false;
 let lastFrameTime = performance.now();
@@ -2328,17 +2299,17 @@ function animatePickupFlight(p) {
 function drawPack() {
   packCtx.setTransform(1, 0, 0, 1, 0, 0);
   packCtx.clearRect(0, 0, 900, 400);
-  packCtx.save();
-  packCtx.scale(900 / packWidth(), 1);
-  packCtx.fillStyle = "#f8e8c9";
-  packCtx.fillRect(0, 0, packWidth(), 140);
-  packCtx.strokeStyle = "#d9c8a6";
-  packCtx.setLineDash([5, 5]);
-  packCtx.beginPath();
-  packCtx.moveTo(12, 140);
-  packCtx.lineTo(packWidth() - 12, 140);
-  packCtx.stroke();
-  packCtx.setLineDash([]);
+  // M10：只保留配送箱区域——以箱体并集为视口等比铺满画布（旧的投放区与提示区已移除）
+  const boxes = packBoxes.length ? packBoxes : boxLayout();
+  const viewY = Math.min(...boxes.map(b => b.y)) - 14;
+  const viewW = packWidth();
+  const viewH = PACK.floorY - viewY + 10;
+  const sc = Math.min(900 / viewW, 400 / viewH);
+  const offX = (900 - viewW * sc) / 2;
+  const offY = (400 - viewH * sc) / 2;
+  packCtx.setTransform(sc, 0, 0, sc, offX, offY - viewY * sc);
+  packCtx.fillStyle = "#f4f2e6";
+  packCtx.fillRect(0, viewY, viewW, viewH);
   packBoxes.forEach((p, P) => {
     packCtx.fillStyle = "#dde2d1";
     packCtx.fillRect(p.x - 9, p.y - 9, p.w + 18, p.h + 18);
@@ -2352,9 +2323,6 @@ function drawPack() {
     packCtx.font = "12px sans-serif";
     packCtx.fillText(`配送箱 ${P + 1}`, p.x + 12, p.y + 23);
   });
-  packCtx.fillStyle = "#9aa38f";
-  packCtx.font = "12px sans-serif";
-  packCtx.fillText(allItems().some(p => p.body && !p.locked) ? "↓ 餐品已备好 · 拖入箱内" : activeOrders.length ? "已装箱 / 等待取餐" : "尚未接单 · 暂无可装餐品", 20, 28);
   allItems().forEach(p => {
     if (!p.body) {
       return;
@@ -2424,7 +2392,6 @@ function drawPack() {
       packCtx.restore();
     }
   });
-  packCtx.restore();
 }
 // B15：存档恢复放在所有 let 状态初始化之后（恢复逻辑触碰路线/订单对象，调用太早会踩 TDZ）。
 restoreSavedOrders();
