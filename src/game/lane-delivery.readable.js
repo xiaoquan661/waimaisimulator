@@ -53,11 +53,11 @@ function renderCityMap(image) {
 }
 function renderRiderArt(level, equip, b) {
   const T = "#29483e";
-  const car = level >= 21; // 小轿车 / SUV / 超跑
-  const f = level >= 14; // 摩托
-  const e = level >= 7; // 电动车
-  const l = car ? level - 21 : f ? level - 14 : e ? level - 7 : level;
-  const r = ["#8b9b76", "#7d8f6a", "#bc9570", "#759f91", "#668ba4", "#b77d64", "#3c7965", "#c19e61", "#dd9866", "#8daa80", "#6f9ca0", "#578173", "#426d62", "#2c5d50", "#ad7f60", "#678d8b", "#5e7c9a", "#6d7873", "#9a7954", "#3f6460", "#294f48", "#4a6d7c", "#587a96", "#6d6290", "#8a5f7a", "#a04e58", "#7a2e3a"][level];
+  const car = level >= 29; // 小轿车 / SUV / 超跑
+  const f = level >= 19; // 摩托
+  const e = level >= 9; // 电动车
+  const l = car ? level - 29 : f ? level - 19 : e ? level - 9 : level;
+  const r = ["#8b9b76", "#7d8f6a", "#bc9570", "#759f91", "#668ba4", "#b77d64", "#3c7965", "#c19e61", "#dd9866", "#8daa80", "#6f9ca0", "#578173", "#426d62", "#2c5d50", "#ad7f60", "#678d8b", "#5e7c9a", "#6d7873", "#9a7954", "#3f6460", "#294f48", "#4a6d7c", "#587a96", "#6d6290", "#8a5f7a", "#a04e58", "#7a2e3a", "#9b6a44", "#8a7a4e", "#5d7f60", "#4f6b7a", "#6a5a86", "#7c4a5a", "#8f3f45", "#a8514e", "#b5604f", "#9a4a4a", "#84447b", "#5c4a8a", "#3f5a8a", "#2f4a6e"][level];
   const d = (o, t) => `<g transform="translate(${o} 176)"><circle r="${t}" fill="#34463e"/><circle r="${t - 5}" fill="#eee9d7" stroke="#a6b5a1" stroke-width="2"/>${Array.from({
     length: f ? 6 : 12
   }, (a, i) => `<path d="M0 0L${Math.cos(i * Math.PI / (f ? 3 : 6)) * (t - 7)} ${Math.sin(i * Math.PI / (f ? 3 : 6)) * (t - 7)}" stroke="${f ? "#819285" : "#b4bdab"}" stroke-width="${f ? 4 : 1}"/>`).join("")}<circle r="6" fill="${r}" stroke="${T}" stroke-width="2"/><path d="M-${t - 3} -6 A${t - 2} ${t - 2} 0 0 1 0 -${t - 2}" fill="none" stroke="#667269" stroke-width="2"/></g>`;
@@ -77,8 +77,8 @@ function renderRiderArt(level, equip, b) {
     } else {
       c += `<g fill="none" stroke-linejoin="round"><path d="M88 176L136 116 184 176H88L127 129H242L184 176" stroke="${T}" stroke-width="8"/><path d="M88 176L136 116 184 176H88M127 129H242L184 176" stroke="${r}" stroke-width="4"/><path d="M274 176L238 111 245 94H261M137 121L133 106" stroke="${T}" stroke-width="5"/><path d="M122 105h33" stroke="${T}" stroke-width="9" stroke-linecap="round"/><ellipse cx="140" cy="176" rx="43" ry="12" stroke="#809081" stroke-width="2"/><circle cx="183" cy="176" r="11" stroke="#647667" stroke-width="3"/><path d="M183 176l13 10h13" stroke="${T}" stroke-width="3"/>${l >= 2 ? '<path d="M58 159Q85 127 114 154M250 149Q276 130 298 161" stroke="#829889" stroke-width="4"/>' : ""}${l >= 3 ? '<path d="M245 101Q206 81 178 115" stroke="#606c5c" stroke-width="1.5"/><circle cx="88" cy="176" r="12" stroke="#8c9c8c" stroke-width="2"/>' : ""}</g>`;
     }
-    c += `<path d="M55 119h67m-56 0-5 20m52-20 5 18" fill="none" stroke="${T}" stroke-width="3"/>${n(53, level >= 11 ? 67 : 76, level >= 11 ? 65 : 54, level >= 11 ? 49 : 40)}`;
-    if (level >= 11) {
+    c += `<path d="M55 119h67m-56 0-5 20m52-20 5 18" fill="none" stroke="${T}" stroke-width="3"/>${n(53, level >= 13 ? 67 : 76, level >= 13 ? 65 : 54, level >= 13 ? 49 : 40)}`;
+    if (level >= 13) {
       c += n(25, 111, 37, 40);
     }
   }
@@ -143,14 +143,21 @@ function renderStamina() {
 // M2 节奏与成长曲线（A5）：步行提速 5→7 km/h 把早期单程从 20-35 分钟压到 12-15 分钟；
 // 全队列价格改为 ~1.31-1.34 均匀指数（原 Lv1 ¥60→48、Lv6 ¥650→580、末段 28000→26500，
 // 前期 3-4 单即可换车）；体力消耗按"满体力 ≈ 2-3 单"重新校准（30→20 /km 起）。
-const VEHICLES = [{ name: "步行", kmh: 7, boxW: 240, boxH: 145, boxes: 1, price: 0, staminaPerKm: 20 }, { name: "滑板车", kmh: 9, boxW: 244, boxH: 146, boxes: 1, price: 18, staminaPerKm: 18.5 }, { name: "入门自行车", kmh: 11, boxW: 250, boxH: 148, boxes: 1, price: 48, staminaPerKm: 16 }, { name: "城市自行车", kmh: 13, boxW: 260, boxH: 151, boxes: 1, price: 90, staminaPerKm: 14 }, { name: "轻量自行车", kmh: 15, boxW: 270, boxH: 154, boxes: 1, price: 150, staminaPerKm: 13 }, { name: "变速自行车", kmh: 17, boxW: 280, boxH: 157, boxes: 1, price: 240, staminaPerKm: 12 }, { name: "专业自行车", kmh: 19, boxW: 290, boxH: 160, boxes: 1, price: 360, staminaPerKm: 10.5 }, { name: "入门电动车", kmh: 21, boxW: 300, boxH: 163, boxes: 1, price: 580, staminaPerKm: 9.5 }, { name: "城市电动车", kmh: 23, boxW: 310, boxH: 166, boxes: 1, price: 780, staminaPerKm: 8.8 }, { name: "长续航电动车", kmh: 25, boxW: 320, boxH: 169, boxes: 1, price: 1000, staminaPerKm: 8.2 }, { name: "舒适电动车", kmh: 27, boxW: 330, boxH: 172, boxes: 1, price: 1400, staminaPerKm: 7.5 }, { name: "高配电动车", kmh: 29, boxW: 220, boxH: 175, boxes: 2, price: 2100, staminaPerKm: 7 }, { name: "旗舰电动车", kmh: 31, boxW: 232, boxH: 178, boxes: 2, price: 2800, staminaPerKm: 6.5 }, { name: "专业配送电动车", kmh: 33, boxW: 244, boxH: 181, boxes: 2, price: 3800, staminaPerKm: 6 }, { name: "入门摩托车", kmh: 35, boxW: 256, boxH: 184, boxes: 2, price: 5200, staminaPerKm: 5.8 }, { name: "城市摩托车", kmh: 37, boxW: 268, boxH: 187, boxes: 2, price: 6800, staminaPerKm: 5.4 }, { name: "轻型巡航摩托", kmh: 39, boxW: 280, boxH: 190, boxes: 2, price: 8800, staminaPerKm: 5 }, { name: "长途摩托车", kmh: 41, boxW: 292, boxH: 193, boxes: 2, price: 11400, staminaPerKm: 4.7 }, { name: "高配巡航摩托", kmh: 43, boxW: 304, boxH: 195, boxes: 2, price: 14800, staminaPerKm: 4.5 }, { name: "旗舰摩托车", kmh: 45, boxW: 316, boxH: 195, boxes: 2, price: 19200, staminaPerKm: 4.3 }, { name: "专业配送摩托", kmh: 48, boxW: 328, boxH: 195, boxes: 2, price: 26500, staminaPerKm: 4.2 }, { name: "家用小轿车", kmh: 54, boxW: 340, boxH: 198, boxes: 2, price: 36000, staminaPerKm: 3.6 }, { name: "豪华轿车", kmh: 60, boxW: 352, boxH: 200, boxes: 2, price: 48000, staminaPerKm: 3.3 }, { name: "城市SUV", kmh: 65, boxW: 260, boxH: 204, boxes: 3, price: 62000, staminaPerKm: 3 }, { name: "全尺寸SUV", kmh: 70, boxW: 272, boxH: 206, boxes: 3, price: 82000, staminaPerKm: 2.7 }, { name: "性能跑车", kmh: 80, boxW: 364, boxH: 200, boxes: 2, price: 110000, staminaPerKm: 2.4 }, { name: "超级跑车", kmh: 92, boxW: 376, boxH: 202, boxes: 2, price: 150000, staminaPerKm: 2.1 }];
+const VEHICLES = [{ name: "步行", kmh: 7, boxW: 240, boxH: 145, boxes: 1, price: 0, staminaPerKm: 20 }, { name: "滑板车", kmh: 9, boxW: 244, boxH: 146, boxes: 1, price: 18, staminaPerKm: 18.5 }, { name: "入门自行车", kmh: 11, boxW: 250, boxH: 148, boxes: 1, price: 48, staminaPerKm: 16 }, { name: "城市自行车", kmh: 12.5, boxW: 258, boxH: 150, boxes: 1, price: 80, staminaPerKm: 15 }, { name: "轻量自行车", kmh: 14, boxW: 266, boxH: 152, boxes: 1, price: 120, staminaPerKm: 14 }, { name: "变速自行车", kmh: 15.5, boxW: 274, boxH: 154, boxes: 1, price: 170, staminaPerKm: 13 }, { name: "折叠自行车", kmh: 17, boxW: 282, boxH: 156, boxes: 1, price: 230, staminaPerKm: 12 }, { name: "公路自行车", kmh: 18.5, boxW: 290, boxH: 158, boxes: 1, price: 300, staminaPerKm: 11.2 }, { name: "专业自行车", kmh: 20, boxW: 298, boxH: 160, boxes: 1, price: 380, staminaPerKm: 10.5 }, { name: "入门电动车", kmh: 22, boxW: 306, boxH: 163, boxes: 1, price: 520, staminaPerKm: 9.8 }, { name: "城市电动车", kmh: 23.5, boxW: 313, boxH: 166, boxes: 1, price: 700, staminaPerKm: 9.2 }, { name: "长续航电动车", kmh: 25, boxW: 320, boxH: 169, boxes: 1, price: 900, staminaPerKm: 8.7 }, { name: "舒适电动车", kmh: 26.5, boxW: 327, boxH: 172, boxes: 1, price: 1150, staminaPerKm: 8.2 }, { name: "高配电动车", kmh: 28, boxW: 220, boxH: 175, boxes: 2, price: 1450, staminaPerKm: 7.8 }, { name: "旗舰电动车", kmh: 29.5, boxW: 230, boxH: 178, boxes: 2, price: 1800, staminaPerKm: 7.4 }, { name: "专业配送电动车", kmh: 31, boxW: 240, boxH: 181, boxes: 2, price: 2200, staminaPerKm: 7 }, { name: "长续航旗舰", kmh: 32.5, boxW: 250, boxH: 184, boxes: 2, price: 2650, staminaPerKm: 6.7 }, { name: "外卖专用电动车", kmh: 34, boxW: 260, boxH: 187, boxes: 2, price: 3100, staminaPerKm: 6.4 }, { name: "顶配电竞外卖车", kmh: 35.5, boxW: 270, boxH: 190, boxes: 2, price: 3600, staminaPerKm: 6.1 }, { name: "入门摩托车", kmh: 37, boxW: 280, boxH: 193, boxes: 2, price: 4200, staminaPerKm: 5.8 }, { name: "城市摩托车", kmh: 38.5, boxW: 290, boxH: 196, boxes: 2, price: 4900, staminaPerKm: 5.5 }, { name: "轻型巡航摩托", kmh: 40, boxW: 300, boxH: 199, boxes: 2, price: 5700, staminaPerKm: 5.2 }, { name: "长途摩托车", kmh: 41.5, boxW: 310, boxH: 202, boxes: 2, price: 6600, staminaPerKm: 4.9 }, { name: "高配巡航摩托", kmh: 43, boxW: 320, boxH: 205, boxes: 2, price: 7600, staminaPerKm: 4.6 }, { name: "旗舰摩托车", kmh: 44.5, boxW: 330, boxH: 208, boxes: 2, price: 8800, staminaPerKm: 4.3 }, { name: "专业配送摩托", kmh: 46, boxW: 340, boxH: 211, boxes: 2, price: 10200, staminaPerKm: 4 }, { name: "城市巡航摩托", kmh: 47.5, boxW: 350, boxH: 214, boxes: 2, price: 11800, staminaPerKm: 3.8 }, { name: "重型巡航摩托", kmh: 49, boxW: 360, boxH: 217, boxes: 2, price: 13600, staminaPerKm: 3.6 }, { name: "旗舰配送摩托", kmh: 50, boxW: 370, boxH: 220, boxes: 2, price: 15600, staminaPerKm: 3.4 }, { name: "紧凑小轿车", kmh: 54, boxW: 340, boxH: 198, boxes: 2, price: 20000, staminaPerKm: 3.2 }, { name: "家用小轿车", kmh: 57, boxW: 350, boxH: 200, boxes: 2, price: 25000, staminaPerKm: 3 }, { name: "豪华轿车", kmh: 60, boxW: 360, boxH: 202, boxes: 2, price: 31000, staminaPerKm: 2.85 }, { name: "行政轿车", kmh: 63, boxW: 370, boxH: 204, boxes: 2, price: 38000, staminaPerKm: 2.7 }, { name: "紧凑SUV", kmh: 66, boxW: 260, boxH: 206, boxes: 3, price: 46000, staminaPerKm: 2.55 }, { name: "城市SUV", kmh: 69, boxW: 270, boxH: 208, boxes: 3, price: 56000, staminaPerKm: 2.4 }, { name: "全尺寸SUV", kmh: 72, boxW: 280, boxH: 210, boxes: 3, price: 68000, staminaPerKm: 2.25 }, { name: "豪华SUV", kmh: 75, boxW: 290, boxH: 212, boxes: 3, price: 82000, staminaPerKm: 2.1 }, { name: "性能跑车", kmh: 80, boxW: 360, boxH: 200, boxes: 2, price: 100000, staminaPerKm: 2.05 }, { name: "超级跑车", kmh: 85, boxW: 370, boxH: 202, boxes: 2, price: 125000, staminaPerKm: 1.95 }, { name: "赛道跑车", kmh: 90, boxW: 380, boxH: 204, boxes: 2, price: 155000, staminaPerKm: 1.85 }, { name: "终极超跑", kmh: 96, boxW: 390, boxH: 206, boxes: 2, price: 195000, staminaPerKm: 1.75 }];
 if (!savedGame.saveVersion) {
   // 旧存档等级映射；原实现对未知等级直接清零（静默回档惩罚），改为保留原值再钳制。
   level = [0, 1, 6, 12][level] ?? level;
 }
-// M16：v6 插入 Lv2「滑板车」——v<6 的旧档等级整体后移一位，保持"原车还是原车"
-if ((savedGame.saveVersion ?? 0) < 6 && level >= 1) {
-  level += 1;
+// M17：按旧档"车辆名"映射到新表位置——v7 扩展了 14 级，保证旧档仍对应原来那辆车
+const LEGACY_VEHICLE_NAMES_20 = ["步行", "入门自行车", "城市自行车", "轻量自行车", "变速自行车", "专业自行车", "入门电动车", "城市电动车", "长续航电动车", "舒适电动车", "高配电动车", "旗舰电动车", "专业配送电动车", "入门摩托车", "城市摩托车", "轻型巡航摩托", "长途摩托车", "高配巡航摩托", "旗舰摩托车", "专业配送摩托"];
+const LEGACY_VEHICLE_NAMES_27 = ["步行", "滑板车", "入门自行车", "城市自行车", "轻量自行车", "变速自行车", "专业自行车", "入门电动车", "城市电动车", "长续航电动车", "舒适电动车", "高配电动车", "旗舰电动车", "专业配送电动车", "入门摩托车", "城市摩托车", "轻型巡航摩托", "长途摩托车", "高配巡航摩托", "旗舰摩托车", "专业配送摩托", "家用小轿车", "豪华轿车", "城市SUV", "全尺寸SUV", "性能跑车", "超级跑车"];
+const legacyNames = (savedGame.saveVersion ?? 0) < 6 ? LEGACY_VEHICLE_NAMES_20 : savedGame.saveVersion === 6 ? LEGACY_VEHICLE_NAMES_27 : null;
+if (legacyNames) {
+  const oldName = legacyNames[level];
+  const idx = VEHICLES.findIndex(v => v.name === oldName);
+  if (idx >= 0) {
+    level = idx;
+  }
 }
 level = Math.max(0, Math.min(VEHICLES.length - 1, level));
 // A8 补充：每自然日首次进入赠 +20 体力"开工拉伸"，替代原白送的广告恢复。
@@ -263,8 +270,8 @@ coinChip.className = "ld-coin-chip";
 coinChip.innerHTML = '<span class="ld-coin-ic" aria-hidden="true">¥</span>';
 coinChip.append(document.querySelector("#money"));
 document.querySelector("header").prepend(coinChip);
-// M9：金币旁"＋"→ 收益弹窗：看广告领收益，每个游戏日最多 3 次、每次 +¥15（日期翻篇自动重置）
-const AD_MONEY = 15, AD_DAILY_LIMIT = 3, AD_SECONDS = 3;
+// M17：金币旁"＋"→ 收益弹窗：看广告领收益，每个游戏日最多 3 次、每次 +¥100（日期翻篇自动重置）
+const AD_MONEY = 100, AD_DAILY_LIMIT = 3, AD_SECONDS = 3;
 // M14：每日边界优先用服务器日期（Lamps 公共信息），拿不到时回退本机日期
 let serverDateKey = "";
 const todayKey = () => serverDateKey || new Date().toDateString();
@@ -969,7 +976,7 @@ function toast(p) {
 // deadline 存剩余额外秒数而非墙钟时间戳，配合 A3 的游戏时钟语义。
 function buildSaveSnapshot() {
   return {
-    saveVersion: 6, // M16：车辆表插入滑板车并扩展轿车/SUV/超跑；v<6 旧档等级自动后移一位
+    saveVersion: 7, // M17：车辆表扩到 41 级；旧档按车辆名映射（v<6/v6 各有旧名表）
     money,
     level,
     equip: equipmentLevel,

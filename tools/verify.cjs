@@ -31,11 +31,11 @@ const v0 = DATA.vehicles[0];
 const v1 = DATA.vehicles[1];
 const vTop = DATA.vehicles[DATA.vehicles.length - 1];
 const vByName = (name) => DATA.vehicles.find((v) => v.name === name);
-check("vehicle count", DATA.vehicles.length, 27);
+check("vehicle count", DATA.vehicles.length, 41);
 check("food count", DATA.foods.length, 5);
 check("shops", DATA.shops.length, 5);
 check("destinations", DATA.destinations.length, 4);
-check("saveVersion", DATA.meta.saveVersion, 6);
+check("saveVersion", DATA.meta.saveVersion, 7);
 check("v0 name", v0.name, "步行");
 near("v0 speed (A5 提速)", v0.speedKmh, 7);
 check("v0 pack width", v0.packWidth, 240);
@@ -43,11 +43,11 @@ check("v0 pack canvas width formula", v0.packCanvasWidth, 312);
 near("v0 stamina/km (A4 收紧)", v0.staminaPerKm, 20);
 check("v1 name (M16 滑板车)", v1.name, "滑板车");
 check("v2 price (A5 降价)", DATA.vehicles[2].price, 48);
-check("vTop name", vTop.name, "超级跑车");
-near("vTop speed", vTop.speedKmh, 92);
+check("vTop name", vTop.name, "终极超跑");
+near("vTop speed", vTop.speedKmh, 96);
 check("vTop boxes", vTop.boxCount, 2);
-check("vTop pack canvas width formula", vTop.packCanvasWidth, 72 + 376 * 2 + 22);
-near("vTop stamina/km", vTop.staminaPerKm, 2.1);
+check("vTop pack canvas width formula", vTop.packCanvasWidth, 72 + 390 * 2 + 22);
+near("vTop stamina/km", vTop.staminaPerKm, 1.75);
 ok("price curve monotonic", DATA.vehicles.every((v, i) => i === 0 || v.price > DATA.vehicles[i - 1].price));
 ok("stamina curve decreasing", DATA.vehicles.every((v, i) => i === 0 || v.staminaPerKm <= DATA.vehicles[i - 1].staminaPerKm));
 ok("speed curve increasing", DATA.vehicles.every((v, i) => i === 0 || v.speedKmh > DATA.vehicles[i - 1].speedKmh));
@@ -59,7 +59,7 @@ function typicalOrders(v) {
 }
 for (const v of DATA.vehicles) {
   const o = typicalOrders(v);
-  ok(`capacity ${v.level} = ${o.toFixed(2)} ∈ [1.4,18]`, o >= 1.4 && o <= 18);
+  ok(`capacity ${v.level} = ${o.toFixed(2)} ∈ [1.4,22]`, o >= 1.4 && o <= 22);
 }
 ok("capacity reward grows with level", typicalOrders(vTop) > typicalOrders(v0) * 3);
 
@@ -168,7 +168,7 @@ ok("snack replaces ad", SRC.includes("STAMINA_SNACK_PRICE") && !SRC.includes("st
 ok("dispatchNext used at route end", /function finishRoute\(\) \{[\s\S]{0,200}dispatchNext\(\);/.test(SRC) && /if \(!route\.length\) \{\s*finishRoute\(\);/.test(SRC));
 ok("tilt gated to traveling", SRC.includes("!p.body || !isTraveling"));
 ok("lateFactor in payout", SRC.includes("lateFactor *"));
-ok("save v6 orders persisted", SRC.includes("saveVersion: 6") && SRC.includes("orders: activeOrders.map"));
+ok("save v7 orders persisted", SRC.includes("saveVersion: 7") && SRC.includes("orders: activeOrders.map"));
 ok("autoDispatch persisted", SRC.includes("autoDispatch,"));
 ok("scheduleSave debounce", SRC.includes("setTimeout(() => {") && SRC.includes("flushSave"));
 ok("no legacy modulepreload polyfill", !SRC.includes("new MutationObserver") && !SRC.includes('import { T }'));
@@ -315,12 +315,15 @@ ok("M14 server date for daily reset", SRC.includes("let serverDateKey") && SRC.i
 ok("M14 platform assets exist", ["game-progress", "game-rewarded-video", "game-status-bar", "game-public-info"].every((n) => fs.existsSync(path.join(ROOT, `local/assets/${n}-bridge.js`)) && fs.existsSync(path.join(ROOT, `local/assets/${n}-platform.js`))));
 // ── M15 双箱与多车型 UI 适配 ──
 ok("M15 pack view adapts to box count/level", SRC.includes("const boxes = packBoxes.length ? packBoxes : boxLayout();") && SRC.includes("const viewW = packWidth();") && SRC.includes("v.viewW} / ${v.viewH") && SRC.includes("if (level !== lastAspectLevel)"));
-ok("M15 rider art has 2-box rack from Lv11", /level >= 11 \? 67/.test(SRC));
+ok("M15 rider art has 2-box rack from Lv13", /level >= 13 \? 67/.test(SRC));
 ok("M15 compact header keeps clock on one row", OV.includes(".ld-clock-chip") && SRC.includes('送达 <b id="done">'));
 // ── M16 车辆等级扩展：滑板车 / 轿车 / SUV / 超跑 ──
 ok("M16 vehicle tiers include scooter & cars", SRC.includes('name: "滑板车"') && SRC.includes('name: "家用小轿车"') && SRC.includes('name: "城市SUV"') && SRC.includes('name: "超级跑车"'));
-ok("M16 save v6 migrates old levels", SRC.includes("(savedGame.saveVersion ?? 0) < 6") && SRC.includes("level += 1") && SRC.includes("saveVersion: 6"));
-ok("M16 car rider art branch", SRC.includes("const car = level >= 21") && SRC.includes("车顶货箱"));
+ok("M16/M17 save migrates by vehicle name", SRC.includes("LEGACY_VEHICLE_NAMES_20") && SRC.includes("LEGACY_VEHICLE_NAMES_27") && SRC.includes("VEHICLES.findIndex(v => v.name === oldName)") && SRC.includes("saveVersion: 7"));
+ok("M16 car rider art branch", SRC.includes("const car = level >= 29") && SRC.includes("车顶货箱"));
+// ── M17 等级细分 + 广告收益 100 ──
+ok("M17 41-level ladder", /name: "终极超跑"/.test(SRC) && /name: "赛道跑车"/.test(SRC) && /name: "重型巡航摩托"/.test(SRC) && /name: "行政轿车"/.test(SRC));
+ok("M17 ad reward is 100", SRC.includes("const AD_MONEY = 100") && SRC.includes("AD_DAILY_LIMIT = 3"));
 ok("streak & routeMode persisted", SRC.includes("streak,") && SRC.includes("routeMode: lastRouteMode"));
 ok("playtest exposes step/pause", SRC.includes("step: (n, dtMs") && SRC.includes("pause: ()"));
 

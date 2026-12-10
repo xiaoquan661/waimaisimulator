@@ -106,9 +106,9 @@
       "bumpCount": 35,
       "pos": {
         "x": 1020,
-        "y": 684.28
+        "y": 684.45
       },
-      "stamina": 19.058,
+      "stamina": 19.037,
       "route": 1,
       "active": [
         {
@@ -137,7 +137,7 @@
         "x": 1020,
         "y": 730
       },
-      "stamina": 17.275,
+      "stamina": 17.266,
       "route": 0,
       "active": [],
       "preview": null,
@@ -158,7 +158,7 @@
         "x": 1020,
         "y": 730
       },
-      "stamina": 18.775,
+      "stamina": 18.766,
       "route": 0,
       "active": [],
       "preview": null,
@@ -179,7 +179,7 @@
         "x": 1020,
         "y": 730
       },
-      "stamina": 21.775,
+      "stamina": 21.766,
       "route": 0,
       "active": [],
       "preview": null,
@@ -200,7 +200,7 @@
         "x": 1020,
         "y": 730
       },
-      "stamina": 26.275,
+      "stamina": 26.266,
       "route": 0,
       "active": [],
       "preview": null,
@@ -221,7 +221,7 @@
         "x": 1020,
         "y": 730
       },
-      "stamina": 27.775,
+      "stamina": 27.766,
       "route": 0,
       "active": [],
       "preview": null,

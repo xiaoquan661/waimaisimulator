@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-10T06:09:45.703Z",
+    "recordedAt": "2026-12-10T06:22:47.015Z",
     "milestone": "M10"
   },
   "failures": [],
@@ -50,7 +50,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 122.43541666666658,
+      "x": 122.9225,
       "y": 90
     },
     "heading": 0,
@@ -68,7 +68,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.83763888888882,
+    "stamina": 99.80516666666661,
     "resting": false,
     "indemnityCards": 1,
     "indemnity": false,
@@ -133,7 +133,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 77.33333333332483,
+    "stamina": 77.3333333333275,
     "resting": false,
     "indemnityCards": 1,
     "indemnity": false,
@@ -161,7 +161,7 @@
     "rewardVisible": true,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.66666666666298,
+    "stamina": 42.66666666666575,
     "resting": false,
     "indemnityCards": 0,
     "indemnity": false,
@@ -174,7 +174,7 @@
     "rush": false
   },
   "deliveredDom": {
-    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 小林寿司配送完成本单净收益¥16基础配送费¥21免责卡生效超时/撒漏已免准时小费+ ¥5装载奖励（铺箱 83★）+ ¥1货物价值¥48最大倾角0°倾倒赔偿− ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥27收下奖励",
+    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 小林寿司配送完成本单净收益¥14基础配送费¥21免责卡生效超时/撒漏已免准时小费+ ¥5装载奖励（铺箱 83★）+ ¥1货物价值¥48最大倾角0°倾倒赔偿− ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥27收下奖励",
     "money": "27",
     "done": "01"
   },
@@ -194,7 +194,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.72350666666303,
+    "stamina": 42.71200666666581,
     "resting": false,
     "indemnityCards": 0,
     "indemnity": false,

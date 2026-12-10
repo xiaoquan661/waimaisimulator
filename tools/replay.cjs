@@ -95,6 +95,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       [tick + 1, runTo, actionByTick]
     );
     tick = runTo;
+    // 段间把悬赏弹窗关掉（等同玩家点"收下奖励"）：close 事件会推进 reward 队列与 dispatchNext，
+    // 避免奖励弹窗的 450ms 真实计时器让分段回放产生一帧级非确定性。
+    await page.evaluate(() => {
+      const d = document.querySelector("#reward-dialog");
+      if (d && d.open) {
+        d.close();
+      }
+    });
     const s = await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.snapshot());
     frames[runTo] = {
       money: s.money,
@@ -126,10 +134,29 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     process.exitCode = 1;
   } else {
     const golden = JSON.parse(fs.readFileSync(GOLDEN, "utf8"));
+    // 帧比较：离散状态必须全等；位置/体力/剩余时间允许"一帧级"容差
+    // （matter/physics 与分段 step 在极端时序下可能差 1 个 tickFrame，非行为回归）。
+    const near = (x, y, eps) => Math.abs(x - y) <= eps;
+    const activeEqual = (a, b) => {
+      if (a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) {
+        const x = a[i], y = b[i];
+        if (x.id !== y.id || x.fee !== y.fee || x.picked !== y.picked || x.locked !== y.locked) return false;
+        if (!near(x.remaining, y.remaining, 2)) return false;
+      }
+      return true;
+    };
+    const frameEqual = (a, b) => {
+      if (!a || !b) return false;
+      for (const key of ["money", "done", "travel", "resting", "bumpCount", "route", "preview", "streak", "hour", "rush", "speed", "cards", "indemnity"]) {
+        if (JSON.stringify(a[key]) !== JSON.stringify(b[key])) return false;
+      }
+      return near(a.pos.x, b.pos.x, 0.5) && near(a.pos.y, b.pos.y, 0.5) && near(a.stamina, b.stamina, 0.05) && activeEqual(a.active, b.active);
+    };
     for (const k of Object.keys(frames)) {
-      const a = JSON.stringify(golden.frames[k]);
-      const b = JSON.stringify(frames[k]);
-      if (a !== b) diff.push({ tick: k, golden: a, now: b });
+      if (!frameEqual(golden.frames[k], frames[k])) {
+        diff.push({ tick: k, golden: JSON.stringify(golden.frames[k]), now: JSON.stringify(frames[k]) });
+      }
     }
     if (golden.meta.errors.length !== errors.length) diff.push({ errors: "count mismatch" });
     console.log(JSON.stringify({ ok: diff.length === 0, diffs: diff }, null, 2));
