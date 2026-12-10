@@ -194,6 +194,10 @@ ok("M23 achievements + food collection", SRC.includes("const ACHIEVEMENTS = [") 
 ok("M23 collection counted at settlement", SRC.includes("foodsDelivered[order.k] = (foodsDelivered[order.k] || 0) + 1") && SRC.includes("if (order.urgent) urgentDone++") && SRC.includes("if (order.bundleId != null) bundleDone++"));
 ok("M24 urgent order pricing/time", SRC.includes("const URGENT_CHANCE = 0.18") && SRC.includes("URGENT_FEE_MULT") && SRC.includes("URGENT_TIME_MULT") && SRC.includes("P.urgent ? URGENT_TIME_MULT : 1"));
 ok("M24 bundle generation + acceptance", SRC.includes("function createBundle()") && SRC.includes("BUNDLE_FEE_MULT") && SRC.includes("group.forEach(acceptSingleOrder)") && SRC.includes("offersSinceBundle"));
+// ── M25 UI 打磨 ──
+ok("M25 narrow header compaction", SRC.includes("window.innerWidth <= 400") && SRC.includes('narrow ? "🏆" : "🏆 排行榜"'));
+ok("M25 empty pack hint", SRC.includes("等待接单 · 餐品会自动装入"));
+ok("M25 modal-aware toast", SRC.includes("toast--modal") && SRC.includes('document.addEventListener("toggle"'));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));

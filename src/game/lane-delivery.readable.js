@@ -586,6 +586,10 @@ dailyButton.onclick = () => {
   renderDailyUI();
   dailyDialog.showModal();
 };
+// 转屏/窗口宽度变化时更新顶栏紧凑文案（窄屏只留图标/职级名）
+window.addEventListener("resize", () => {
+  if (dailyButton && dailyButton.isConnected) renderDailyUI();
+});
 function dailyClaim(taskId) {
   ensureDailyTasks();
   const t = dailyTasks.find((x) => x.id === taskId);
@@ -602,7 +606,17 @@ function renderDailyUI() {
   const ti = riderTitleIndex();
   const title = RIDER_TITLES[ti];
   const next = RIDER_TITLES[ti + 1];
-  dailyButton.textContent = `🎖 ${title.short} · ${done}`;
+  // M25：顶栏空间有限——窄屏只显示职级名，宽屏附带累计单数；排行榜同理收缩为图标。
+  const narrow = window.innerWidth <= 400;
+  dailyButton.textContent = narrow ? `🎖 ${title.short}` : `🎖 ${title.short} · ${done}`;
+  const lbBtn = document.querySelector("#leaderboard");
+  if (lbBtn) {
+    const lbText = narrow ? "🏆" : "🏆 排行榜";
+    if (lbBtn.textContent !== lbText) {
+      lbBtn.textContent = lbText;
+      lbBtn.setAttribute("aria-label", "排行榜");
+    }
+  }
   dailyButton.classList.toggle("ready", dailyTasks.some((t) => !t.claimed && t.prog >= t.target));
   const titleEl = dailyDialog.querySelector("#daily-title");
   if (titleEl) {
@@ -1302,6 +1316,9 @@ function toast(p) {
   qs("#toast").setAttribute("popover", "manual");
   qs("#toast").setAttribute("role", "status");
   qs("#toast").textContent = p;
+  // M25：有模态弹窗时 toast 移到顶部，避免遮住大厅列表底部/结算按钮
+  const modalOpen = !!document.querySelector("dialog[open]");
+  qs("#toast").classList.toggle("toast--modal", modalOpen);
   qs("#toast").showPopover();
   qs("#toast").classList.add("show");
   clearTimeout(toast.t);
@@ -1310,6 +1327,14 @@ function toast(p) {
     qs("#toast").hidePopover();
   }, 1700);
 }
+// M25：弹窗来回开关时，仍在显示的 toast 需要即时切换顶部/底部位置。
+// dialog 的 toggle 事件不冒泡，用捕获阶段监听。
+document.addEventListener("toggle", (e) => {
+  if (!(e.target instanceof HTMLDialogElement)) return;
+  const t = qs("#toast");
+  if (!t || !t.classList.contains("show")) return;
+  t.classList.toggle("toast--modal", !!document.querySelector("dialog[open]"));
+}, true);
 // B15：存档 v3。新增 autoDispatch/stretchDay 与完整在途状态
 // （订单/餐品刚体位姿/路线/骑手位置/以"剩余秒数"表示的截止时间），刷新不再丢单。
 // deadline 存剩余额外秒数而非墙钟时间戳，配合 A3 的游戏时钟语义。
@@ -3108,6 +3133,19 @@ function drawPack() {
     packCtx.font = "12px sans-serif";
     packCtx.fillText(`配送箱 ${P + 1}`, p.x + 12, p.y + 23);
   });
+  // M25：空箱时给一句可读引导，避免玩家面对空白画布不知道下一步
+  if (!allItems().length) {
+    const box = packBoxes[0];
+    if (box) {
+      packCtx.fillStyle = "#b3bda6";
+      packCtx.font = "bold 14px sans-serif";
+      packCtx.textAlign = "center";
+      packCtx.textBaseline = "middle";
+      packCtx.fillText("等待接单 · 餐品会自动装入", box.x + box.w / 2, box.y + box.h / 2);
+      packCtx.textAlign = "start";
+      packCtx.textBaseline = "alphabetic";
+    }
+  }
   allItems().forEach(p => {
     if (!p.body) {
       return;

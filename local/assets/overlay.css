@@ -681,10 +681,21 @@ header {
   font-size: 11px;
   white-space: nowrap;
 }
-/* M21：新增职级 chip 后，窄屏把“送达单数”并入职级 chip，隐藏重复计数 */
+/* M21/M25：新增职级 chip 后，窄屏把“送达单数”并入职级 chip，隐藏重复计数 */
 @media (max-width: 420px) {
   .completed-label {
     display: none;
+  }
+  header {
+    padding-left: 8px;
+    padding-right: 8px;
+    gap: 6px;
+  }
+  .ld-coin-chip {
+    padding-right: 8px;
+  }
+  #leaderboard.ld-lb-btn {
+    padding: 4px 7px;
   }
 }
 .completed-label b {
@@ -868,10 +879,27 @@ header {
   flex-wrap: wrap;
   gap: 8px;
 }
-/* M8：原版移动端把 toast 居中（弹窗时代的定位），地图常驻主屏后会遮挡路线，移回底部 */
+/* M8：原版移动端把 toast 居中（弹窗时代的定位），地图常驻主屏后会遮挡路线，移回底部。
+   M25：抬高到底部按钮区上方，避免压在「接单大厅/升级装备/免责卡」上。 */
 .toast {
-  inset: auto auto 30px 50% !important;
+  inset: auto auto calc(84px + env(safe-area-inset-bottom, 0px)) 50% !important;
   transform: translateX(-50%) !important;
+}
+.toast.toast--modal {
+  inset: calc(var(--sat, 0px) + 76px) auto auto 50% !important;
+}
+/* M25：接单大厅弹窗标题与面板标题重复，只保留弹窗头部 */
+#dialog-orders .bar h2 {
+  display: none;
+}
+#dialog-orders .bar {
+  justify-content: flex-end;
+}
+#dialog-orders {
+  --hall-pad: 10px;
+}
+#dialog-orders #orders {
+  padding-bottom: 10px;
 }
 
 /* M8：原版移动端媒体查询把面板 .bar 整个 display:none 了；
