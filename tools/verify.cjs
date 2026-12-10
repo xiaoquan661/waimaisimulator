@@ -314,6 +314,9 @@ ok("M13 leaderboard css", OV.includes(".ld-lb-btn") && OV.includes(".ld-lb-list"
 ok("M14 platform scripts wired in order", LOCAL_HTML.indexOf("game-progress-bridge.js") < LOCAL_HTML.indexOf("game-progress-platform.js") && LOCAL_HTML.indexOf("game-rewarded-video-bridge.js") < LOCAL_HTML.indexOf("game-rewarded-video-platform.js") && LOCAL_HTML.indexOf("game-status-bar-bridge.js") < LOCAL_HTML.indexOf("game-status-bar-platform.js") && LOCAL_HTML.indexOf("game-public-info-bridge.js") < LOCAL_HTML.indexOf("game-public-info-platform.js") && LOCAL_HTML.includes("viewport-fit=cover"));
 ok("M14 cloud save wired", SRC.includes("function buildSaveSnapshot()") && SRC.includes("function queueCloudSave()") && SRC.includes("async function initCloudSave()") && SRC.includes("getGameProgress()") && SRC.includes("saveGameProgress(snapshot)"));
 ok("M14 cloud gate blocks on read failure", SRC.includes("cloud-dialog") && SRC.includes('id="cloud-local"') && SRC.includes("cloudLocalOnly"));
+ok("M20 cloud response shape tolerant", SRC.includes("function cloudProgressPayload(") && SRC.includes("game_payload") && SRC.includes("cloudParseMaybeJson"));
+ok("M20 non-host preview degrades to local", SRC.includes("lampsHostConfirmed") && SRC.includes("未检测到 Lamps 宿主") && SRC.includes("cloudWithTimeout("));
+ok("M20 corrupted local save tolerated", SRC.includes("let savedGame = {};") && SRC.includes("JSON.parse(localStorage.getItem(\"delivery-save\") || \"{}\")"));
 ok("M14 rewarded video only grants on ok", SRC.includes('showRewardedVideo({ source: "ad_income" })') && SRC.includes("finishAdReward()"));
 ok("M14 status bar safe top", SRC.includes("applyStatusBarSafeTop") && OV.includes("--sat"));
 ok("M14 server date sync kept", SRC.includes("let serverDateKey") && SRC.includes("getPublicInfo") && SRC.includes("syncServerDate"));

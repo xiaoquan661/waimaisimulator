@@ -377,6 +377,7 @@ streak= 准时且原始零损 ? +1 : 0（顺路/退单不计入连击增长）
 ### 11.12 平台能力扩展（M14）
 
 - **云存档（进度）**：`buildSaveSnapshot()` 统一生成存档对象，`saveGame()` 同步写 localStorage 并
+- **M20 云存档修复**：①云读限时 5 秒（bridge 原生 15 秒，宿主缺失时开局会白等）；②响应兼容 `data.record.gamePayload` 与 `game_payload`，且允许 JSON 字符串；③完全没有平台调用成功且读取超时/能力不可用 → 判定为非 Lamps 宿主（本地预览、被普通网页 iframe 嵌入），不弹阻塞弹窗，直接降级本机存档并 toast 提示；④sessionStorage/localStorage 访问全部 try/catch（沙箱/隐私模式不再中断云流程）；⑤本机存档 JSON 损坏时回退空档而不是整页白屏。
   排队云写（≥3 秒合并、单飞，仅在 `cloudReady` 后）。启动时 `initCloudSave()`：
   - 云端有档且与本机不同 → 写入本机缓存并重载一次（sessionStorage 防循环）；
   - 云端无档 → 把本机进度作为初始云档上传；

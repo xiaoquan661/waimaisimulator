@@ -92,7 +92,16 @@ function renderRiderArt(level, equip, b) {
   const riderGroup = `<g stroke="${T}" stroke-linecap="round" stroke-linejoin="round"><path d="M172 117L155 148 ${level ? "191 171" : "147 195"}M193 119L211 149 ${level ? "224 170" : "216 196"}" fill="none" stroke-width="15"/><path d="M${level ? "183 174h20" : "139 199h22"}M${level ? "218 174h20" : "211 200h21"}" stroke="#34443b" stroke-width="10"/><path d="M164 73Q178 64 198 75L210 120Q183 128 156 118Z" fill="#e6b653" stroke-width="2.5"/><path d="M181 75l-2 45M161 105l43 2" fill="none" stroke="#fff0b4" stroke-width="3"/><path d="M163 81L145 105l-13 10M198 83l23 23 23-4" fill="none" stroke="#e6b653" stroke-width="12"/><path d="M238 102h10M128 115h8" stroke="#edc39b" stroke-width="7"/><path d="M176 62v10h15v-12" fill="#e9bf94" stroke-width="2"/><path d="M164 39Q165 20 187 25Q208 30 201 52L195 65Q173 72 167 52Z" fill="#edc79e" stroke-width="2"/><path d="M162 40Q159 14 184 15Q207 16 208 40Z" fill="${r}" stroke-width="2.5"/><path d="M169 22l-2 11m15-13v12m14-8 2 9" stroke="#dce8ce" stroke-width="2"/><path d="M160 41h53" stroke-width="4"/><path d="M169 45l5 16h17" fill="none" stroke-width="2"/><circle cx="193" cy="46" r="1.5" fill="${T}" stroke="none"/><path d="M196 56l-6 1" stroke-width="1.5"/><rect x="187" y="85" width="12" height="9" rx="2" fill="#fff3cc" stroke="none"/><path d="M162 115h40" stroke="#bd9144" stroke-width="2"/></g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 230" role="img" aria-label="骑手与${b}"><ellipse cx="180" cy="211" rx="141" ry="10" fill="#bcccad" opacity=".65"/>${c}${car ? "" : riderGroup}${level ? "" : n(116, 78, 40, 53)}${level >= 5 && !car ? `<path d="M201 29l7 12-6 12h-17V40Z" fill="#b8d5c4" opacity=".65" stroke="${T}" stroke-width="1.5"/>` : ""}<g transform="translate(280 23)"><rect width="53" height="25" rx="12" fill="#fff8e4" stroke="#b7c5a6"/><text x="26.5" y="17" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="700" fill="${T}">LV.${String(level + 1).padStart(2, "0")}</text></g></svg>`;
 }
-let savedGame = JSON.parse(localStorage.getItem("delivery-save") || "{}");
+// 存档读取容错：JSON 损坏/浏览器禁存都不应让整局游戏白屏（云存档"连接失败"的常见根因之一）。
+let savedGame = {};
+try {
+  const parsed = JSON.parse(localStorage.getItem("delivery-save") || "{}");
+  if (parsed && typeof parsed === "object") {
+    savedGame = parsed;
+  }
+} catch (err) {
+  savedGame = {};
+}
 let money = savedGame.money ?? 0;
 let level = savedGame.level ?? 0;
 let equipmentLevel = savedGame.equip ?? 0;
@@ -1092,12 +1101,18 @@ function buildSaveSnapshot() {
 }
 function saveGame() {
   const snapshot = buildSaveSnapshot();
-  localStorage.setItem("delivery-save", JSON.stringify(snapshot));
+  try {
+    localStorage.setItem("delivery-save", JSON.stringify(snapshot));
+  } catch (err) {
+    // 本机存储不可用时仍继续尝试云写；只是本机缓存缺失
+  }
   queueCloudSave();
 }
 // ── M14：云存档（Lamps 进度）——云为正式档，本机只是缓存 ──
 let cloudReady = false;
 let cloudLocalOnly = false;
+// 是否确认过当前处于真实 Lamps 宿主（任一平台调用成功）。用于区分"真云读失败"和"预览环境没有宿主"。
+let lampsHostConfirmed = false;
 let cloudSaving = false;
 let cloudSaveTimer = null;
 let cloudLastSent = "";
@@ -1124,6 +1139,9 @@ function queueCloudSave() {
     cloudSaving = true;
     try {
       const res = await window.LampsPlatform.saveGameProgress(snapshot);
+      if (res && res.ok) {
+        lampsHostConfirmed = true;
+      }
       if (res && res.ok && res.data) {
         cloudLastSent = payload;
       }
@@ -2816,7 +2834,7 @@ rafHandle = requestAnimationFrame(gameLoop);
 const cloudDialog = document.createElement("dialog");
 cloudDialog.id = "cloud-dialog";
 cloudDialog.setAttribute("aria-label", "云存档");
-cloudDialog.innerHTML = `<div class="dialog-head"><h2>云存档</h2></div><div class="ld-cloud-body"><p id="cloud-msg">云存档连接失败</p><div class="ld-cloud-actions"><button id="cloud-retry">重试</button><button id="cloud-local">只用本机存档</button></div></div>`;
+cloudDialog.innerHTML = `<div class="dialog-head"><h2>云存档</h2></div><div class="ld-cloud-body"><p id="cloud-msg">正在连接云存档…</p><div class="ld-cloud-actions"><button id="cloud-retry">重试</button><button id="cloud-local">只用本机存档</button></div></div>`;
 document.body.append(cloudDialog);
 let cloudChecking = false;
 function pauseForCloud() {
@@ -2834,34 +2852,112 @@ function resumeFromCloud() {
     rafHandle = requestAnimationFrame(gameLoop);
   }
 }
+// 沙箱/隐私模式下 sessionStorage、localStorage 访问可能直接抛 SecurityError，
+// 云存档流程不能因此中断（表现就是"云存档连接失败"且没有重试弹窗）。
+function safeSessionGet(k) {
+  try {
+    return sessionStorage.getItem(k);
+  } catch (err) {
+    return null;
+  }
+}
+function safeSessionSet(k, v) {
+  try {
+    sessionStorage.setItem(k, v);
+  } catch (err) {}
+}
+function safeLocalGet(k) {
+  try {
+    return localStorage.getItem(k);
+  } catch (err) {
+    return null;
+  }
+}
+function safeLocalSet(k, v) {
+  try {
+    localStorage.setItem(k, v);
+  } catch (err) {}
+}
+// 云读兼容层：不同宿主版本可能把 data / record / 存档体返回成 JSON 字符串，
+// 字段也可能写成 game_payload；这里统一解析，避免"明明有云档却被当成无档"。
+function cloudParseMaybeJson(v) {
+  if (typeof v !== "string") {
+    return v;
+  }
+  try {
+    return JSON.parse(v);
+  } catch (err) {
+    return null;
+  }
+}
+function cloudProgressPayload(res) {
+  const data = cloudParseMaybeJson(res && res.data);
+  const record = data && (data.record || data);
+  if (!record || typeof record !== "object") {
+    return null;
+  }
+  const raw = record.gamePayload !== undefined ? record.gamePayload : record.game_payload;
+  const payload = cloudParseMaybeJson(raw);
+  return payload && typeof payload === "object" ? payload : null;
+}
+// 云读限时：bridge 自身超时是 15 秒，宿主不在或通道未就绪时会让开局白等 15 秒。
+// 这里把云读压到 5 秒；超时按"读取失败"处理，交给玩家点"重试"或"只用本机"，
+// 不做自动循环重试（Lamps 进度规范要求）。
+function cloudWithTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => {
+      setTimeout(() => resolve({ ok: false, message: "云存档连接超时", data: null }), ms);
+    })
+  ]);
+}
+async function cloudReadProgress() {
+  try {
+    return await cloudWithTimeout(window.LampsPlatform.getGameProgress(), 5000);
+  } catch (err) {
+    return { ok: false, message: err && err.message ? err.message : String(err), data: null };
+  }
+}
 async function initCloudSave() {
   if (!cloudHostAvailable() || cloudChecking) {
     return;
   }
   cloudChecking = true;
   pauseForCloud();
-  const res = await window.LampsPlatform.getGameProgress();
+  const res = await cloudReadProgress();
   cloudChecking = false;
   if (!res || !res.ok) {
-    // 读取失败不能当无存档：拦住续玩，等重试或玩家明确只用本机
-    cloudDialog.querySelector("#cloud-msg").textContent = (res && res.message) || "云存档连接失败";
+    const msg = (res && res.message) || "云存档连接失败";
+    // 关键修复：本地预览/被普通网页 iframe 嵌入时，父页面不是 Lamps 宿主，
+    // progress 通道永远不回消息。此前会弹一个"云存档连接失败"的阻塞弹窗，看起来像游戏坏了。
+    // 没有任何一次平台调用成功过 + 读取超时 => 判定为非宿主环境，直接降级本机存档继续玩。
+    const timeoutLike = /timeout|超时|暂不可用|不可用/i.test(msg);
+    if (!lampsHostConfirmed && timeoutLike) {
+      cloudLocalOnly = true;
+      cloudReady = true;
+      resumeFromCloud();
+      toast("未检测到 Lamps 宿主 · 已使用本机存档");
+      return;
+    }
+    // 真实宿主下的读取失败不能当无存档：拦住续玩，等重试或玩家明确只用本机
+    cloudDialog.querySelector("#cloud-msg").textContent = msg;
     if (!cloudDialog.open) {
       cloudDialog.showModal();
     }
     return;
   }
-  const record = res.data && res.data.record;
-  const payload = record && record.gamePayload && typeof record.gamePayload === "object" ? record.gamePayload : null;
+  lampsHostConfirmed = true;
+  const payload = cloudProgressPayload(res);
   if (payload) {
     const cloudStr = JSON.stringify(payload);
     let localStr = "";
     try {
-      localStr = JSON.stringify(JSON.parse(localStorage.getItem("delivery-save") || "{}"));
+      localStr = JSON.stringify(JSON.parse(safeLocalGet("delivery-save") || "{}"));
     } catch (err) {}
-    if (cloudStr !== localStr && sessionStorage.getItem("delivery-cloud-synced") !== "1") {
+    if (cloudStr !== localStr && safeSessionGet("delivery-cloud-synced") !== "1") {
       // 云档与本机不一致：写入本机缓存并重载一次（sessionStorage 防循环）
-      sessionStorage.setItem("delivery-cloud-synced", "1");
-      localStorage.setItem("delivery-save", cloudStr);
+      safeSessionSet("delivery-cloud-synced", "1");
+      safeLocalSet("delivery-save", cloudStr);
       location.reload();
       return;
     }
@@ -2875,6 +2971,9 @@ async function initCloudSave() {
   const snap = buildSaveSnapshot();
   try {
     const saved = await window.LampsPlatform.saveGameProgress(snap);
+    if (saved && saved.ok) {
+      lampsHostConfirmed = true;
+    }
     if (saved && saved.ok && saved.data) {
       cloudLastSent = JSON.stringify(snap);
     }
@@ -2904,6 +3003,7 @@ async function syncServerDate() {
   try {
     const res = await G.getPublicInfo();
     if (res && res.ok && res.data && res.data.timestamp) {
+      lampsHostConfirmed = true;
       serverDateKey = new Date(res.data.timestamp * 1000).toDateString();
       refreshIndemnityState();
     }
