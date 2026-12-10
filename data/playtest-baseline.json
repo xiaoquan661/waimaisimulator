@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-09T10:52:10.995Z",
+    "recordedAt": "2026-12-10T01:48:02.852Z",
     "viewport": {
       "width": 1280,
       "height": 900
@@ -36,7 +36,7 @@
     "rush": false
   },
   "initialDom": {
-    "money": "¥ 0",
+    "money": "0",
     "done": "00",
     "progress": "1/20 · 下一站 入门自行车¥0 / 48速度提升 57% · 稳定 38% · 1 箱 · 按当前单均 ¥33 还需约 2 单",
     "upgrade": "升级为入门自行车　 ¥48",
@@ -77,7 +77,7 @@
     "rush": false
   },
   "previewDom": {
-    "money": "¥ 0",
+    "money": "0",
     "done": "00",
     "progress": "1/20 · 下一站 入门自行车¥0 / 48速度提升 57% · 稳定 38% · 1 箱 · 按当前单均 ¥33 还需约 2 单",
     "upgrade": "升级为入门自行车　 ¥48",
@@ -89,7 +89,7 @@
       "#003 · 双杯咖啡 ×2¥51✓ 装得下⚡ 预计耗体力 102.7暖暖咖啡取 暖暖咖啡 → 送 梧桐里约 1.7 km · 预计 6 分钟时限 · 货值 ¥52 · 安全倾角 ±15°查看路线 →"
     ],
     "status": "路线预览 · 巷口饭堂",
-    "dialog": true
+    "dialog": false
   },
   "accepted": {
     "money": 0,
@@ -126,7 +126,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 122.11004500000001,
+      "x": 121.94930749999993,
       "y": 90
     },
     "heading": 0,
@@ -144,7 +144,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.85933033333335,
+    "stamina": 99.87004616666661,
     "resting": false,
     "deliveryCards": 1,
     "gameSpeed": 1,
@@ -155,7 +155,7 @@
     "rush": false
   },
   "acceptedDom": {
-    "money": "¥ 0",
+    "money": "0",
     "done": "00",
     "progress": "1/20 · 下一站 入门自行车¥0 / 48速度提升 57% · 稳定 38% · 1 箱 · 按当前单均 ¥33 还需约 2 单",
     "upgrade": "升级为入门自行车　 ¥48",
@@ -167,7 +167,7 @@
       "#004 · 招牌便当 ×2¥28✓ 装得下⚡ 预计耗体力 125.3巷口饭堂取 巷口饭堂 → 送 青禾公寓约 1.7 km · 预计 7 分钟时限 · 货值 ¥64 · 安全倾角 ±25°查看路线 →"
     ],
     "status": "● 前往取餐处",
-    "dialog": true
+    "dialog": false
   },
   "moving": {
     "money": 0,
@@ -204,7 +204,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 135.91009,
+      "x": 135.58666666666664,
       "y": 90
     },
     "heading": 0,
@@ -222,7 +222,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 98.93932733333331,
+    "stamina": 98.96088888888845,
     "resting": false,
     "deliveryCards": 1,
     "gameSpeed": 1,
@@ -267,7 +267,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 144.67758999999995,
+      "x": 144.35416666666686,
       "y": 90
     },
     "heading": 0,
@@ -285,7 +285,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 98.3548273333333,
+    "stamina": 98.37638888888814,
     "resting": false,
     "deliveryCards": 1,
     "gameSpeed": 3,
@@ -324,13 +324,13 @@
         "locked": false,
         "dynamic": false,
         "inside": false,
-        "remainingSeconds": 251,
+        "remainingSeconds": 250,
         "lateMin": 0
       }
     ],
     "travel": true,
     "pos": {
-      "x": 173.76230999965216,
+      "x": 178.48896666666744,
       "y": 90
     },
     "heading": 0,
@@ -348,7 +348,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 96.41584600002224,
+    "stamina": 96.10073555555385,
     "resting": false,
     "deliveryCards": 1,
     "gameSpeed": 3,

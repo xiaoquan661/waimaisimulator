@@ -99,6 +99,94 @@
   font-weight: 700;
 }
 
+/* ── M8：主屏重排（地图居左中、资产金币化上移、底部导航移除） ── */
+main {
+  display: block !important;
+}
+main > .panel {
+  width: 100%;
+}
+#ui-vault {
+  display: none !important;
+}
+header {
+  flex-wrap: wrap;
+}
+.ld-coin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 14px 4px 5px;
+  border-radius: 999px;
+  background: #fff9e8;
+  border: 1.5px solid #c19e61;
+  box-shadow: 0 2px 6px rgba(140, 110, 40, .14);
+}
+.ld-coin-ic {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e7c069, #c19e61);
+  color: #fff9e8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35);
+}
+#money {
+  font-size: 18px;
+  font-weight: 800;
+  color: #203d35;
+  font-variant-numeric: tabular-nums;
+}
+.panel .bar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* M8：原版移动端把 toast 居中（弹窗时代的定位），地图常驻主屏后会遮挡路线，移回底部 */
+.toast {
+  inset: auto auto 30px 50% !important;
+  transform: translateX(-50%) !important;
+}
+
+/* M8：原版移动端媒体查询把面板 .bar 整个 display:none 了；
+   主屏地图需要这行（状态/体力/速度档/装箱芯片都在里面），强制恢复。 */
+main > .panel > .bar {
+  display: flex !important;
+  align-items: center;
+}
+main > .panel > .bar h2 {
+  font-size: 15px;
+}
+main > .panel > .bar h2 small {
+  font-size: 11px;
+}
+.panel .bar .stamina-meter {
+  margin-left: auto;
+  min-width: 150px;
+}
+.map {
+  height: min(64vh, 620px);
+}
+.ld-pack-chip {
+  border: 1.5px solid #254d3e;
+  background: #eef5e6;
+  color: #203d35;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ld-pack-chip.needs-attention {
+  background: #df8c50;
+  border-color: #a86a2c;
+  color: #fff9e8;
+  animation: ld-pulse 1.6s ease-in-out infinite;
+}
+
 /* ── M7：送达卡按钮 + 速度档切换 ── */
 #use-card {
   background: #fff3d0;

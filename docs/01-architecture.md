@@ -190,3 +190,7 @@ M7 起 gameLoop 拆为 `tickFrame(P)`（单逻辑帧全部状态推进）+ 外�
 ### 8.6 表现层
 
 - `local/index.html` 不再引用 `raw/`：使用 `local/assets/local.css`（原版样式的工作副本）+ `local/assets/overlay.css`（全部新增样式，`ld-` 前缀）。`raw/` 保持原版镜像只读。
+- **M8 主屏重排**：`main` = 地图面板 + `#ui-vault`（隐藏的骑手/成长/小贴士，DOM 引用保留待接入口）；
+  弹窗仅剩 `dialog-orders`（大厅）与 `dialog-delivery`（装箱）；header 左上角为金币芯片（`#money` 本体迁移）；
+  底部 homeNav 已删除，装箱入口 = 地图标题栏 📦 芯片，大厅入口待后续指定。
+  覆盖层修正两处原版移动端样式：`.bar` 恢复显示、toast 移回底部。

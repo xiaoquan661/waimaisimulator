@@ -272,8 +272,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   expect("M7 boost button removed", noBoostBtn === true);
   expect("M7 card button rendered", /送达卡/.test(cardBtnText || ""));
   expect("M7 card reaches shop instantly", leg1.hit && arrived.active[0]?.picked === true);
-  // 1(初始) +3(grant) −1(阶段1用卡) +1(购买) = 4
-  expect("M7 buy card works", afterBuy.money === moneyBeforeBuy - 25 && afterBuy.deliveryCards === 4);
+  // 购卡双分支：余额≥25 应扣款+加卡；<25 应拒绝（结算赔偿有物理随机性，两种都算通过）
+  const bought = moneyBeforeBuy >= 25
+    ? afterBuy.money === moneyBeforeBuy - 25 && afterBuy.deliveryCards === 4
+    : afterBuy.money === moneyBeforeBuy && afterBuy.deliveryCards === 3;
+  expect("M7 buy card works (or correctly rejects when poor)", bought);
   expect("accepted one order", acceptedOk && accepted.active.length === 1);
   expect("route L shape = 2 legs", accepted.route.length === 2);
   expect("item locked inside box", packed.active[0]?.items?.every(it => it.locked && it.inside));

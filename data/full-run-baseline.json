@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-09T10:52:46.321Z",
+    "recordedAt": "2026-12-10T01:54:00.669Z",
     "milestone": "M7"
   },
   "failures": [],
@@ -25,7 +25,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 65.36732833332339,
+    "stamina": 65.36919333332223,
     "resting": false,
     "deliveryCards": 4,
     "gameSpeed": 1,
@@ -70,7 +70,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 122.66337166666668,
+      "x": 122.4354166666666,
       "y": 90
     },
     "heading": 0,
@@ -88,7 +88,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.82244188888889,
+    "stamina": 99.83763888888882,
     "resting": false,
     "deliveryCards": 4,
     "gameSpeed": 1,
@@ -148,7 +148,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.8416018888889,
+    "stamina": 99.85880388888883,
     "resting": false,
     "deliveryCards": 3,
     "gameSpeed": 1,
@@ -173,15 +173,15 @@
             "locked": true,
             "inside": true,
             "pos": {
-              "x": 95.9,
-              "y": 277.5
+              "x": 94.5,
+              "y": 277.9
             }
           },
           {
             "locked": true,
             "inside": true,
             "pos": {
-              "x": 130,
+              "x": 109.2,
               "y": 345.3
             }
           }
@@ -233,15 +233,15 @@
             "locked": true,
             "inside": true,
             "pos": {
-              "x": 96,
-              "y": 277.4
+              "x": 94.7,
+              "y": 277.8
             }
           },
           {
             "locked": true,
             "inside": true,
             "pos": {
-              "x": 130.1,
+              "x": 109.2,
               "y": 345.3
             }
           }
@@ -259,7 +259,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 300.275737875,
+      "x": 300,
       "y": 250
     },
     "heading": 0,
@@ -277,7 +277,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.98161747500001,
+    "stamina": 100,
     "resting": false,
     "deliveryCards": 3,
     "gameSpeed": 1,
@@ -303,7 +303,7 @@
     "rewardVisible": true,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 65.33333333332342,
+    "stamina": 65.33333333332345,
     "resting": false,
     "deliveryCards": 3,
     "gameSpeed": 1,
@@ -314,8 +314,8 @@
     "rush": false
   },
   "deliveredDom": {
-    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 巷口饭堂配送完成本单净收益¥17基础配送费¥28准时小费+ ¥6货物价值¥64最大倾角1°倾倒赔偿− ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥34收下奖励",
-    "money": "¥ 34",
+    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 巷口饭堂配送完成本单净收益¥16基础配送费¥28准时小费+ ¥6货物价值¥64最大倾角0°倾倒赔偿− ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥34收下奖励",
+    "money": "34",
     "done": "01"
   },
   "piggy": {

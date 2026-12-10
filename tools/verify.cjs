@@ -179,6 +179,16 @@ ok("card consumes & guards", SRC.includes("deliveryCards--") && SRC.includes("�
 ok("card purchasable", SRC.includes("money -= CARD_PRICE") && SRC.includes("deliveryCards++"));
 ok("gameSpeed multi-tick loop", SRC.includes("for (let i = 0; i < gameSpeed; i++)") && SRC.includes("[1, 2, 3].includes(savedGame.gameSpeed)"));
 ok("speed seg UI + persisted", SRC.includes('speedSeg.className = "ld-speed-seg"') && SRC.includes("gameSpeed,") && SRC.includes("deliveryCards,"));
+// ── M8 主屏重排 ──
+ok("M8 map panel is home center", SRC.includes("mainElement.replaceChildren(mapPanel, vault)") && SRC.includes('vault.id = "ui-vault"'));
+ok("M8 vault hidden", SRC.includes("vault.hidden = true") && SRC.includes("vault.append(riderPanel, upgradePanel, tipsEl)"));
+ok("M8 coin chip in header", SRC.includes('document.querySelector("header").prepend(coinChip)') && SRC.includes('coinChip.className = "ld-coin-chip"'));
+ok("M8 home nav removed", !SRC.includes('className = "home-nav"') && !SRC.includes("homeNav"));
+ok("M8 wealth display gone", !SRC.includes("wealthDisplay"));
+ok("M8 pack chip entry", SRC.includes('packChip.dataset.open = "delivery"') && SRC.includes("mapBar.append(packChip)"));
+ok("M8 no map-dialog opens", !SRC.includes('openDialog("map"'));
+ok("M8 stamina inline in map bar", SRC.includes("for (const p of [mapBar,"));
+ok("M8 overlay css has vault/coin rules", fs.readFileSync(path.join(ROOT, "local/assets/overlay.css"), "utf8").includes(".ld-coin-chip") && fs.readFileSync(path.join(ROOT, "local/assets/overlay.css"), "utf8").includes("#ui-vault"));
 ok("packScore computed", SRC.includes("function packScoreOf(order)") && SRC.includes("o.packScore = packScoreOf(o)"));
 ok("load bonus gated", SRC.includes("o.packScore >= LOAD_SCORE_GATE ? Math.round(o.fee * LOAD_BONUS_RATE) : 0"));
 ok("settlement adds loadBonus", SRC.includes("+ T.o.tip + (T.o.loadBonus || 0)"));

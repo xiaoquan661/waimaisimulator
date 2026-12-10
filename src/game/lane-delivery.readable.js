@@ -167,21 +167,32 @@ document.querySelector("#app").innerHTML = '<header><span style="font-size:32px"
 const mainElement = document.querySelector("main");
 const riderPanel = document.querySelector(".rider-panel");
 const upgradePanel = document.querySelector(".upgrade").parentElement;
+const mapPanel = document.querySelector("#map").closest(".panel");
+const packingPanel = document.querySelector(".packing");
+const ordersPanel = document.querySelector("#orders").parentElement;
+// M8：弹窗只承载装箱面板；地图面板升为主屏中央（原"配送"弹窗更名"装箱配送"）
 const deliveryContent = document.createElement("div");
 deliveryContent.className = "delivery-content";
-deliveryContent.append(document.querySelector("#map").closest(".panel"), document.querySelector(".packing"));
-const DIALOG_VIEWS = [["orders", "接单大厅", document.querySelector("#orders").parentElement], ["delivery", "配送", deliveryContent]];
+deliveryContent.append(packingPanel);
+const DIALOG_VIEWS = [["orders", "接单大厅", ordersPanel], ["delivery", "装箱配送", deliveryContent]];
 const growthZone = document.createElement("div");
 growthZone.className = "growth-zone";
 growthZone.append(document.querySelector("#rider-progress"), document.querySelector("#up"), document.querySelector("#equipment"));
 riderPanel.append(growthZone);
 upgradePanel.hidden = true;
-mainElement.replaceChildren(riderPanel, upgradePanel);
-const wealthDisplay = document.createElement("div");
-wealthDisplay.className = "wealth-display";
-wealthDisplay.innerHTML = '<div class="wealth-label"><span class="wealth-coin">¥</span> 我的资产</div><div class="wealth-value"></div><div class="wealth-caption">每一单，离理想座驾更近一步</div>';
-wealthDisplay.querySelector(".wealth-value").append(document.querySelector("#money"));
-riderPanel.insertBefore(wealthDisplay, growthZone);
+// M8：骑手立绘/成长/小贴士移入隐藏 vault——DOM 引用与渲染逻辑全部保留，入口按后续需求接回
+const vault = document.createElement("div");
+vault.id = "ui-vault";
+vault.hidden = true;
+const tipsEl = mainElement.querySelector("aside p.muted");
+vault.append(riderPanel, upgradePanel, tipsEl);
+mainElement.replaceChildren(mapPanel, vault);
+// M8：资产上移到 header 左上角，金币 + 数字（#money 本体迁移，渲染逻辑不变）
+const coinChip = document.createElement("div");
+coinChip.className = "ld-coin-chip";
+coinChip.innerHTML = '<span class="ld-coin-ic" aria-hidden="true">¥</span>';
+coinChip.append(document.querySelector("#money"));
+document.querySelector("header").prepend(coinChip);
 document.querySelector("header .stats").innerHTML = '<span class="completed-label">累计送达 <b id="done">00</b> 单</span>';
 const resetButton = document.createElement("button");
 resetButton.id = "reset-data";
@@ -198,10 +209,7 @@ resetDialog.querySelector("#confirm-reset").onclick = () => {
   localStorage.removeItem("delivery-save");
   location.reload();
 };
-const homeNav = document.createElement("nav");
-homeNav.className = "home-nav";
-homeNav.innerHTML = '<button data-open="orders">＋<span>接单大厅</span></button><button data-open="delivery">▣<span>配送 · 地图与装箱</span></button>';
-mainElement.append(homeNav);
+// M8：底部导航双按钮已删除（接单大厅入口待后续指定；装箱入口用地图栏 📦 芯片）
 for (const [p, P, b] of DIALOG_VIEWS) {
   const T = document.createElement("dialog");
   T.id = `dialog-${p}`;
@@ -226,12 +234,21 @@ for (const [p, P, b] of DIALOG_VIEWS) {
     closeDialog(T);
   });
 }
-for (const p of [wealthDisplay, document.querySelector("#dialog-delivery .dialog-head")]) {
+// M8：体力条内联到地图面板标题栏（原资产卡里那份随主屏重排移除；弹窗头部保留一份）
+const mapBar = mapPanel.querySelector(".bar");
+for (const p of [mapBar, document.querySelector("#dialog-delivery .dialog-head")]) {
   const P = document.createElement("div");
   P.className = "stamina-meter";
   P.innerHTML = '<span>体力 100 / 100</span><progress max="100" value="100"></progress>';
   p.append(P);
 }
+// M8：主屏装箱入口芯片（els.deliveryNavBtn 的替代体，renderFrameUI 用它做待装提醒）
+const packChip = document.createElement("button");
+packChip.className = "ld-pack-chip";
+packChip.dataset.open = "delivery";
+packChip.textContent = "📦 装箱";
+packChip.onclick = () => openDialog("delivery");
+mapBar.append(packChip);
 // ── M3/B10：每帧路径的 DOM 引用缓存 + 字符串脏检查（原版每帧 querySelector×N + innerHTML 重写）──
 const els = {
   status: document.querySelector("#status"),
@@ -296,7 +313,6 @@ function openDialog(p, P = null) {
     toastElement.showPopover();
   }
 }
-homeNav.querySelectorAll("button").forEach(p => p.onclick = () => openDialog(p.dataset.open));
 const qs = p => document.querySelector(p);
 const mapCanvas = qs("#map");
 const mapCtx = mapCanvas.getContext("2d");
@@ -376,7 +392,7 @@ function renderFrameUI() {
     const P = unpacked > 0;
     els.deliveryDialog.classList.toggle("needs-packing", P);
     els.deliveryNavBtn.classList.toggle("needs-attention", P);
-    els.deliveryNavBtn.querySelector("span").textContent = P ? `待取餐 · ${unpacked} 份未装箱` : "配送 · 地图与装箱";
+    els.deliveryNavBtn.textContent = P ? `📦 待装箱 · ${unpacked} 份` : "📦 装箱";
     if (P) {
       els.packingHint.textContent = `餐品已备好！请拖入配送箱 · ${unpacked} 份待装箱`;
     }
@@ -1309,7 +1325,7 @@ function startDeliveryTravel(mode) {
     }));
   }
   renderAll();
-  openDialog("map");
+  // M8：地图就在主屏中央，出发不再弹窗，玩家直接看到骑手在路上
   toast(mode === "smooth" ? `平稳路线：减少颠簸、放慢车速 · 铺箱 ${avgScore}★` : piggy ? `顺路接下 #${piggy.id}（配送费+15%）· 送完顺路取件` : `路线已规划，开始送达 · 铺箱 ${avgScore}★${avgScore >= 75 ? "（装载奖励已解锁）" : ""}`);
   return true;
 }
@@ -1567,7 +1583,8 @@ function renderAll() {
   qs("#rider-progress").innerHTML = next ? `<div class="row"><b>${level + 1}/20 · 下一站 ${next.name}</b><small>¥${money.toFixed(0)} / ${next.price}</small></div><progress max="${next.price}" value="${money}"></progress><small>速度提升 ${Math.round((next.kmh / v.kmh - 1) * 100)}% · 稳定 ${Math.min(95, 35 + (level + 1) * 2.8 + (equipmentLevel >= 2 ? 15 : 0)).toFixed(0)}% · ${next.boxes} 箱 · 按当前单均 ¥${avgFee} 还需约 ${Math.ceil(Math.max(0, next.price - money) / avgFee)} 单</small>` : "<b>专业骑手 · 座驾已满级</b>";
   qs("#packing-hint").textContent = isTraveling ? resting ? "体力不足 · 原地恢复中" : "骑手正在路上" : allItems().some(P => P.body && !P.locked) ? "请先装箱 · 可继续接单，装箱后自动前往下一店" : activeOrders.some(P => !P.picked) ? "前往取餐处后才能装箱" : activeOrders.length ? "已到店 · 请装箱后出发送达" : "接单后自动前往取餐处";
   renderGoButton();
-  qs("#money").textContent = `¥ ${money.toLocaleString("zh-CN", {
+  // M8：左上角金币芯片自带 ¥ 图标，这里只放数字
+  qs("#money").textContent = `${money.toLocaleString("zh-CN", {
     maximumFractionDigits: 0
   })}`;
   qs("#done").textContent = String(done).padStart(2, "0");
@@ -1586,7 +1603,8 @@ function renderAll() {
     const b = () => {
       previewOrder = availableOrders.find(T => T.id === +P.dataset.preview);
       renderAll();
-      openDialog("map", "orders");
+      // M8：地图常驻主屏，预览路线改为收起大厅让位给地图（原为切到配送弹窗）
+      document.querySelector("#dialog-orders")?.close();
       followRider = false;
       centerMapOn(previewOrder.a);
       toast("预览路线 · 接单后先前往取餐处");
