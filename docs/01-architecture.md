@@ -148,6 +148,7 @@ localStorage["delivery-save"] = JSON.stringify({
 | `lastRouteMode` / `tripBumpMult` / `tripSpeedMult` | M6-C 路线档位（fast/smooth/piggyback）与本程颠簸·速度乘子 |
 | `nextEventAt` / `rainUntil` / `pendingEventCard` / `eventSuppressed` | M6-D 路上事件节奏、雨天计时、当前卡、测试开关 |
 | `rafHandle` | 保存初始 rAF 句柄，`pause()` 才能真正停链（防与 `step()` 双轨致 dt 倒退） |
+| `mapZoom` | M8c 地图缩放倍率（0.35–4，基准=按容器高适配原比例），随存档持久化 |
 
 ### 8.3 调度与判定
 
@@ -190,7 +191,12 @@ M7 起 gameLoop 拆为 `tickFrame(P)`（单逻辑帧全部状态推进）+ 外�
 ### 8.6 表现层
 
 - `local/index.html` 不再引用 `raw/`：使用 `local/assets/local.css`（原版样式的工作副本）+ `local/assets/overlay.css`（全部新增样式，`ld-` 前缀）。`raw/` 保持原版镜像只读。
-- **M8 主屏重排**：`main` = 地图面板 + `#ui-vault`（隐藏的骑手/成长/小贴士，DOM 引用保留待接入口）；
+- **M8 主屏重排**：`main` = 地图面板 + 背包面板（M8b 起）+ `#ui-vault`（只剩升级冗余面板与小贴士）；
   弹窗仅剩 `dialog-orders`（大厅）与 `dialog-delivery`（装箱）；header 左上角为金币芯片（`#money` 本体迁移）；
   底部 homeNav 已删除，装箱入口 = 地图标题栏 📦 芯片，大厅入口待后续指定。
   覆盖层修正两处原版移动端样式：`.bar` 恢复显示、toast 移回底部。
+- **M8b**：地图画布不再被原版 `width:100%;height:100%` 拉伸，改为保持 1800:1040 原比例
+  （`width:auto;height:100%`，横向由 mapScroller 平移）；`centerMapOn` 由写死 0.5 改为按实际渲染缩放换算。
+  骑手背包（立绘/成长/装备）移入主屏地图下方。页面滚动由 `#app{height:100dvh;overflow:auto}` 承担。
+- **M8c**：地图自由缩放 0.35×–4×（滚轮/双指/＋－按钮，只改画布 CSS 尺寸，`mapZoom` 随存档持久化）。
+  playtest 新增 `setZoom(z)`，`snapshot()` 增加 `mapZoom`。

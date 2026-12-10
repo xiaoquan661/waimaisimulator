@@ -581,6 +581,92 @@ mapScroller.onpointermove = p => {
 mapScroller.onpointerup = mapScroller.onpointercancel = () => {
   panState = null;
 };
+// M8c：地图自由缩放——只改画布 CSS 显示尺寸，逻辑坐标与 drawMap 的 1800×1040 绘制不动。
+// 缩放入口：滚轮（焦点=指针）、双指捏合（焦点=两指中点）、＋/－按钮（焦点=视口中心）；倍率随存档持久化。
+const MAP_ZOOM_MIN = 0.35, MAP_ZOOM_MAX = 4;
+function clampMapZoom(z) {
+  return Math.min(MAP_ZOOM_MAX, Math.max(MAP_ZOOM_MIN, z));
+}
+let mapZoom = clampMapZoom(Number.isFinite(savedGame.mapZoom) ? savedGame.mapZoom : 1);
+function applyMapZoom() {
+  // 基准缩放 = 按容器高适配原比例；inline 尺寸覆盖 CSS 的 width:auto/height:100%
+  const s = mapScroller.clientHeight / mapCanvas.height * mapZoom;
+  mapCanvas.style.width = Math.round(mapCanvas.width * s) + "px";
+  mapCanvas.style.height = Math.round(mapCanvas.height * s) + "px";
+  // 缩到不满一屏时居中摆放；超出容器则回到 flex-start（center 会让溢出端滚不到）
+  mapCanvas.style.flex = "none"; // 防 flex-shrink 把超宽画布压扁
+  mapScroller.style.display = "flex";
+  mapScroller.style.justifyContent = mapCanvas.clientWidth <= mapScroller.clientWidth ? "center" : "flex-start";
+  mapScroller.style.alignItems = mapCanvas.clientHeight <= mapScroller.clientHeight ? "center" : "flex-start";
+  zoomLabel.textContent = Math.round(mapZoom * 100) + "%";
+}
+function zoomMapAt(factor, cx, cy) {
+  const z = clampMapZoom(mapZoom * factor);
+  if (z === mapZoom) {
+    return;
+  }
+  const rect = mapScroller.getBoundingClientRect();
+  const ax = cx - rect.left, ay = cy - rect.top;
+  const k = z / mapZoom;
+  mapZoom = z;
+  applyMapZoom();
+  mapScroller.scrollLeft = (mapScroller.scrollLeft + ax) * k - ax;
+  mapScroller.scrollTop = (mapScroller.scrollTop + ay) * k - ay;
+  scheduleSaveSoon();
+}
+const zoomBox = document.createElement("div");
+zoomBox.className = "ld-zoom-box";
+const zoomInBtn = document.createElement("button");
+zoomInBtn.id = "zoom-in";
+zoomInBtn.setAttribute("aria-label", "放大地图");
+zoomInBtn.textContent = "＋";
+const zoomLabel = document.createElement("span");
+zoomLabel.id = "zoom-val";
+const zoomOutBtn = document.createElement("button");
+zoomOutBtn.id = "zoom-out";
+zoomOutBtn.setAttribute("aria-label", "缩小地图");
+zoomOutBtn.textContent = "－";
+zoomBox.append(zoomInBtn, zoomLabel, zoomOutBtn);
+mapShell.append(zoomBox);
+function zoomMapCenter(factor) {
+  const rect = mapScroller.getBoundingClientRect();
+  zoomMapAt(factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
+}
+zoomInBtn.onclick = () => zoomMapCenter(1.25);
+zoomOutBtn.onclick = () => zoomMapCenter(0.8);
+mapScroller.addEventListener("wheel", e => {
+  e.preventDefault();
+  zoomMapAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+}, { passive: false });
+const pinchPts = new Map();
+let pinchDist = 0;
+mapScroller.addEventListener("pointerdown", e => {
+  pinchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  pinchDist = 0;
+});
+mapScroller.addEventListener("pointermove", e => {
+  if (!pinchPts.has(e.pointerId)) {
+    return;
+  }
+  pinchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinchPts.size === 2) {
+    panState = null;
+    const [a, b] = [...pinchPts.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinchDist) {
+      zoomMapAt(d / pinchDist, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    }
+    pinchDist = d;
+  }
+});
+const dropPinch = e => {
+  pinchPts.delete(e.pointerId);
+  pinchDist = 0;
+};
+mapScroller.addEventListener("pointerup", dropPinch);
+mapScroller.addEventListener("pointercancel", dropPinch);
+window.addEventListener("resize", applyMapZoom);
+applyMapZoom();
 const rewardDialog = document.createElement("dialog");
 rewardDialog.id = "reward-dialog";
 rewardDialog.setAttribute("aria-label", "送达奖励");
@@ -663,6 +749,7 @@ function saveGame() {
     routeMode: lastRouteMode,
     gameSpeed,
     deliveryCards,
+    mapZoom,
     riderPos,
     travel: isTraveling,
     resting,
@@ -2250,6 +2337,11 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     gameSpeed = [1, 2, 3].includes(Number(n)) ? Number(n) : 1;
     updateSpeedSeg();
   },
+  // M8c：测试/脚本直接设定地图缩放倍率（钳进 [0.35,4]，绕开真实滚轮/捏合事件）。
+  setZoom: z => {
+    zoomMapCenter(clampMapZoom(Number(z) || 1) / mapZoom);
+    return mapZoom;
+  },
   // 测试：开关路上事件（阶段1账目核对需确定性），并可手动触发一次事件验证 M6-D。
   events: on => { eventSuppressed = !on; if (on) armNextEvent(); },
   forceEvent: () => rollRoadEvent(),
@@ -2328,6 +2420,7 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     resting,
     deliveryCards,
     gameSpeed,
+    mapZoom,
     tripMode: lastRouteMode,
     bumpCount,
     streak,

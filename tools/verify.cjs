@@ -187,6 +187,9 @@ ok("M8b map keeps aspect (css)", OV.includes("main > .panel .map canvas") && OV.
 ok("M8b map pans on home (css)", OV.includes("main > .panel .map") && OV.includes("overflow: auto") && OV.includes("touch-action: none"));
 ok("M8b centerMapOn scale-aware", SRC.includes("mapCanvas.clientWidth / mapCanvas.width"));
 ok("M8b rider panel styled below map", OV.includes("main > .rider-panel") && OV.includes("margin-top: 12px"));
+ok("M8c zoom state & inputs", SRC.includes("MAP_ZOOM_MIN") && SRC.includes("zoomMapAt") && SRC.includes('addEventListener("wheel"') && SRC.includes("pinchPts"));
+ok("M8c zoom persisted", SRC.includes("savedGame.mapZoom") && /\n    mapZoom,/.test(SRC));
+ok("M8c zoom controls css", OV.includes(".ld-zoom-box") && OV.includes("#zoom-in") === false && SRC.includes('zoomInBtn.id = "zoom-in"'));
 ok("M8 coin chip in header", SRC.includes('document.querySelector("header").prepend(coinChip)') && SRC.includes('coinChip.className = "ld-coin-chip"'));
 ok("M8 home nav removed", !SRC.includes('className = "home-nav"') && !SRC.includes("homeNav"));
 ok("M8 wealth display gone", !SRC.includes("wealthDisplay"));

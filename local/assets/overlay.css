@@ -128,6 +128,39 @@ main > .panel .map canvas {
   height: 100%;
   display: block;
 }
+/* ── M8c：地图自由缩放控件（＋/－与倍率读数，纵向贴在地图右侧） ── */
+.ld-zoom-box {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ld-zoom-box button {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1.5px solid #254d3e;
+  background: rgba(255, 249, 232, .92);
+  color: #203d35;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(30, 60, 46, .18);
+}
+.ld-zoom-box button:active { background: #dcead0; }
+.ld-zoom-box span {
+  font-size: 10px;
+  text-align: center;
+  color: #5a6b52;
+  background: rgba(255, 249, 232, .85);
+  border-radius: 8px;
+  padding: 2px 0;
+}
+
 /* M8b：背包面板跟在地图下方。页面滚动由原版 #app{height:100dvh;overflow:auto} 承担。 */
 main > .rider-panel {
   width: 100%;
