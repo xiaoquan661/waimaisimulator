@@ -311,6 +311,10 @@ ok("M14 rewarded video only grants on ok", SRC.includes('showRewardedVideo({ sou
 ok("M14 status bar safe top", SRC.includes("applyStatusBarSafeTop") && OV.includes("--sat"));
 ok("M14 server date for daily reset", SRC.includes("let serverDateKey") && SRC.includes("const todayKey = () => serverDateKey") && SRC.includes("getPublicInfo"));
 ok("M14 platform assets exist", ["game-progress", "game-rewarded-video", "game-status-bar", "game-public-info"].every((n) => fs.existsSync(path.join(ROOT, `local/assets/${n}-bridge.js`)) && fs.existsSync(path.join(ROOT, `local/assets/${n}-platform.js`))));
+// ── M15 双箱与多车型 UI 适配 ──
+ok("M15 pack view adapts to box count/level", SRC.includes("const boxes = packBoxes.length ? packBoxes : boxLayout();") && SRC.includes("const viewW = packWidth();") && SRC.includes("v.viewW} / ${v.viewH") && SRC.includes("if (level !== lastAspectLevel)"));
+ok("M15 rider art has 2-box rack from Lv11", /level >= 10 \? 67/.test(SRC));
+ok("M15 compact header keeps clock on one row", OV.includes(".ld-clock-chip") && SRC.includes('送达 <b id="done">'));
 ok("streak & routeMode persisted", SRC.includes("streak,") && SRC.includes("routeMode: lastRouteMode"));
 ok("playtest exposes step/pause", SRC.includes("step: (n, dtMs") && SRC.includes("pause: ()"));
 

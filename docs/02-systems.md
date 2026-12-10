@@ -385,6 +385,18 @@ streak= 准时且原始零损 ? +1 : 0（顺路/退单不计入连击增长）
 - **devtool 实测**：`--sat=44px`、`getGameProgress/saveGameProgress/getStatusBarInfo/getPublicInfo`
   全部 success；看完广告（ok:true）+¥15；清空本机存档重载后从云端恢复（gameSpeed=3 复原）。
 
+### 11.13 双箱与多车型 UI 适配（M15）
+
+- **装箱视图随车辆等级自适应**：`packViewInfo()` 以 `packBoxes` 并集为视口、`packWidth()` 为宽，
+  `layoutPackCanvas()` 同步画布 backing 与 CSS `aspect-ratio`；`renderFrameUI` 检测等级变化时
+  重排画布并调用 `syncPackPanelHeight()`（装箱面板自然高度，地图吸收剩余单屏）。
+  Lv11 起 2 箱并排绘制（"配送箱 1/2" 标签），实测显示比 2.681 与视口 534/199 完全一致。
+- **自动装箱跨箱**：`autoPackOrder()` 依次填充各箱货架（先箱 1 后箱 2），落位世界坐标；
+  2 箱时 3 件餐品实测为箱 1 两件叠放 + 箱 2 一件。
+- **骑手立绘分车型**：Lv7 起电动车造型、Lv14 起摩托造型、Lv11 起后架显示双箱。
+- **顶栏紧凑化**：累计送达改为「送达 00」，大额金币（如 ¥9,999）下时钟仍在同一行，
+  header 高度保持 60px（`--sat` 安全区另加）。
+
 ### 11.8 为什么不做成手动驾驶
 
 手动化（见 `m5-manual-drive` 分支）把镜头移向驾驶、门槛陡增、调参无底洞，且偏离本作

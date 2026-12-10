@@ -348,7 +348,7 @@ adWatchBtn.onclick = async () => {
   }
 };
 refreshAdState();
-document.querySelector("header .stats").innerHTML = '<span class="completed-label">累计送达 <b id="done">00</b> 单</span>';
+document.querySelector("header .stats").innerHTML = '<span class="completed-label">送达 <b id="done">00</b></span>';
 // M11：时间系统——header 常驻游戏时钟（第 N 天 HH:MM，与高峰期同一时间源）
 const clockChip = document.createElement("div");
 clockChip.id = "clock-chip";

@@ -342,10 +342,44 @@ main > .packing .pickup-flight {
 }
 header {
   flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 10px;
+  padding-right: 10px;
 }
 /* ── M14：状态栏安全区（Lamps getStatusBarInfo → --sat；本地为 0） ── */
 header {
   padding-top: calc(var(--sat, 0px) + 12px) !important;
+}
+/* M15：大额金币下顶栏紧凑化，避免时钟被挤到第二行 */
+.ld-coin-chip {
+  gap: 5px;
+  padding: 3px 10px 3px 4px;
+}
+.ld-coin-ic {
+  width: 21px;
+  height: 21px;
+  font-size: 12px;
+}
+#money {
+  font-size: 16px;
+}
+.ld-lb-btn {
+  padding: 4px 9px;
+  font-size: 11px;
+}
+.completed-label {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.completed-label b {
+  font-size: 13px;
+}
+.ld-clock-chip {
+  padding: 3px 8px;
+  margin-left: auto;
+}
+#clock-time {
+  font-size: 14px;
 }
 /* ── M14：云存档连接失败闸门 ── */
 #cloud-dialog { max-width: 340px; }
