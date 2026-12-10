@@ -49,7 +49,7 @@ node tools/verify.cjs
 
 # 9. 生成可上传 Lamps 的 ZIP（根目录 index.html；city.png→city.webp ≤250KB）
 node tools/build-upload.cjs
-# 产物：dist/upload/ + dist/巷里速递-upload.zip（另有 ASCII 名 lane-delivery-upload.zip）
+# 产物：dist/upload/ + dist/重生之我送外卖当卷王-upload.zip（另有 ASCII 名 lane-delivery-upload.zip）
 ```
 
 > 这些脚本复用 `C:\zuihouyiwu\node_modules` 里的 `puppeteer-core`、`esbuild`、`@babel/*`，所以不需要在本目录重复安装依赖。

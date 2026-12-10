@@ -314,6 +314,13 @@ main > .packing .pickup-flight {
 }
 .ld-bump-shake {
   animation: ld-bump-shake 340ms ease-out;
+  /* M19b：抖动只走合成层，避免与面板尺寸计算互相触发 */
+  will-change: transform;
+}
+/* M19b：抖动位移会越过 #app 的 overflow:auto 产生横向滚动条，滚动条一出现
+   内容可用宽度就变，地图/装箱画布随即"自适应"重排。横向锁死，纵向照常滚动。 */
+#app {
+  overflow-x: hidden;
 }
 @media (prefers-reduced-motion: reduce) {
   .ld-bump-shake {

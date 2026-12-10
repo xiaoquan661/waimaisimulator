@@ -14,7 +14,8 @@ const puppeteer = require("C:/zuihouyiwu/node_modules/puppeteer-core");
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT = path.join(ROOT, "dist", "upload");
-const ZIP = path.join(ROOT, "dist", "巷里速递-upload.zip");
+const ZIP_NAME = "重生之我送外卖当卷王-upload";
+const ZIP = path.join(ROOT, "dist", ZIP_NAME + ".zip");
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const WEBP_MAX = 250 * 1024;
 
@@ -76,7 +77,7 @@ function writeIndexHtml() {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>巷里速递</title>
+  <title>重生之我送外卖当卷王</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" crossorigin href="./assets/local.css" />
   <link rel="stylesheet" crossorigin href="./assets/overlay.css" />
@@ -140,7 +141,7 @@ ${LAMPS_SCRIPTS.map((n) => `  <script src="./assets/${n}"></script>`).join("\n")
 
   // 5) 打 ZIP：Windows 用 Compress-Archive（入口 index.html 位于压缩包根目录）
   const { execFileSync } = require("child_process");
-  for (const name of ["巷里速递-upload.zip", "lane-delivery-upload.zip"]) {
+  for (const name of [ZIP_NAME + ".zip", "lane-delivery-upload.zip"]) {
     const zipPath = path.join(ROOT, "dist", name);
     fs.rmSync(zipPath, { force: true });
     execFileSync("powershell", [
@@ -149,5 +150,5 @@ ${LAMPS_SCRIPTS.map((n) => `  <script src="./assets/${n}"></script>`).join("\n")
       `Compress-Archive -Path '${OUT.replace(/'/g, "''")}\\*' -DestinationPath '${zipPath.replace(/'/g, "''")}' -CompressionLevel Optimal -Force`
     ], { stdio: "inherit" });
   }
-  console.log(`zip: ${path.join(ROOT, "dist", "巷里速递-upload.zip")} (${fs.statSync(path.join(ROOT, "dist", "巷里速递-upload.zip")).size} bytes)`);
+  console.log(`zip: ${ZIP} (${fs.statSync(ZIP).size} bytes)`);
 })();

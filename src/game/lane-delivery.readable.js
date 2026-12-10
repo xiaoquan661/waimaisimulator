@@ -54,6 +54,8 @@ function renderCityMap(image) {
 function renderRiderArt(level, equip, b) {
   const T = "#29483e";
   const car = level >= 29; // 小轿车 / SUV / 超跑
+  const suv = level >= 33 && level <= 36;
+  const sportsCar = level >= 37;
   const f = level >= 19; // 摩托
   const e = level >= 9; // 电动车
   const l = car ? level - 29 : f ? level - 19 : e ? level - 9 : level;
@@ -64,9 +66,14 @@ function renderRiderArt(level, equip, b) {
   const n = (o, t, a, i) => `<g><rect x="${o}" y="${t}" width="${a}" height="${i}" rx="7" fill="${equip ? "#b7d49e" : "#dca56c"}" stroke="${T}" stroke-width="2.5"/><path d="M${o + 3} ${t + 12}h${a - 6}M${o + a - 10} ${t + 13}v${i - 17}" stroke="#8a7753" stroke-width="2"/><rect x="${o + 8}" y="${t + 19}" width="${a - 23}" height="9" rx="2" fill="#fff3d0"/><path d="M${o + 15} ${t}v-5h${a - 30}v5" fill="none" stroke="${T}" stroke-width="3"/><path d="M${o + 7} ${t + i - 8}h${a - 14}" stroke="#efdbac" stroke-width="3"/>${equip >= 2 ? `<path d="M${o + 5} ${t + i + 3}l6 4-6 4 6 4" fill="none" stroke="#7b8b71" stroke-width="2"/>` : ""}</g>`;
   let c = "";
   if (car) {
-    // 轿车/SUV/超跑：车身 + 挡风玻璃内的司机 + 车顶货箱
-    c = d(118, 24) + d(278, 24);
-    c += `<g stroke="${T}" stroke-width="2.5" stroke-linejoin="round"><path d="M66 176Q60 150 82 140L126 112Q156 96 204 98L254 104Q288 110 298 140L303 160Q306 176 286 176H74Z" fill="${r}"/><path d="M130 122Q158 104 200 106L246 110L254 140H118Z" fill="#d7e6d1" stroke="#a9c0b4"/><path d="M118 150h160" stroke="#a9c0b4" stroke-width="2"/><circle cx="188" cy="124" r="12" fill="#edc79e" stroke="${T}" stroke-width="2"/><path d="M174 121q3-15 16-15t15 15" fill="${r}" stroke="${T}" stroke-width="2"/><rect x="96" y="151" width="26" height="9" rx="4" fill="#ffe5a0" stroke="none"/><circle cx="284" cy="154" r="6" fill="#ffe5a0" stroke="none"/></g>${n(200, 62, 58, 40)}`;
+    // 轿车、SUV 与跑车用独立车身比例，保持驾驶舱、司机和车顶货箱同一视角。
+    const body = sportsCar
+      ? `<path d="M57 164Q65 145 102 139L138 118Q168 105 216 113L258 128Q287 134 302 151L307 167Q305 176 287 176H74Q58 174 57 164Z" fill="${r}"/><path d="M142 126Q169 111 211 119L246 132L257 146H119Z" fill="#d7e6d1" stroke="#a9c0b4"/><path d="M117 151h166" stroke="#a9c0b4" stroke-width="2"/>`
+      : suv
+        ? `<path d="M61 176L67 148Q69 137 87 133L111 104Q123 93 151 91H225Q244 93 257 109L280 135Q297 140 302 155L303 169Q301 176 286 176H75Z" fill="${r}"/><path d="M120 108Q126 99 151 98H218Q234 100 246 113L261 136H106Z" fill="#d7e6d1" stroke="#a9c0b4"/><path d="M106 150h174" stroke="#a9c0b4" stroke-width="2"/>`
+        : `<path d="M66 176Q60 150 82 140L126 112Q156 96 204 98L254 104Q288 110 298 140L303 160Q306 176 286 176H74Z" fill="${r}"/><path d="M130 122Q158 104 200 106L246 110L254 140H118Z" fill="#d7e6d1" stroke="#a9c0b4"/><path d="M118 150h160" stroke="#a9c0b4" stroke-width="2"/>`;
+    c = d(100, 31) + d(282, 31);
+    c += `<g stroke="${T}" stroke-width="2.5" stroke-linejoin="round">${body}<circle cx="188" cy="126" r="12" fill="#edc79e" stroke="${T}" stroke-width="2"/><path d="M174 123q3-15 16-15t15 15" fill="${r}" stroke="${T}" stroke-width="2"/><rect x="83" y="151" width="26" height="9" rx="4" fill="#ffe5a0" stroke="none"/><circle cx="284" cy="154" r="6" fill="#ffe5a0" stroke="none"/><rect x="111" y="172" width="45" height="5" rx="2" fill="#dce4d1" stroke="none"/><rect x="220" y="172" width="45" height="5" rx="2" fill="#dce4d1" stroke="none"/></g>${n(sportsCar ? 178 : 195, sportsCar ? 70 : suv ? 56 : 62, sportsCar ? 65 : 58, sportsCar ? 38 : 42)}`;
   } else if (level) {
     c = d(88, level === 1 ? 22 : f ? 30 : e ? 26 : 31) + d(274, level === 1 ? 22 : f ? 30 : e ? 26 : 31);
     if (level === 1) {
@@ -639,7 +646,9 @@ function renderFrameUI() {
     layoutPackCanvas();
     syncPackPanelHeight();
   }
-  const countText = `${allItems().length} 件 · 稳定 ${stabilityPct()}%${performance.now() < bumpFlashUntil ? " · 颠簸中" : ""}`;
+  // M19b：不再把"颠簸中"拼进顶栏文本——文字变长会让 .bar 换行、面板高度跳变，
+  // 看起来像 UI 自适应缩放；颠簸反馈只保留画面抖动。
+  const countText = `${allItems().length} 件 · 稳定 ${stabilityPct()}%`;
   if (countText !== lastCountText) {
     lastCountText = countText;
     els.count.textContent = countText;
@@ -2035,9 +2044,10 @@ function applyBumps(p) {
       x: b * f.mass * 0.009 * k,
       y: -f.mass * 0.0225 * k
     });
-    // 角速度限幅：雨天+高速时 k 可到 1.3，连续叠加可能让餐品翻跟头；±0.25 rad/step 足够看出倾斜。
-    const w = (f.angularVelocity || 0) + b * 0.09 * k;
-    Body.setAngularVelocity(f, Math.max(-0.25, Math.min(0.25, w)));
+    // 角速度冲量：配 10%/帧阻尼，单次 0.12×k；上限 ±0.06 rad/step（约 3.4°/步），
+    // 小件餐品（汤面/咖啡）质量小、同样的角速度看起来更猛，这个上限保证每次颠簸 5–15°。
+    const w = (f.angularVelocity || 0) + b * 0.12 * k;
+    Body.setAngularVelocity(f, Math.max(-0.06, Math.min(0.06, w)));
   }
   bumpFlashUntil = performance.now() + 450;
   // M19：画面反馈——地图与装箱面板短促抖动（尊重系统"减少动态效果"）。
@@ -2312,6 +2322,9 @@ function tickFrame(P) {
   allItems().forEach((T, f) => {
     if (T.body) {
       if (T.locked) {
+        // M19c：角速度阻尼——matter 的 frictionAir 只作用在线速度，角速度没有摩擦会持续累积，
+        // 长单/高速下餐品会整块翻过去（实测最大倾角 142°）。锁定件每帧衰减 10%。
+        Body.setAngularVelocity(T.body, (T.body.angularVelocity || 0) * 0.9);
         updateTiltDamage(T);
         clampItemToBox(T);
         return;
