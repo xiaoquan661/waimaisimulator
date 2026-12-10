@@ -56,7 +56,7 @@
       "indemnity": false
     },
     "2400": {
-      "money": 8,
+      "money": 0,
       "done": 0,
       "travel": true,
       "resting": false,
@@ -65,7 +65,7 @@
         "x": 348.87,
         "y": 250
       },
-      "stamina": 81.479,
+      "stamina": 74.075,
       "route": 2,
       "active": [
         {
@@ -85,16 +85,16 @@
       "indemnity": false
     },
     "5400": {
-      "money": 43,
+      "money": 35,
       "done": 1,
       "travel": false,
       "resting": false,
-      "bumpCount": 20,
+      "bumpCount": 16,
       "pos": {
         "x": 660,
         "y": 410
       },
-      "stamina": 60.151,
+      "stamina": 52.748,
       "route": 0,
       "active": [],
       "preview": null,
@@ -106,16 +106,16 @@
       "indemnity": false
     },
     "6000": {
-      "money": 43,
+      "money": 35,
       "done": 1,
       "travel": false,
       "resting": false,
-      "bumpCount": 20,
+      "bumpCount": 16,
       "pos": {
         "x": 660,
         "y": 410
       },
-      "stamina": 60.651,
+      "stamina": 53.247,
       "route": 0,
       "active": [],
       "preview": null,
@@ -127,16 +127,16 @@
       "indemnity": false
     },
     "6600": {
-      "money": 43,
+      "money": 35,
       "done": 1,
       "travel": false,
       "resting": false,
-      "bumpCount": 20,
+      "bumpCount": 16,
       "pos": {
         "x": 660,
         "y": 410
       },
-      "stamina": 61.151,
+      "stamina": 53.747,
       "route": 0,
       "active": [],
       "preview": null,
@@ -148,16 +148,16 @@
       "indemnity": false
     },
     "7800": {
-      "money": 43,
+      "money": 35,
       "done": 1,
       "travel": false,
       "resting": false,
-      "bumpCount": 20,
+      "bumpCount": 16,
       "pos": {
         "x": 660,
         "y": 410
       },
-      "stamina": 62.151,
+      "stamina": 54.747,
       "route": 0,
       "active": [],
       "preview": null,
@@ -169,16 +169,16 @@
       "indemnity": false
     },
     "9600": {
-      "money": 43,
+      "money": 35,
       "done": 1,
       "travel": false,
       "resting": false,
-      "bumpCount": 20,
+      "bumpCount": 16,
       "pos": {
         "x": 660,
         "y": 410
       },
-      "stamina": 63.651,
+      "stamina": 56.247,
       "route": 0,
       "active": [],
       "preview": null,
@@ -190,16 +190,16 @@
       "indemnity": false
     },
     "10200": {
-      "money": 43,
+      "money": 35,
       "done": 1,
       "travel": false,
       "resting": false,
-      "bumpCount": 20,
+      "bumpCount": 16,
       "pos": {
         "x": 660,
         "y": 410
       },
-      "stamina": 64.151,
+      "stamina": 56.747,
       "route": 0,
       "active": [],
       "preview": null,

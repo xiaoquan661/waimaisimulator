@@ -456,8 +456,8 @@
       ],
       "feeMultiplier": 1.3,
       "timeMultiplier": 0.9,
-      "offers": 4,
-      "baseOffers": 3
+      "offers": 8,
+      "baseOffers": 6
     },
     "streak": {
       "step": 0.06,

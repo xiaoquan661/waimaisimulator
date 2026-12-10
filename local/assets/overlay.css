@@ -367,6 +367,32 @@ header {
   color: #203d35;
   font-variant-numeric: tabular-nums;
 }
+/* ── M11：游戏时钟（第N天 HH:MM，高峰期高亮） ── */
+.ld-clock-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef5e6;
+  border: 1.5px solid #b7c5a6;
+  color: #203d35;
+}
+.ld-clock-chip .ld-clock-day {
+  font-size: 10px;
+  color: #6f7c68;
+}
+#clock-time {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+.ld-clock-chip.rush {
+  background: linear-gradient(135deg, #f3e3c2, #f6d9b8);
+  border-color: #c19e61;
+  animation: ld-pulse 1.6s ease-in-out infinite;
+}
 .panel .bar {
   flex-wrap: wrap;
   gap: 8px;

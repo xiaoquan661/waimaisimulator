@@ -328,21 +328,12 @@ adWatchBtn.onclick = () => {
 };
 refreshAdState();
 document.querySelector("header .stats").innerHTML = '<span class="completed-label">累计送达 <b id="done">00</b> 单</span>';
-const resetButton = document.createElement("button");
-resetButton.id = "reset-data";
-resetButton.textContent = "重置数据";
-document.querySelector("header").append(resetButton);
-const resetDialog = document.createElement("dialog");
-resetDialog.id = "reset-dialog";
-resetDialog.setAttribute("aria-label", "重置游戏数据");
-resetDialog.innerHTML = '<div class="reset-content"><h2>从步行重新开始？</h2><p>资产、车辆、装备、已完成订单及当前订单将清空，体力恢复至100。</p><div><button id="cancel-reset">取消</button><button id="confirm-reset">确认重置</button></div></div>';
-document.body.append(resetDialog);
-resetButton.onclick = () => resetDialog.showModal();
-resetDialog.querySelector("#cancel-reset").onclick = () => resetDialog.close();
-resetDialog.querySelector("#confirm-reset").onclick = () => {
-  localStorage.removeItem("delivery-save");
-  location.reload();
-};
+// M11：时间系统——header 常驻游戏时钟（第 N 天 HH:MM，与高峰期同一时间源）
+const clockChip = document.createElement("div");
+clockChip.id = "clock-chip";
+clockChip.className = "ld-clock-chip";
+clockChip.innerHTML = '<span class="ld-clock-day" id="clock-day">第1天</span><strong id="clock-time">06:00</strong>';
+document.querySelector("header").append(clockChip);
 // M9：接单大厅入口 = 装箱面板底部的"接单大厅"按钮（弹窗）；装箱面板已常驻，不再有配送弹窗
 for (const [p, P, b] of DIALOG_VIEWS) {
   const T = document.createElement("dialog");
@@ -374,6 +365,9 @@ for (const p of [mapBar]) {
 const els = {
   status: document.querySelector("#status"),
   count: document.querySelector("#count"),
+  clockChip: document.querySelector("#clock-chip"),
+  clockDay: document.querySelector("#clock-day"),
+  clockTime: document.querySelector("#clock-time"),
   packingHint: document.querySelector("#packing-hint"),
   continueOrders: document.querySelector("#continue-orders"),
   staminaMeters: [...document.querySelectorAll(".stamina-meter")].map(m => ({
@@ -462,6 +456,20 @@ function jobLineText(f) {
   return `${f.picked ? f.items.some(l => !l.locked) ? "待装箱" : "待送达" : "待取餐"} · ${e < 0 ? "超时" : "剩余"} ${Math.abs(e)}秒${lateMin ? ` · 约 -¥${lateLoss}` : ""}`;
 }
 function renderFrameUI() {
+  // M11：时钟与高峰期同源刷新（脏检查，文本不变不写 DOM）
+  const clk = gameClock();
+  const clkText = `${String(clk.h).padStart(2, "0")}:${String(clk.m).padStart(2, "0")}`;
+  if (els.clockTime.textContent !== clkText) {
+    els.clockTime.textContent = clkText;
+  }
+  const dayText = `第${clk.day}天`;
+  if (els.clockDay.textContent !== dayText) {
+    els.clockDay.textContent = dayText;
+  }
+  const rushNow = inRush(clk.h);
+  if (els.clockChip.classList.contains("rush") !== rushNow) {
+    els.clockChip.classList.toggle("rush", rushNow);
+  }
   const unpacked = allItems().filter(f => f.body && !f.locked).length;
   if (unpacked !== lastUnpackedCount) {
     lastUnpackedCount = unpacked;
@@ -917,13 +925,23 @@ const GAME_SECONDS_PER_HOUR = 20; // 1 游戏小时 = 20 秒游玩（一天 8 �
 const RUSH_HOURS = [[11, 13], [17, 20]];
 const RUSH_FEE_MULT = 1.3;
 const RUSH_TIME_MULT = 0.9;
-const RUSH_OFFERS = 4;
-const BASE_OFFERS = 3;
+// M11：大厅单量上调（高峰期更多），配合时间系统让"什么时候接单"更有意义
+const RUSH_OFFERS = 8;
+const BASE_OFFERS = 6;
 const STREAK_STEP = 0.06;
 const STREAK_CAP = 5;
 const TIP_RATE = 0.1;
 function gameHour() {
   return (6 + Math.floor(gameSec / GAME_SECONDS_PER_HOUR)) % 24;
+}
+// M11：游戏时钟（与 gameHour / 高峰期同一时间源）：开局 6:00，1 现实秒 = 3 游戏分钟，24h 为一天
+function gameClock() {
+  const totalMin = 6 * 60 + Math.floor(gameSec * 3);
+  return {
+    day: 1 + Math.floor(totalMin / 1440),
+    h: Math.floor(totalMin % 1440 / 60),
+    m: totalMin % 60
+  };
 }
 function inRush(h = gameHour()) {
   return RUSH_HOURS.some(([a, b]) => h >= a && h <= b);
@@ -2424,7 +2442,7 @@ function drawPack() {
 // B15：存档恢复放在所有 let 状态初始化之后（恢复逻辑触碰路线/订单对象，调用太早会踩 TDZ）。
 restoreSavedOrders();
 availableOrders = Array.from({
-  length: 3
+  length: BASE_OFFERS
 }, createOrder);
 renderAll();
 // M9：主屏全元素就位后再量装箱面板高度（首屏剩余空间）；字体加载/窗口加载后再校准一次。

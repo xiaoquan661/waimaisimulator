@@ -226,6 +226,11 @@ ok("M10 indemnity waives late & comp", SRC.includes("const lateFactor = waived ?
 ok("M10 indemnity resets per trip", SRC.includes("tripIndemnity = false;") && SRC.includes("indemnity: tripIndemnity,"));
 ok("M10b pack view crops to boxes only", SRC.includes("const viewY = Math.min(...boxes.map(b => b.y)) - 14") && !SRC.includes("尚未接单") && !SRC.includes("拖入箱内"));
 ok("M10b pack canvas drag disabled", !SRC.includes("packCanvas.onpointerdown") && !SRC.includes("packCanvas.onpointermove"));
+// ── M11 时间系统 + 大厅扩容 + 去重置按钮 ──
+ok("M11 reset button removed", !SRC.includes("reset-data") && !SRC.includes("reset-dialog") && !SRC.includes("confirm-reset"));
+ok("M11 clock chip bound to rush", SRC.includes('clockChip.id = "clock-chip"') && SRC.includes("function gameClock()") && SRC.includes("inRush(clk.h)"));
+ok("M11 hall offers expanded", SRC.includes("const RUSH_OFFERS = 8") && SRC.includes("const BASE_OFFERS = 6") && SRC.includes("length: BASE_OFFERS"));
+ok("M11 clock css", OV.includes(".ld-clock-chip") && OV.includes(".ld-clock-chip.rush"));
 
 // ── DOM 基线（M2 后重录）──
 check("baseline errors", BASE.errors, []);
@@ -235,7 +240,7 @@ near("baseline initial speed", BASE.initial.speedKmh, 7);
 check("baseline initial stability", BASE.initial.stability, 35);
 check("baseline initial stamina", BASE.initial.stamina, 100);
 check("baseline initial pos", BASE.initial.pos, { x: 120, y: 90 });
-check("baseline offers", BASE.initialDom.orders.length, 3);
+check("baseline offers", BASE.initialDom.orders.length, 6);
 check("baseline pack aspect", BASE.initialDom.packAspect, "312 / 169");
 check("baseline upgrade text", BASE.initialDom.upgrade, "升级为入门自行车　 ¥48");
 check("baseline equipment text", BASE.initialDom.equipment, "保温内胆 · 配送费 +20%　¥40");
@@ -261,7 +266,7 @@ function kindOf(base) {
 const M = DATA.mechanics;
 check("rush windows", M.rush.windows, [[11, 13], [17, 20]]);
 check("rush fee/time mult", [M.rush.feeMultiplier, M.rush.timeMultiplier], [1.3, 0.9]);
-check("rush offers", [M.rush.offers, M.rush.baseOffers], [4, 3]);
+check("rush offers", [M.rush.offers, M.rush.baseOffers], [8, 6]);
 check("streak step & cap", [M.streak.step, M.streak.cap], [0.06, 5]);
 check("tip rate", M.tip.rate, 0.1);
 function rushFee(k, n) { return Math.round((20 + k * 5 + (n - 1) * 8) * DATA.orderRules.feePremium[k] * 1.3); }
