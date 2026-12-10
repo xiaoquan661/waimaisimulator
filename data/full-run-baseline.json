@@ -2,8 +2,8 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-10T06:22:47.015Z",
-    "milestone": "M10"
+    "recordedAt": "2026-12-10T06:44:21.917Z",
+    "milestone": "M18"
   },
   "failures": [],
   "errors": [],
@@ -50,7 +50,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 122.9225,
+      "x": 122.59810249999997,
       "y": 90
     },
     "heading": 0,
@@ -68,10 +68,9 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.80516666666661,
+    "stamina": 99.82679316666659,
     "resting": false,
     "indemnityCards": 1,
-    "indemnity": false,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -133,10 +132,9 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 77.3333333333275,
+    "stamina": 77.33333333332541,
     "resting": false,
     "indemnityCards": 1,
-    "indemnity": false,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -146,7 +144,7 @@
     "rush": false
   },
   "delivered": {
-    "money": 27,
+    "money": 6,
     "level": 0,
     "done": 1,
     "active": [],
@@ -161,25 +159,24 @@
     "rewardVisible": true,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.66666666666575,
+    "stamina": 42.66666666666358,
     "resting": false,
-    "indemnityCards": 0,
-    "indemnity": false,
+    "indemnityCards": 1,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
     "bumpCount": 16,
-    "streak": 1,
-    "gameHour": 7,
-    "rush": false
+    "streak": 0,
+    "gameHour": 19,
+    "rush": true
   },
   "deliveredDom": {
-    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 小林寿司配送完成本单净收益¥14基础配送费¥21免责卡生效超时/撒漏已免准时小费+ ¥5装载奖励（铺箱 83★）+ ¥1货物价值¥48最大倾角0°倾倒赔偿− ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥27收下奖励",
-    "money": "27",
+    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 小林寿司配送完成本单净收益¥6基础配送费¥21超时 3433 分钟（每 1 小时 -4%）− ¥16装载奖励（铺箱 83★）+ ¥1货物价值¥48最大倾角0°倾倒赔偿− ¥0🧾 免责卡抵扣+ ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥6🧾 可使用 · 免去本单扣款 ¥16收下奖励",
+    "money": "6",
     "done": "01"
   },
   "afterBuy": {
-    "money": 27,
+    "money": 22,
     "level": 0,
     "done": 1,
     "active": [],
@@ -194,17 +191,92 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.71200666666581,
+    "stamina": 42.70299666666363,
     "resting": false,
     "indemnityCards": 0,
-    "indemnity": false,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
     "bumpCount": 16,
-    "streak": 1,
-    "gameHour": 7,
-    "rush": false
+    "streak": 0,
+    "gameHour": 19,
+    "rush": true
+  },
+  "waive": {
+    "info": {
+      "present": true,
+      "disabled": false,
+      "text": "🧾 可使用 · 免去本单扣款 ¥16",
+      "waivable": 16
+    },
+    "result": {
+      "present": true,
+      "before": {
+        "money": 6,
+        "level": 0,
+        "done": 1,
+        "active": [],
+        "travel": false,
+        "pos": {
+          "x": 660,
+          "y": 410
+        },
+        "heading": 1.5707963267948966,
+        "route": [],
+        "previewOrderId": null,
+        "rewardVisible": true,
+        "stability": 35,
+        "speedKmh": 7,
+        "stamina": 42.66666666666358,
+        "resting": false,
+        "indemnityCards": 1,
+        "gameSpeed": 1,
+        "mapZoom": 1,
+        "tripMode": "fast",
+        "bumpCount": 16,
+        "streak": 0,
+        "gameHour": 19,
+        "rush": true
+      },
+      "after": {
+        "money": 22,
+        "level": 0,
+        "done": 1,
+        "active": [],
+        "travel": false,
+        "pos": {
+          "x": 660,
+          "y": 410
+        },
+        "heading": 1.5707963267948966,
+        "route": [],
+        "previewOrderId": null,
+        "rewardVisible": true,
+        "stability": 35,
+        "speedKmh": 7,
+        "stamina": 42.66666666666358,
+        "resting": false,
+        "indemnityCards": 0,
+        "gameSpeed": 1,
+        "mapZoom": 1,
+        "tripMode": "fast",
+        "bumpCount": 16,
+        "streak": 0,
+        "gameHour": 19,
+        "rush": true
+      },
+      "dom": {
+        "late": "− ¥0（已免）",
+        "comp": "− ¥0（已免）",
+        "waiveRowHidden": false,
+        "waiveAmount": "+ ¥16",
+        "total": 22,
+        "balance": "收入已到账 · 当前余额 ¥22",
+        "btn": "✓ 已使用免责卡 · 本单扣款已免"
+      },
+      "totalBefore": 6,
+      "refund": 16
+    }
   },
   "events": {
     "bumpTok": "bump",

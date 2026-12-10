@@ -24,8 +24,7 @@ const ACTIONS = [
   { tick: 120, fn: ["setSpeed", 2] },
   // 行进中接第二单（A1 场景）
   { tick: 500, click: "#orders .order:nth-child(2)" },
-  { tick: 900, fn: ["setSpeed", 3] },
-  { tick: 1200, fn: ["useIndemnity"] } // M10：途中用免责卡（不在路上则 no-op）
+  { tick: 900, fn: ["setSpeed", 3] }
 ];
 const END_TICK = 10200;
 const CHECKPOINTS = [1, 600, 2400, 5400, 6000, 6600, 7800, 9600, 10200];
@@ -119,8 +118,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       hour: s.gameHour,
       rush: s.rush,
       speed: s.gameSpeed,
-      cards: s.indemnityCards,
-      indemnity: s.indemnity
+      cards: s.indemnityCards
     };
   }
 
@@ -148,7 +146,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     };
     const frameEqual = (a, b) => {
       if (!a || !b) return false;
-      for (const key of ["money", "done", "travel", "resting", "bumpCount", "route", "preview", "streak", "hour", "rush", "speed", "cards", "indemnity"]) {
+      for (const key of ["money", "done", "travel", "resting", "bumpCount", "route", "preview", "streak", "hour", "rush", "speed", "cards"]) {
         if (JSON.stringify(a[key]) !== JSON.stringify(b[key])) return false;
       }
       return near(a.pos.x, b.pos.x, 0.5) && near(a.pos.y, b.pos.y, 0.5) && near(a.stamina, b.stamina, 0.05) && activeEqual(a.active, b.active);

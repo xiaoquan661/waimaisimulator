@@ -178,7 +178,7 @@ ok("matchMedia still per frame (M3 target)", SRC.includes("matchMedia(\"(prefers
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));
 ok("M10 delivery card fully removed", !SRC.includes("deliveryCards") && !SRC.includes("useDeliveryCard") && !SRC.includes("CARD_PRICE") && !SRC.includes("use-card") && !SRC.includes("buy-card"));
-ok("M10 indemnity use guards & state", SRC.includes("function useIndemnityCard()") && SRC.includes("tripIndemnity = true") && SRC.includes("indemnityCards--"));
+ok("M18 indemnity used from settlement popup", SRC.includes('id="waive-reward"') && SRC.includes("waiveBtn.onclick") && SRC.includes("indemnityCards--") && !SRC.includes("tripIndemnity"));
 ok("M10 indemnity purchasable", SRC.includes("money -= INDEMNITY_PRICE") && SRC.includes("indemnityCards++"));
 ok("gameSpeed multi-tick loop", SRC.includes("for (let i = 0; i < gameSpeed; i++)") && SRC.includes("[1, 2, 3].includes(savedGame.gameSpeed)"));
 ok("speed seg UI + persisted", SRC.includes('speedSeg.className = "ld-speed-seg"') && SRC.includes("gameSpeed,") && SRC.includes("indemnityCards,"));
@@ -200,8 +200,8 @@ ok("M9 delivery dialog removed", !SRC.includes("dialog-delivery") && !SRC.includ
 ok("M9/M10b pack panel sizes to canvas", OV.includes("main > .packing") && OV.includes("main > .packing > canvas#pack") && OV.includes("height: auto"));
 ok("M9/M10b map absorbs first-screen remainder", SRC.includes("syncPackPanelHeight") && SRC.includes("window.innerHeight - headerH"));
 ok("M9 growth popup", SRC.includes('growthDialog.id = "dialog-growth"') && SRC.includes('openDialog("growth")'));
-ok("M9 coin plus + ad popup", SRC.includes('coinPlus.id = "money-plus"') && SRC.includes('adDialog.id = "dialog-ad"') && SRC.includes("AD_DAILY_LIMIT"));
-ok("M9 ad state persisted", SRC.includes("adDay,") && SRC.includes("savedGame.adDay"));
+ok("M9 coin plus + ad popup", SRC.includes('coinPlus.id = "money-plus"') && SRC.includes('adDialog.id = "dialog-ad"') && SRC.includes("AD_MONEY"));
+ok("M18 ad unlimited (no daily limit)", !SRC.includes("AD_DAILY_LIMIT") && !SRC.includes("adCount") && !SRC.includes("adDay") && SRC.includes("不限次数"));
 ok("M8 no map-dialog opens", !SRC.includes('openDialog("map"'));
 ok("M8 stamina inline in map bar", SRC.includes("for (const p of [mapBar])"));
 ok("M8 overlay css has vault/coin rules", OV.includes(".ld-coin-chip") && OV.includes("#ui-vault"));
@@ -224,8 +224,8 @@ ok("M10 auto pack on arrival", SRC.includes("function autoPackOrder(order)") && 
 ok("M10 auto depart after pack", SRC.includes('startDeliveryTravel("fast")') && SRC.includes("dispatchNext();"));
 ok("M10 footer three buttons", SRC.includes('id="continue-orders"') && SRC.includes('id="open-growth"') && SRC.includes('id="indemnity"') && !SRC.includes('id="go"'));
 ok("M10 rider block inside growth dialog", SRC.includes("growthDialog.append(riderPanel, growthZone)"));
-ok("M10 indemnity waives late & comp", SRC.includes("const lateFactor = waived ? 1 :") && SRC.includes("T.o.compensation = waived ? 0 :"));
-ok("M10 indemnity resets per trip", SRC.includes("tripIndemnity = false;") && SRC.includes("indemnity: tripIndemnity,"));
+ok("M18 indemnity waiver math snapshots fullGross", SRC.includes("T.o.fullGross = Math.round(") && SRC.includes("const lateFactor = Math.max(0.25,"));
+ok("M18 indemnity applies at settlement", SRC.includes("order.indemnity = true") && SRC.includes("money += refund") && !SRC.includes("const waived"));
 ok("M10b pack view crops to boxes only", SRC.includes("const viewY = Math.min(...boxes.map(b => b.y)) - 14") && !SRC.includes("尚未接单") && !SRC.includes("拖入箱内"));
 ok("M10b pack canvas drag disabled", !SRC.includes("packCanvas.onpointerdown") && !SRC.includes("packCanvas.onpointermove"));
 // ── M11 时间系统 + 大厅扩容 + 去重置按钮 ──
@@ -311,7 +311,7 @@ ok("M14 cloud save wired", SRC.includes("function buildSaveSnapshot()") && SRC.i
 ok("M14 cloud gate blocks on read failure", SRC.includes("cloud-dialog") && SRC.includes('id="cloud-local"') && SRC.includes("cloudLocalOnly"));
 ok("M14 rewarded video only grants on ok", SRC.includes('showRewardedVideo({ source: "ad_income" })') && SRC.includes("finishAdReward()"));
 ok("M14 status bar safe top", SRC.includes("applyStatusBarSafeTop") && OV.includes("--sat"));
-ok("M14 server date for daily reset", SRC.includes("let serverDateKey") && SRC.includes("const todayKey = () => serverDateKey") && SRC.includes("getPublicInfo"));
+ok("M14 server date sync kept", SRC.includes("let serverDateKey") && SRC.includes("getPublicInfo") && SRC.includes("syncServerDate"));
 ok("M14 platform assets exist", ["game-progress", "game-rewarded-video", "game-status-bar", "game-public-info"].every((n) => fs.existsSync(path.join(ROOT, `local/assets/${n}-bridge.js`)) && fs.existsSync(path.join(ROOT, `local/assets/${n}-platform.js`))));
 // ── M15 双箱与多车型 UI 适配 ──
 ok("M15 pack view adapts to box count/level", SRC.includes("const boxes = packBoxes.length ? packBoxes : boxLayout();") && SRC.includes("const viewW = packWidth();") && SRC.includes("v.viewW} / ${v.viewH") && SRC.includes("if (level !== lastAspectLevel)"));
@@ -323,7 +323,7 @@ ok("M16/M17 save migrates by vehicle name", SRC.includes("LEGACY_VEHICLE_NAMES_2
 ok("M16 car rider art branch", SRC.includes("const car = level >= 29") && SRC.includes("车顶货箱"));
 // ── M17 等级细分 + 广告收益 100 ──
 ok("M17 41-level ladder", /name: "终极超跑"/.test(SRC) && /name: "赛道跑车"/.test(SRC) && /name: "重型巡航摩托"/.test(SRC) && /name: "行政轿车"/.test(SRC));
-ok("M17 ad reward is 100", SRC.includes("const AD_MONEY = 100") && SRC.includes("AD_DAILY_LIMIT = 3"));
+ok("M17 ad reward is 100", SRC.includes("const AD_MONEY = 100") && SRC.includes("不限次数 · 完整看完广告即到账"));
 ok("streak & routeMode persisted", SRC.includes("streak,") && SRC.includes("routeMode: lastRouteMode"));
 ok("playtest exposes step/pause", SRC.includes("step: (n, dtMs") && SRC.includes("pause: ()"));
 

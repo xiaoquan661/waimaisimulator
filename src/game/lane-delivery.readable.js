@@ -270,13 +270,10 @@ coinChip.className = "ld-coin-chip";
 coinChip.innerHTML = '<span class="ld-coin-ic" aria-hidden="true">¥</span>';
 coinChip.append(document.querySelector("#money"));
 document.querySelector("header").prepend(coinChip);
-// M17：金币旁"＋"→ 收益弹窗：看广告领收益，每个游戏日最多 3 次、每次 +¥100（日期翻篇自动重置）
-const AD_MONEY = 100, AD_DAILY_LIMIT = 3, AD_SECONDS = 3;
-// M14：每日边界优先用服务器日期（Lamps 公共信息），拿不到时回退本机日期
+// M18：看广告收益不限次数（每次仍需完整看完广告），单次 +¥100
+const AD_MONEY = 100, AD_SECONDS = 3;
+// M14：服务器日期（Lamps 公共信息）仍用于平台侧日期对齐；M18 广告已不限次数，不再需要每日边界。
 let serverDateKey = "";
-const todayKey = () => serverDateKey || new Date().toDateString();
-let adDay = savedGame.adDay === todayKey() ? savedGame.adDay : "";
-let adCount = savedGame.adDay === todayKey() ? Math.min(AD_DAILY_LIMIT, savedGame.adCount || 0) : 0;
 let adWatching = false;
 const coinPlus = document.createElement("button");
 coinPlus.id = "money-plus";
@@ -287,7 +284,7 @@ coinChip.append(coinPlus);
 const adDialog = document.createElement("dialog");
 adDialog.id = "dialog-ad";
 adDialog.setAttribute("aria-label", "今日收益");
-adDialog.innerHTML = `<div class="dialog-head"><h2>今日收益</h2><button aria-label="关闭今日收益" data-close>✕</button></div><div class="ld-ad-content"><p>看一段广告，领取 <b>+¥${AD_MONEY}</b> 收益。</p><small>每个游戏日最多 ${AD_DAILY_LIMIT} 次 · 今日剩余 <b id="ad-left">${AD_DAILY_LIMIT}</b> 次</small><button id="ad-watch">▶ 看广告 · 领 ¥${AD_MONEY}</button><small class="ld-ad-note">收益直接计入左上角金币</small></div>`;
+adDialog.innerHTML = `<div class="dialog-head"><h2>今日收益</h2><button aria-label="关闭今日收益" data-close>✕</button></div><div class="ld-ad-content"><p>看一段广告，领取 <b>+¥${AD_MONEY}</b> 收益。</p><small>不限次数 · 完整看完广告即到账</small><button id="ad-watch">▶ 看广告 · 领 ¥${AD_MONEY}</button><small class="ld-ad-note">收益直接计入左上角金币</small></div>`;
 document.body.append(adDialog);
 adDialog.querySelector("[data-close]").onclick = () => adDialog.close();
 adDialog.onclick = e => {
@@ -300,17 +297,10 @@ adDialog.addEventListener("cancel", e => {
   adDialog.close();
 });
 const adWatchBtn = adDialog.querySelector("#ad-watch");
-const adLeftEl = adDialog.querySelector("#ad-left");
 function refreshAdState() {
-  if (adDay !== todayKey()) {
-    adDay = todayKey();
-    adCount = 0;
-  }
-  const left = Math.max(0, AD_DAILY_LIMIT - adCount);
-  adLeftEl.textContent = String(left);
-  adWatchBtn.disabled = adWatching || left <= 0;
+  adWatchBtn.disabled = adWatching;
   if (!adWatching) {
-    adWatchBtn.textContent = left > 0 ? `▶ 看广告 · 领 ¥${AD_MONEY}` : "今日收益已领完";
+    adWatchBtn.textContent = `▶ 看广告 · 领 ¥${AD_MONEY}`;
   }
 }
 coinPlus.onclick = () => {
@@ -319,8 +309,6 @@ coinPlus.onclick = () => {
 };
 function finishAdReward() {
   adWatching = false;
-  adDay = todayKey();
-  adCount++;
   money += AD_MONEY;
   renderAll();
   refreshAdState();
@@ -328,7 +316,7 @@ function finishAdReward() {
 }
 adWatchBtn.onclick = async () => {
   refreshAdState();
-  if (adWatching || adCount >= AD_DAILY_LIMIT) {
+  if (adWatching) {
     return;
   }
   adWatching = true;
@@ -912,6 +900,7 @@ rewardDialog.setAttribute("aria-label", "送达奖励");
 document.body.append(rewardDialog);
 const rewardQueue = [];
 let rewardShowing = false;
+let rewardAnimToken = 0; // M18：免责卡抵扣时作废进行中的"净收益"数数动画
 function queueReward(order, fee) {
   rewardQueue.push({
     order,
@@ -933,7 +922,12 @@ function showNextReward() {
     fee
   } = rewardQueue.shift();
   const latePenalty = order.lateRealMin ? Math.round(order.fee * 0.04 * Math.min(order.lateRealMin, 18.75)) : 0;
-  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${order.lateMin && !order.indemnity ? `<div class="row"><span>超时 ${order.lateMin} 分钟（每 1 小时 -4%）</span><b>− ¥${latePenalty}</b></div>` : ""}${order.indemnity ? `<div class="row"><span>免责卡生效</span><b>超时/撒漏已免</b></div>` : ""}${equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含 +20%</b></div>` : ""}${order.streakBonus > 0 ? `<div class="row"><span>连击加成 +${Math.round((order.streakMult - 1) * 100)}%</span><b>+ ¥${order.streakBonus}</b></div>` : ""}${order.tip ? `<div class="row"><span>准时小费</span><b>+ ¥${order.tip}</b></div>` : ""}${order.loadBonus ? `<div class="row"><span>装载奖励（铺箱 ${order.packScore}★）</span><b>+ ¥${order.loadBonus}</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div><div class="row"><span>倾倒赔偿</span><b>− ¥${order.compensation || 0}</b></div>${order.compSaved && !order.indemnity ? `<div class="row"><span>封顶免赔（−60%上限外）</span><b>已减免 ¥${order.compSaved}</b></div>` : ""}<div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p><button id="claim-reward">收下奖励</button></div>`;
+  // M18：本单可被免责卡挽回的扣款 = 超时差额 + 已扣赔偿。
+  const lateRefund = Math.max(0, (order.fullGross || 0) - (order.grossFee ?? fee));
+  const waivable = lateRefund + (order.compensation || 0);
+  const lateRow = order.lateMin ? `<div class="row" data-row="late"><span>超时 ${order.lateMin} 分钟（每 1 小时 -4%）</span><b data-late-amount>− ¥${latePenalty}</b></div>` : "";
+  const compRow = `<div class="row" data-row="comp"><span>倾倒赔偿</span><b data-comp-amount>− ¥${order.compensation || 0}</b></div>`;
+  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${lateRow}${equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含 +20%</b></div>` : ""}${order.streakBonus > 0 ? `<div class="row"><span>连击加成 +${Math.round((order.streakMult - 1) * 100)}%</span><b>+ ¥${order.streakBonus}</b></div>` : ""}${order.tip ? `<div class="row"><span>准时小费</span><b>+ ¥${order.tip}</b></div>` : ""}${order.loadBonus ? `<div class="row"><span>装载奖励（铺箱 ${order.packScore}★）</span><b>+ ¥${order.loadBonus}</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div>${compRow}${order.compSaved ? `<div class="row"><span>封顶免赔（−60%上限外）</span><b>已减免 ¥${order.compSaved}</b></div>` : ""}<div class="row" data-row="waive" hidden><span>🧾 免责卡抵扣</span><b data-waive-amount>+ ¥0</b></div><div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p>${waivable > 0 ? `<button id="waive-reward" class="ld-waive-btn"${indemnityCards > 0 ? "" : " disabled"}>${indemnityCards > 0 ? `🧾 可使用 · 免去本单扣款 ¥${waivable}` : `🧾 免责卡不足 · ¥${INDEMNITY_PRICE} 可购买`}</button>` : ""}<button id="claim-reward">收下奖励</button></div>`;
   const claimRewardElement = rewardDialog.querySelector("#claim-reward");
   claimRewardElement.disabled = true;
   setTimeout(() => {
@@ -942,17 +936,72 @@ function showNextReward() {
     }
   }, 450);
   rewardDialog.showModal();
+  // M18：免责卡抵扣后需立即停止"净收益"数数动画并把总额设为最新值。
+  const animToken = ++rewardAnimToken;
+  const totalEl = rewardDialog.querySelector(".reward-total span");
   const T = performance.now();
-  const f = rewardDialog.querySelector(".reward-total span");
   function e(l) {
+    if (animToken !== rewardAnimToken) {
+      return;
+    }
     const s = Math.min((l - T) / 700, 1);
-    f.textContent = Math.round(fee * (1 - (1 - s) ** 3));
+    totalEl.textContent = Math.round(fee * (1 - (1 - s) ** 3));
     if (s < 1 && rewardDialog.open) {
       requestAnimationFrame(e);
     }
   }
   requestAnimationFrame(e);
-  rewardDialog.querySelector("button").onclick = () => rewardDialog.close();
+  const waiveBtn = rewardDialog.querySelector("#waive-reward");
+  if (waiveBtn) {
+    waiveBtn.onclick = () => {
+      if (order.indemnity) {
+        return;
+      }
+      const refund = Math.max(0, (order.fullGross || 0) - (order.grossFee ?? fee)) + (order.compensation || 0);
+      if (refund <= 0) {
+        return;
+      }
+      if (indemnityCards <= 0) {
+        return toast(`免责卡不足 · ¥${INDEMNITY_PRICE} 可购买`);
+      }
+      indemnityCards--;
+      order.indemnity = true;
+      order.netFee = (order.netFee ?? fee) + refund;
+      order.compensation = 0;
+      order.compSaved = 0;
+      money += refund;
+      rewardAnimToken++;
+      totalEl.textContent = String(order.netFee);
+      const lateAmt = rewardDialog.querySelector("[data-late-amount]");
+      if (lateAmt) {
+        lateAmt.textContent = "− ¥0（已免）";
+      }
+      const compAmt = rewardDialog.querySelector("[data-comp-amount]");
+      if (compAmt) {
+        compAmt.textContent = "− ¥0（已免）";
+      }
+      const waiveRow = rewardDialog.querySelector('[data-row="waive"]');
+      if (waiveRow) {
+        waiveRow.hidden = false;
+        const b = waiveRow.querySelector("[data-waive-amount]");
+        if (b) {
+          b.textContent = `+ ¥${refund}`;
+        }
+      }
+      const balance = rewardDialog.querySelector(".reward-balance");
+      if (balance) {
+        balance.textContent = `收入已到账 · 当前余额 ¥${money.toFixed(0)}`;
+      }
+      waiveBtn.disabled = true;
+      waiveBtn.textContent = "✓ 已使用免责卡 · 本单扣款已免";
+      renderAll();
+      refreshIndemnityState();
+      void submitLbScore(true);
+      flushSave();
+      toast(`🧾 免责卡已抵扣 +¥${refund}`);
+    };
+  }
+  claimRewardElement.onclick = () => rewardDialog.close();
 }
 rewardDialog.addEventListener("close", () => {
   if (rewardShowing) {
@@ -989,10 +1038,7 @@ function buildSaveSnapshot() {
     gameSpeed,
     gameSec,
     indemnityCards,
-    indemnity: tripIndemnity,
     mapZoom,
-    adDay,
-    adCount,
     riderPos,
     travel: isTraveling,
     resting,
@@ -1431,7 +1477,6 @@ function acceptOrder(p) {
 // 初始 1 张，¥30 可购；数量与"本程已启用"状态随存档持久化。
 const INDEMNITY_PRICE = 30;
 let indemnityCards = Math.max(0, Math.round(savedGame.indemnityCards ?? 1));
-let tripIndemnity = !!savedGame.indemnity;
 // M7：游戏速度档（1×/2×/3×）——声明提前到使用它的 UI 块之前（TDZ）。
 let gameSpeed = [1, 2, 3].includes(savedGame.gameSpeed) ? savedGame.gameSpeed : 1;
 // M6-C/M6-B 决策参数（单一真源，verify/extract 引用同值）
@@ -1444,11 +1489,12 @@ const LOAD_BONUS_RATE = 0.05;
 // 赔偿封顶（公平性）：倾倒赔偿最多吃掉本单毛收入的 60%，杜绝"送一单反而倒欠钱"
 // （实测曾出现净结算 −¥32）。净收入地板 = 0.4×gross ≥ 0，天然非负。
 const COMP_CAP = 0.6;
-// M10：免责卡弹窗（底部"免责卡"按钮打开）：查看/使用/购买；途中使用后本程免扣款。
+// M18：免责卡改为"结算时抵扣"——每次送达奖励弹窗内出现「可使用」按钮，
+// 点击后免去本单因超时扣款与撒漏赔偿造成的损失；卡本身仍在底部弹窗查看/购买。
 const indemnityDialog = document.createElement("dialog");
 indemnityDialog.id = "dialog-indemnity";
 indemnityDialog.setAttribute("aria-label", "免责卡");
-indemnityDialog.innerHTML = `<div class="dialog-head"><h2>免责卡</h2><button aria-label="关闭免责卡" data-close>✕</button></div><div class="ld-card-content"><p>持有 <b id="indemnity-count">0</b> 张</p><small>配送途中使用：本程<b>超时扣款</b>与<b>撒漏赔偿</b>全免（连击与小费规则不变）。</small><button id="indemnity-use">🧾 使用一张 · 本程免责</button><button id="indemnity-buy">＋ 购买 ¥${INDEMNITY_PRICE}</button><small class="ld-card-note" id="indemnity-note"></small></div>`;
+indemnityDialog.innerHTML = `<div class="dialog-head"><h2>免责卡</h2><button aria-label="关闭免责卡" data-close>✕</button></div><div class="ld-card-content"><p>持有 <b id="indemnity-count">0</b> 张</p><small>每次配送<b>结算弹窗</b>内点击「可使用」，即可免去本单<b>超时扣款</b>与<b>撒漏赔偿</b>（每单最多用一张）。</small><button id="indemnity-buy">＋ 购买 ¥${INDEMNITY_PRICE}</button><small class="ld-card-note" id="indemnity-note"></small></div>`;
 document.body.append(indemnityDialog);
 indemnityDialog.querySelector("[data-close]").onclick = () => indemnityDialog.close();
 indemnityDialog.onclick = e => {
@@ -1461,38 +1507,17 @@ indemnityDialog.addEventListener("cancel", e => {
   indemnityDialog.close();
 });
 const indemnityCountEl = indemnityDialog.querySelector("#indemnity-count");
-const indemnityUseBtn = indemnityDialog.querySelector("#indemnity-use");
 const indemnityBuyBtn = indemnityDialog.querySelector("#indemnity-buy");
 const indemnityNoteEl = indemnityDialog.querySelector("#indemnity-note");
 function refreshIndemnityState() {
   indemnityCountEl.textContent = String(indemnityCards);
-  indemnityUseBtn.disabled = !isTraveling || !route.length || tripIndemnity || indemnityCards <= 0;
-  indemnityUseBtn.textContent = tripIndemnity ? "✓ 本程已启用免责" : "🧾 使用一张 · 本程免责";
   indemnityBuyBtn.disabled = money < INDEMNITY_PRICE;
-  indemnityNoteEl.textContent = tripIndemnity ? "本程超时与撒漏不会扣钱" : isTraveling && route.length ? "现在使用，本程立即生效" : "上路后才能使用";
-}
-function useIndemnityCard() {
-  if (!isTraveling || !route.length) {
-    return toast("上路后才能使用免责卡");
-  }
-  if (tripIndemnity) {
-    return toast("本程已启用免责");
-  }
-  if (indemnityCards <= 0) {
-    return toast(`免责卡不足 · ¥${INDEMNITY_PRICE} 可购买`);
-  }
-  indemnityCards--;
-  tripIndemnity = true;
-  renderAll();
-  refreshIndemnityState();
-  toast("🧾 本程免责已生效 · 超时与撒漏不扣钱");
-  flushSave();
+  indemnityNoteEl.textContent = indemnityCards > 0 ? "结算时如遇超时/撒漏扣款，可点「可使用」抵扣" : "暂无免责卡，购买后结算时即可使用";
 }
 qs("#indemnity").onclick = () => {
   refreshIndemnityState();
   openDialog("indemnity");
 };
-indemnityUseBtn.onclick = useIndemnityCard;
 indemnityBuyBtn.onclick = () => {
   if (money < INDEMNITY_PRICE) {
     return toast("收入不足，买不了免责卡");
@@ -2040,7 +2065,7 @@ function renderAll() {
   qs("#equipment").textContent = equipmentLevel < 2 ? `${EQUIPMENT[equipmentLevel].name} · ${EQUIPMENT[equipmentLevel].desc}　¥${EQUIPMENT[equipmentLevel].price}` : "✓ 保温与减震已配齐";
   const indBtn = qs("#indemnity");
   if (indBtn) {
-    indBtn.textContent = tripIndemnity ? "🧾 已免责 · 本程" : `🧾 免责卡 ×${indemnityCards}`;
+    indBtn.textContent = `🧾 免责卡 ×${indemnityCards}`;
   }
   updateStreakChip();
   qs("#orders").innerHTML = availableOrders.map(P => {
@@ -2392,17 +2417,18 @@ function processArrival(T) {
     T.o.lateRealMin = lateRealMin;
     // M11b：lateMin 改为"游戏分钟"用于展示（与时钟同源）；扣款公式仍按现实分钟，经济手感不变
     T.o.lateMin = Math.ceil(lateSec < 0 ? -lateSec * GAME_MINUTES_PER_SEC : 0);
-    // M10：本程免责卡生效 → 超时扣款与撒漏赔偿全免（原始数值仍记录，结算弹窗说明用）
-    const waived = tripIndemnity;
-    T.o.indemnity = waived;
-    const lateFactor = waived ? 1 : Math.max(0.25, 1 - 0.04 * lateRealMin);
+    // M18：免责卡不再在途中使用，改为结算弹窗内一次性抵扣（记录原始毛收入用于退款计算）。
+    T.o.indemnity = false;
+    const lateFactor = Math.max(0.25, 1 - 0.04 * lateRealMin);
     const base = T.o.fee * lateFactor * (equipmentLevel >= 1 ? 1.2 : 1);
     T.o.streakMult = streakMult();
     const gross = Math.round(base * T.o.streakMult);
     T.o.streakBonus = gross - Math.round(base);
+    // 若本单用免责卡：毛收入按不扣超时计算（退款 = fullGross − gross + 赔偿）。
+    T.o.fullGross = Math.round(T.o.fee * (equipmentLevel >= 1 ? 1.2 : 1) * T.o.streakMult);
     // 公平性：赔偿封顶毛收入 60%，并记录"封顶免赔额"透明化；净收入恒 ≥ 0.4×gross ≥ 0。
-    T.o.compensation = waived ? 0 : Math.min(compRaw, Math.round(gross * COMP_CAP));
-    T.o.compSaved = waived ? compRaw : compRaw - T.o.compensation;
+    T.o.compensation = Math.min(compRaw, Math.round(gross * COMP_CAP));
+    T.o.compSaved = compRaw - T.o.compensation;
     const clean = T.o.lateMin === 0 && compRaw === 0;
     T.o.tip = clean && T.o.maxTilt < T.o.tolerance * 0.5 ? Math.round(T.o.value * TIP_RATE) : 0;
     const c = gross - T.o.compensation + T.o.tip + (T.o.loadBonus || 0);
@@ -2427,7 +2453,6 @@ function finishRoute() {
   isTraveling = false;
   tripBumpMult = 1;
   tripSpeedMult = 1;
-  tripIndemnity = false;
   closeEventCard();
   renderAll();
   dispatchNext();
@@ -2833,7 +2858,6 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
   canFitCount: (k, n) => canFitRects(Array.from({ length: n }, () => ({ w: FOODS[k].w, h: FOODS[k].h }))),
   // M6：绕过选路卡直接出发（自动化测试/辅助流程用）。
   depart: mode => startDeliveryTravel(mode || "fast"),
-  useIndemnity: () => useIndemnityCard(),
   grantIndemnity: n => {
     indemnityCards += Math.max(0, Math.round(Number(n) || 0));
     renderAll();
@@ -2939,7 +2963,6 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     stamina,
     resting,
     indemnityCards,
-    indemnity: tripIndemnity,
     gameSpeed,
     mapZoom,
     tripMode: lastRouteMode,

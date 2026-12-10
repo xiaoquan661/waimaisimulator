@@ -23,8 +23,7 @@
       "hour": 6,
       "rush": false,
       "speed": 1,
-      "cards": 1,
-      "indemnity": false
+      "cards": 1
     },
     "600": {
       "money": 0,
@@ -59,8 +58,7 @@
       "hour": 6,
       "rush": false,
       "speed": 2,
-      "cards": 1,
-      "indemnity": false
+      "cards": 1
     },
     "2400": {
       "money": 0,
@@ -95,8 +93,7 @@
       "hour": 7,
       "rush": false,
       "speed": 3,
-      "cards": 0,
-      "indemnity": true
+      "cards": 1
     },
     "5400": {
       "money": 27,
@@ -124,8 +121,7 @@
       "hour": 10,
       "rush": false,
       "speed": 3,
-      "cards": 0,
-      "indemnity": false
+      "cards": 1
     },
     "6000": {
       "money": 55,
@@ -145,8 +141,7 @@
       "hour": 10,
       "rush": false,
       "speed": 3,
-      "cards": 0,
-      "indemnity": false
+      "cards": 1
     },
     "6600": {
       "money": 55,
@@ -166,8 +161,7 @@
       "hour": 11,
       "rush": true,
       "speed": 3,
-      "cards": 0,
-      "indemnity": false
+      "cards": 1
     },
     "7800": {
       "money": 55,
@@ -187,8 +181,7 @@
       "hour": 12,
       "rush": true,
       "speed": 3,
-      "cards": 0,
-      "indemnity": false
+      "cards": 1
     },
     "9600": {
       "money": 55,
@@ -208,8 +201,7 @@
       "hour": 13,
       "rush": true,
       "speed": 3,
-      "cards": 0,
-      "indemnity": false
+      "cards": 1
     },
     "10200": {
       "money": 55,
@@ -229,8 +221,7 @@
       "hour": 14,
       "rush": false,
       "speed": 3,
-      "cards": 0,
-      "indemnity": false
+      "cards": 1
     }
   }
 }

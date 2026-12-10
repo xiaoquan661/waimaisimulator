@@ -303,12 +303,23 @@ main > .packing .pickup-flight {
   font-weight: 800;
   cursor: pointer;
 }
-#indemnity-use {
+/* M18：结算弹窗内的免责卡抵扣按钮 */
+.reward-details .row[hidden] {
+  display: none !important;
+}
+.ld-waive-btn {
+  display: block;
+  width: 100%;
+  margin: 10px 0 8px;
+  padding: 12px;
   border: 2px solid #c19e61;
+  border-radius: 12px;
   background: #fff3d0;
   color: #7a5c22;
+  font-weight: 800;
+  cursor: pointer;
 }
-#indemnity-use:disabled {
+.ld-waive-btn:disabled {
   opacity: .55;
   cursor: default;
 }

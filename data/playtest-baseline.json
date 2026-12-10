@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-10T06:09:36.006Z",
+    "recordedAt": "2026-12-10T06:41:50.250Z",
     "viewport": {
       "width": 1280,
       "height": 900
@@ -28,7 +28,6 @@
     "stamina": 100,
     "resting": false,
     "indemnityCards": 1,
-    "indemnity": false,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -40,7 +39,7 @@
   "initialDom": {
     "money": "0",
     "done": "00",
-    "progress": "1/27 · 下一站 滑板车¥0 / 18速度提升 29% · 稳定 38% · 1 箱 · 按当前单均 ¥27 还需约 1 单",
+    "progress": "1/41 · 下一站 滑板车¥0 / 18速度提升 29% · 稳定 38% · 1 箱 · 按当前单均 ¥27 还需约 1 单",
     "upgrade": "升级为滑板车　 ¥18",
     "equipment": "保温内胆 · 配送费 +20%　¥40",
     "packAspect": "312 / 169",
@@ -87,7 +86,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 122.92152583333323,
+      "x": 123.08421166666656,
       "y": 90
     },
     "heading": 0,
@@ -105,10 +104,9 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.80523161111103,
+    "stamina": 99.79438588888881,
     "resting": false,
     "indemnityCards": 1,
-    "indemnity": false,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -120,7 +118,7 @@
   "acceptedDom": {
     "money": "0",
     "done": "00",
-    "progress": "1/27 · 下一站 滑板车¥0 / 18速度提升 29% · 稳定 38% · 1 箱 · 按当前单均 ¥27 还需约 1 单",
+    "progress": "1/41 · 下一站 滑板车¥0 / 18速度提升 29% · 稳定 38% · 1 箱 · 按当前单均 ¥27 还需约 1 单",
     "upgrade": "升级为滑板车　 ¥18",
     "equipment": "保温内胆 · 配送费 +20%　¥40",
     "packAspect": "312 / 169",
@@ -167,7 +165,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 136.72157083333332,
+      "x": 136.72157083333323,
       "y": 90
     },
     "heading": 0,
@@ -185,10 +183,9 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 98.88522861111058,
+    "stamina": 98.88522861111066,
     "resting": false,
     "indemnityCards": 1,
-    "indemnity": false,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -229,7 +226,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 145.48907083333353,
+      "x": 145.48907083333336,
       "y": 90
     },
     "heading": 0,
@@ -247,10 +244,9 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 98.30072861111032,
+    "stamina": 98.3007286111104,
     "resting": false,
     "indemnityCards": 1,
-    "indemnity": false,
     "gameSpeed": 3,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -291,7 +287,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 160.9120775000005,
+      "x": 162.43957083333368,
       "y": 90
     },
     "heading": 0,
@@ -309,10 +305,9 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 97.27252816666538,
+    "stamina": 97.17069527777655,
     "resting": false,
     "indemnityCards": 1,
-    "indemnity": false,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
