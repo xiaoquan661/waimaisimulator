@@ -180,13 +180,13 @@ growthZone.className = "growth-zone";
 growthZone.append(document.querySelector("#rider-progress"), document.querySelector("#up"), document.querySelector("#equipment"));
 riderPanel.append(growthZone);
 upgradePanel.hidden = true;
-// M8：骑手立绘/成长/小贴士移入隐藏 vault——DOM 引用与渲染逻辑全部保留，入口按后续需求接回
+// M8b：背包（骑手立绘/成长/装备）直接放在主屏地图下方；升级冗余面板与小贴士仍在隐藏 vault
 const vault = document.createElement("div");
 vault.id = "ui-vault";
 vault.hidden = true;
 const tipsEl = mainElement.querySelector("aside p.muted");
-vault.append(riderPanel, upgradePanel, tipsEl);
-mainElement.replaceChildren(mapPanel, vault);
+vault.append(upgradePanel, tipsEl);
+mainElement.replaceChildren(mapPanel, riderPanel, vault);
 // M8：资产上移到 header 左上角，金币 + 数字（#money 本体迁移，渲染逻辑不变）
 const coinChip = document.createElement("div");
 coinChip.className = "ld-coin-chip";
@@ -557,8 +557,10 @@ mapShell.className = "map-shell";
 mapScroller.before(mapShell);
 mapShell.append(mapScroller, locateButton);
 function centerMapOn(p) {
-  mapScroller.scrollLeft = p.x * 0.5 - mapScroller.clientWidth / 2;
-  mapScroller.scrollTop = p.y * 0.5 - mapScroller.clientHeight / 2;
+  // M8b：画布改为保持原比例显示，缩放不再是写死的 0.5，按实际渲染宽度换算
+  const s = mapCanvas.clientWidth / mapCanvas.width || 0.5;
+  mapScroller.scrollLeft = p.x * s - mapScroller.clientWidth / 2;
+  mapScroller.scrollTop = p.y * s - mapScroller.clientHeight / 2;
 }
 mapScroller.onpointerdown = p => {
   followRider = false;

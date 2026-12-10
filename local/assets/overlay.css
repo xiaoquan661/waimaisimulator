@@ -109,6 +109,30 @@ main > .panel {
 #ui-vault {
   display: none !important;
 }
+/* M8b：地图保持画布原比例（1800:1040），不再被 width/height:100% 拉伸。
+   画布高度撑满容器、宽度按比例外溢——横向平移沿用既有 mapScroller 滚动/跟随机逻辑，
+   原版把滚动样式只写在 #dialog-delivery .map 上，主屏需要自带一份。 */
+main > .panel .map {
+  height: min(64vh, 620px);
+  overflow: auto;
+  touch-action: none;
+  cursor: grab;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+main > .panel .map:active {
+  cursor: grabbing;
+}
+main > .panel .map canvas {
+  width: auto;
+  height: 100%;
+  display: block;
+}
+/* M8b：背包面板跟在地图下方。页面滚动由原版 #app{height:100dvh;overflow:auto} 承担。 */
+main > .rider-panel {
+  width: 100%;
+  margin-top: 12px;
+}
 header {
   flex-wrap: wrap;
 }
