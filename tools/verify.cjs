@@ -265,8 +265,10 @@ check("reload restored fee", BASE.reloaded.active[0]?.fee, BASE.accepted.active[
 // stamina 会自然下降 ~1-2 点；失档时会是 100 或 0，仍能区分。
 check("reload stamina close", Math.abs(BASE.reloaded.stamina - BASE.moving.stamina) < 6, true);
 function kindOf(base) {
+  const row = base.accepted.active[0];
+  if (typeof row.k === "number") return row.k; // M14：快照直接带 k，不再靠店名反查（店名可能缺省）
   const map = { "巷口饭堂": 0, "小林寿司": 1, "暖暖咖啡": 2, "意面研究所": 3, "一颗披萨": 4 };
-  return map[base.accepted.active[0].name] ?? 0;
+  return map[row.name] ?? 0;
 }
 
 // ── M4 机制：高峰 / 连击 / 小费 ──
@@ -301,6 +303,14 @@ ok("M13 leaderboard entry + dialog", SRC.includes('lbButton.id = "leaderboard"')
 ok("M13 leaderboard degrades locally", SRC.includes("function lampsHostAvailable()") && SRC.includes("window.parent !== window"));
 ok("M13 title text removed", !SRC.includes("<h1>") && !SRC.includes("LANE DELIVERY"));
 ok("M13 leaderboard css", OV.includes(".ld-lb-btn") && OV.includes(".ld-lb-list"));
+// ── M14 平台能力：云存档 / 激励视频 / 状态栏 / 服务器时间 ──
+ok("M14 platform scripts wired in order", LOCAL_HTML.indexOf("game-progress-bridge.js") < LOCAL_HTML.indexOf("game-progress-platform.js") && LOCAL_HTML.indexOf("game-rewarded-video-bridge.js") < LOCAL_HTML.indexOf("game-rewarded-video-platform.js") && LOCAL_HTML.indexOf("game-status-bar-bridge.js") < LOCAL_HTML.indexOf("game-status-bar-platform.js") && LOCAL_HTML.indexOf("game-public-info-bridge.js") < LOCAL_HTML.indexOf("game-public-info-platform.js") && LOCAL_HTML.includes("viewport-fit=cover"));
+ok("M14 cloud save wired", SRC.includes("function buildSaveSnapshot()") && SRC.includes("function queueCloudSave()") && SRC.includes("async function initCloudSave()") && SRC.includes("getGameProgress()") && SRC.includes("saveGameProgress(snapshot)"));
+ok("M14 cloud gate blocks on read failure", SRC.includes("cloud-dialog") && SRC.includes('id="cloud-local"') && SRC.includes("cloudLocalOnly"));
+ok("M14 rewarded video only grants on ok", SRC.includes('showRewardedVideo({ source: "ad_income" })') && SRC.includes("finishAdReward()"));
+ok("M14 status bar safe top", SRC.includes("applyStatusBarSafeTop") && OV.includes("--sat"));
+ok("M14 server date for daily reset", SRC.includes("let serverDateKey") && SRC.includes("const todayKey = () => serverDateKey") && SRC.includes("getPublicInfo"));
+ok("M14 platform assets exist", ["game-progress", "game-rewarded-video", "game-status-bar", "game-public-info"].every((n) => fs.existsSync(path.join(ROOT, `local/assets/${n}-bridge.js`)) && fs.existsSync(path.join(ROOT, `local/assets/${n}-platform.js`))));
 ok("streak & routeMode persisted", SRC.includes("streak,") && SRC.includes("routeMode: lastRouteMode"));
 ok("playtest exposes step/pause", SRC.includes("step: (n, dtMs") && SRC.includes("pause: ()"));
 

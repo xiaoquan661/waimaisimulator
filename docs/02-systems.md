@@ -368,6 +368,23 @@ streak= 准时且原始零损 ? +1 : 0（顺路/退单不计入连击增长）
   在抽屉「日志」里可看到 `submitLeaderboardScore / getLeaderboard / getMyLeaderboardRecord / getLeaderboardInfo`
   均成功，榜单中可见本地玩家。
 
+### 11.12 平台能力扩展（M14）
+
+- **云存档（进度）**：`buildSaveSnapshot()` 统一生成存档对象，`saveGame()` 同步写 localStorage 并
+  排队云写（≥3 秒合并、单飞，仅在 `cloudReady` 后）。启动时 `initCloudSave()`：
+  - 云端有档且与本机不同 → 写入本机缓存并重载一次（sessionStorage 防循环）；
+  - 云端无档 → 把本机进度作为初始云档上传；
+  - 云读失败 → 弹出不可 ESC 关闭的闸门弹窗（重试 / 只用本机），读取成功或玩家明确选择后才继续。
+- **激励视频**：金币「＋」→ 今日收益弹窗的看广告按钮改为 `LampsGame.showRewardedVideo({ source: "ad_income" })`，
+  仅 `ok === true` 才 +¥15；失败展示 `message`，2005 进行中不重试；本地顶层仍保留 3 秒模拟倒计时。
+- **状态栏安全区**：引入 status-bar bridge/platform（自动写 `--sat`），header 顶部
+  `padding-top: calc(var(--sat, 0px) + 12px)`；`viewport-fit=cover`；转屏/resize 重新调用
+  `applyStatusBarSafeTop()`。
+- **服务器时间**：`getPublicInfo().data.timestamp` 换算日期键作为每日边界（广告次数等），
+  失败回退本机日期；不再用 `Date.now()` 冒充服务器时间。
+- **devtool 实测**：`--sat=44px`、`getGameProgress/saveGameProgress/getStatusBarInfo/getPublicInfo`
+  全部 success；看完广告（ok:true）+¥15；清空本机存档重载后从云端恢复（gameSpeed=3 复原）。
+
 ### 11.8 为什么不做成手动驾驶
 
 手动化（见 `m5-manual-drive` 分支）把镜头移向驾驶、门槛陡增、调参无底洞，且偏离本作

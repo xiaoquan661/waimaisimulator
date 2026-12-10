@@ -1,10 +1,4 @@
-/*
- * 巷里速递 / Lane Delivery — 可读源码
- * 原发布包: https://g-f1c4d388-9694-4a14-b6cc-91b596fa7e39.ohmygame.zone/
- * 作者: 刘宇 · 仅用于本地学习与分析，请勿再分发。
- * 由 Wakaru 1.18.0 反编译 + Babel 绑定级语义重命名生成。
- * 物理引擎: matter-js (src/game/vendor/matter.js)
- */
+
 import { Engine, Bodies, Body, Composite, Constraint, Matter as Rt } from "./vendor/matter.js";
 // Vite modulepreload polyfill 已移除：本地为单入口 ESM，无动态 preload，原实现只留一个常驻 MutationObserver。
 function renderCityMap(image) {
@@ -258,7 +252,9 @@ coinChip.append(document.querySelector("#money"));
 document.querySelector("header").prepend(coinChip);
 // M9：金币旁"＋"→ 收益弹窗：看广告领收益，每个游戏日最多 3 次、每次 +¥15（日期翻篇自动重置）
 const AD_MONEY = 15, AD_DAILY_LIMIT = 3, AD_SECONDS = 3;
-const todayKey = () => new Date().toDateString();
+// M14：每日边界优先用服务器日期（Lamps 公共信息），拿不到时回退本机日期
+let serverDateKey = "";
+const todayKey = () => serverDateKey || new Date().toDateString();
 let adDay = savedGame.adDay === todayKey() ? savedGame.adDay : "";
 let adCount = savedGame.adDay === todayKey() ? Math.min(AD_DAILY_LIMIT, savedGame.adCount || 0) : 0;
 let adWatching = false;
@@ -301,30 +297,55 @@ coinPlus.onclick = () => {
   refreshAdState();
   openDialog("ad");
 };
-adWatchBtn.onclick = () => {
+function finishAdReward() {
+  adWatching = false;
+  adDay = todayKey();
+  adCount++;
+  money += AD_MONEY;
+  renderAll();
+  refreshAdState();
+  toast(`广告收益 +¥${AD_MONEY}`);
+}
+adWatchBtn.onclick = async () => {
   refreshAdState();
   if (adWatching || adCount >= AD_DAILY_LIMIT) {
     return;
   }
   adWatching = true;
-  let left = AD_SECONDS;
   adWatchBtn.disabled = true;
-  adWatchBtn.textContent = `广告播放中… ${left}`;
-  const tick = setInterval(() => {
-    left--;
-    if (left > 0) {
-      adWatchBtn.textContent = `广告播放中… ${left}`;
+  const G = window.LampsGame;
+  const hosted = !!(G && typeof G.showRewardedVideo === "function" && window.parent !== window);
+  if (!hosted) {
+    // 本地预览：模拟 3 秒广告（无平台宿主时的降级）
+    let left = AD_SECONDS;
+    adWatchBtn.textContent = `广告播放中… ${left}`;
+    const tick = setInterval(() => {
+      left--;
+      if (left > 0) {
+        adWatchBtn.textContent = `广告播放中… ${left}`;
+        return;
+      }
+      clearInterval(tick);
+      finishAdReward();
+    }, 1000);
+    return;
+  }
+  // M14：真实激励视频——只有 ok === true 才发奖；2005 不重试
+  adWatchBtn.textContent = "广告播放中…";
+  try {
+    const res = await G.showRewardedVideo({ source: "ad_income" });
+    if (!res || !res.ok) {
+      adWatching = false;
+      toast((res && res.message) || "观看视频失败，请重试");
+      refreshAdState();
       return;
     }
-    clearInterval(tick);
+    finishAdReward();
+  } catch (err) {
     adWatching = false;
-    adDay = todayKey();
-    adCount++;
-    money += AD_MONEY;
-    renderAll();
+    toast("观看视频失败，请重试");
     refreshAdState();
-    toast(`广告收益 +¥${AD_MONEY}`);
-  }, 1000);
+  }
 };
 refreshAdState();
 document.querySelector("header .stats").innerHTML = '<span class="completed-label">累计送达 <b id="done">00</b> 单</span>';
@@ -933,8 +954,8 @@ function toast(p) {
 // B15：存档 v3。新增 autoDispatch/stretchDay 与完整在途状态
 // （订单/餐品刚体位姿/路线/骑手位置/以"剩余秒数"表示的截止时间），刷新不再丢单。
 // deadline 存剩余额外秒数而非墙钟时间戳，配合 A3 的游戏时钟语义。
-function saveGame() {
-  localStorage.setItem("delivery-save", JSON.stringify({
+function buildSaveSnapshot() {
+  return {
     saveVersion: 5, // M7：送达卡与速度档持久化；v3/v4 旧档剩余时限仍需钳制（见恢复逻辑）
     money,
     level,
@@ -985,7 +1006,50 @@ function saveGame() {
         angle: i.body ? i.body.angle : 0
       }))
     }))
-  }));
+  };
+}
+function saveGame() {
+  const snapshot = buildSaveSnapshot();
+  localStorage.setItem("delivery-save", JSON.stringify(snapshot));
+  queueCloudSave();
+}
+// ── M14：云存档（Lamps 进度）——云为正式档，本机只是缓存 ──
+let cloudReady = false;
+let cloudLocalOnly = false;
+let cloudSaving = false;
+let cloudSaveTimer = null;
+let cloudLastSent = "";
+function cloudHostAvailable() {
+  const P = window.LampsPlatform;
+  return !!(P && typeof P.saveGameProgress === "function" && typeof P.getGameProgress === "function" && window.parent !== window);
+}
+function queueCloudSave() {
+  if (!cloudHostAvailable() || !cloudReady || cloudLocalOnly || cloudSaving || cloudSaveTimer) {
+    return;
+  }
+  // 机构约定：至少 3 秒合并一次，且单飞；发送时取最新快照
+  cloudSaveTimer = setTimeout(async () => {
+    cloudSaveTimer = null;
+    if (cloudSaving) {
+      queueCloudSave();
+      return;
+    }
+    const snapshot = buildSaveSnapshot();
+    const payload = JSON.stringify(snapshot);
+    if (payload === cloudLastSent) {
+      return;
+    }
+    cloudSaving = true;
+    try {
+      const res = await window.LampsPlatform.saveGameProgress(snapshot);
+      if (res && res.ok && res.data) {
+        cloudLastSent = payload;
+      }
+    } catch (err) {
+      // 失败保留本地档，等待下一次变化再重试
+    }
+    cloudSaving = false;
+  }, 3000);
 }
 // B12：renderAll 尾部原来每次结构性刷新都同步写 localStorage（装箱连环触发时是 IO 热点）。
 // 改为 300ms 尾沿去抖 + gameLoop 每秒兜底 + 页面隐藏/卸载立即落盘。
@@ -2628,6 +2692,117 @@ if (document.fonts && document.fonts.ready) {
 // 保存初始 rAF 句柄，否则 playtest.pause() 的 cancelAnimationFrame(0) 停不住这条链，
 // 会与 step() 的虚拟时钟双轨运行、让 P 变负（回放/自动化确定性隐患）。
 rafHandle = requestAnimationFrame(gameLoop);
+// ── M14：云存档初始化（Lamps 进度；仅宿主 iframe 内执行）──
+const cloudDialog = document.createElement("dialog");
+cloudDialog.id = "cloud-dialog";
+cloudDialog.setAttribute("aria-label", "云存档");
+cloudDialog.innerHTML = `<div class="dialog-head"><h2>云存档</h2></div><div class="ld-cloud-body"><p id="cloud-msg">云存档连接失败</p><div class="ld-cloud-actions"><button id="cloud-retry">重试</button><button id="cloud-local">只用本机存档</button></div></div>`;
+document.body.append(cloudDialog);
+let cloudChecking = false;
+function pauseForCloud() {
+  loopPaused = true;
+  cancelAnimationFrame(rafHandle);
+  stepClock = lastFrameTime;
+}
+function resumeFromCloud() {
+  if (cloudDialog.open) {
+    cloudDialog.close();
+  }
+  if (loopPaused) {
+    loopPaused = false;
+    lastFrameTime = performance.now();
+    rafHandle = requestAnimationFrame(gameLoop);
+  }
+}
+async function initCloudSave() {
+  if (!cloudHostAvailable() || cloudChecking) {
+    return;
+  }
+  cloudChecking = true;
+  pauseForCloud();
+  const res = await window.LampsPlatform.getGameProgress();
+  cloudChecking = false;
+  if (!res || !res.ok) {
+    // 读取失败不能当无存档：拦住续玩，等重试或玩家明确只用本机
+    cloudDialog.querySelector("#cloud-msg").textContent = (res && res.message) || "云存档连接失败";
+    if (!cloudDialog.open) {
+      cloudDialog.showModal();
+    }
+    return;
+  }
+  const record = res.data && res.data.record;
+  const payload = record && record.gamePayload && typeof record.gamePayload === "object" ? record.gamePayload : null;
+  if (payload) {
+    const cloudStr = JSON.stringify(payload);
+    let localStr = "";
+    try {
+      localStr = JSON.stringify(JSON.parse(localStorage.getItem("delivery-save") || "{}"));
+    } catch (err) {}
+    if (cloudStr !== localStr && sessionStorage.getItem("delivery-cloud-synced") !== "1") {
+      // 云档与本机不一致：写入本机缓存并重载一次（sessionStorage 防循环）
+      sessionStorage.setItem("delivery-cloud-synced", "1");
+      localStorage.setItem("delivery-save", cloudStr);
+      location.reload();
+      return;
+    }
+    cloudReady = true;
+    resumeFromCloud();
+    return;
+  }
+  // 读取成功且无云档：按新开局处理；把本机现有进度作为初始云档上传
+  cloudReady = true;
+  resumeFromCloud();
+  const snap = buildSaveSnapshot();
+  try {
+    const saved = await window.LampsPlatform.saveGameProgress(snap);
+    if (saved && saved.ok && saved.data) {
+      cloudLastSent = JSON.stringify(snap);
+    }
+  } catch (err) {}
+}
+cloudDialog.querySelector("#cloud-retry").onclick = () => {
+  if (cloudDialog.open) {
+    cloudDialog.close();
+  }
+  void initCloudSave();
+};
+cloudDialog.querySelector("#cloud-local").onclick = () => {
+  cloudLocalOnly = true;
+  resumeFromCloud();
+  toast("已选择只用本机存档");
+};
+cloudDialog.addEventListener("cancel", e => {
+  e.preventDefault();
+});
+void initCloudSave();
+// M14：服务器时间（公共信息）——每日边界用它；失败保持本机日期
+async function syncServerDate() {
+  const G = window.LampsGame;
+  if (!G || typeof G.getPublicInfo !== "function" || window.parent === window) {
+    return;
+  }
+  try {
+    const res = await G.getPublicInfo();
+    if (res && res.ok && res.data && res.data.timestamp) {
+      serverDateKey = new Date(res.data.timestamp * 1000).toDateString();
+      refreshAdState();
+    }
+  } catch (err) {}
+}
+void syncServerDate();
+// M14：转屏后重新预留状态栏高度（status-bar 平台自带 env() 兜底）
+window.addEventListener("resize", () => {
+  const G = window.LampsGame;
+  if (G && typeof G.applyStatusBarSafeTop === "function") {
+    void G.applyStatusBarSafeTop();
+  }
+});
+window.addEventListener("orientationchange", () => {
+  const G = window.LampsGame;
+  if (G && typeof G.applyStatusBarSafeTop === "function") {
+    void G.applyStatusBarSafeTop();
+  }
+});
 globalThis.__OHMYGAME_PLAYTEST__ = {
   // 测试辅助：直接问几何装箱判定（full-run 用它验证 A2 拦截逻辑）。
   canFitCount: (k, n) => canFitRects(Array.from({ length: n }, () => ({ w: FOODS[k].w, h: FOODS[k].h }))),
@@ -2694,6 +2869,8 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     done,
     active: activeOrders.map(p => ({
       id: p.id,
+      k: p.k,
+      name: p.name,
       fee: p.fee,
       picked: !!p.picked,
       itemCount: p.items.length,

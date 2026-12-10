@@ -343,6 +343,37 @@ main > .packing .pickup-flight {
 header {
   flex-wrap: wrap;
 }
+/* ── M14：状态栏安全区（Lamps getStatusBarInfo → --sat；本地为 0） ── */
+header {
+  padding-top: calc(var(--sat, 0px) + 12px) !important;
+}
+/* ── M14：云存档连接失败闸门 ── */
+#cloud-dialog { max-width: 340px; }
+.ld-cloud-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 2px;
+}
+.ld-cloud-body p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.ld-cloud-actions {
+  display: flex;
+  gap: 8px;
+}
+.ld-cloud-actions button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1.5px solid #254d3e;
+  background: #eef5e6;
+  color: #203d35;
+  font-weight: 700;
+  cursor: pointer;
+}
 .ld-coin-chip {
   display: inline-flex;
   align-items: center;
