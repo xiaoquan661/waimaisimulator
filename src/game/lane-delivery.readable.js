@@ -122,7 +122,22 @@ let riderPos = {
 let draggingItem = null;
 let previewOrder = null;
 let riderHeading = 0;
-let stamina = Math.max(0, Math.min(100, savedGame.stamina ?? 100));
+// M29：体力养成（锻炼）——上限 +10/级（最多 6 级），消耗 −5%/级（最多 5 级）。
+const STAMINA_MAX_LV = 6;
+const STAMINA_EFF_LV = 5;
+const STAMINA_MAX_STEP = 10;
+const STAMINA_EFF_STEP = 0.05;
+const STAMINA_MAX_COSTS = [60, 120, 200, 300, 420, 560];
+const STAMINA_EFF_COSTS = [40, 90, 150, 230, 320];
+let staminaMaxLv = Math.max(0, Math.min(STAMINA_MAX_LV, Math.round(Number(savedGame.staminaMaxLv) || 0)));
+let staminaEffLv = Math.max(0, Math.min(STAMINA_EFF_LV, Math.round(Number(savedGame.staminaEffLv) || 0)));
+function staminaMax() {
+  return 100 + staminaMaxLv * STAMINA_MAX_STEP;
+}
+function staminaCostMult() {
+  return Math.max(0.5, 1 - staminaEffLv * STAMINA_EFF_STEP);
+}
+let stamina = Math.max(0, Math.min(staminaMax(), savedGame.stamina ?? 100));
 let resting = stamina <= 0;
 // ── M2 体力经济（A4/A8）──
 // 原实现：恢复 0.08/s 恒大于任何等级的移动消耗（含步行），体力只有刷加速才会归零，
@@ -144,14 +159,18 @@ const STAMINA_SNACK_GAIN = 40;
 let lastStaminaKey = "";
 function renderStamina() {
   document.body.classList.toggle("stamina-exhausted", resting);
-  const key = `${Math.floor(stamina)}|${resting ? 1 : 0}|${isTraveling ? 1 : 0}|${stamina >= 100 ? 1 : 0}`;
+  const cap = staminaMax();
+  const key = `${Math.floor(stamina)}|${cap}|${resting ? 1 : 0}|${isTraveling ? 1 : 0}|${stamina >= cap ? 1 : 0}`;
   if (key === lastStaminaKey) {
     return;
   }
   lastStaminaKey = key;
-  const b = resting ? `体力不足 · 休息恢复至${REST_RESUME_STAMINA}点后继续` : `体力 ${Math.floor(stamina)} / 100 · ${stamina >= 100 ? "体力已满" : isTraveling ? "行进中不恢复" : "自动恢复中"}`;
+  const b = resting ? `体力不足 · 休息恢复至${REST_RESUME_STAMINA}点后继续` : `体力 ${Math.floor(stamina)} / ${cap} · ${stamina >= cap ? "体力已满" : isTraveling ? "行进中不恢复" : "自动恢复中"}`;
   for (const m of els.staminaMeters) {
     m.el.classList.toggle("low", stamina < 20);
+    if (m.progress.max !== cap) {
+      m.progress.max = cap;
+    }
     m.span.textContent = b;
     m.progress.value = stamina;
   }
@@ -182,7 +201,7 @@ level = Math.max(0, Math.min(VEHICLES.length - 1, level));
 {
   const todayText = new Date().toDateString();
   if (lastStretchDay !== todayText) {
-    stamina = Math.min(100, stamina + 20);
+    stamina = Math.min(staminaMax(), stamina + 20);
     lastStretchDay = todayText;
   }
 }
@@ -206,7 +225,58 @@ const ordersPanel = document.querySelector("#orders").parentElement;
 const DIALOG_VIEWS = [["orders", "接单大厅", ordersPanel]];
 const growthZone = document.createElement("div");
 growthZone.className = "growth-zone";
-growthZone.append(document.querySelector("#rider-progress"), document.querySelector("#up"), document.querySelector("#equipment"));
+// M29：锻炼——花金币提升体力上限 / 降低体力消耗
+const trainBlock = document.createElement("div");
+trainBlock.className = "ld-train";
+trainBlock.innerHTML = `<div class="ld-train-head">锻炼 · 体力养成</div>
+  <button id="train-max" type="button"><span class="ld-train-label">体力上限</span><b class="ld-train-val"></b></button>
+  <button id="train-eff" type="button"><span class="ld-train-label">体力消耗</span><b class="ld-train-val"></b></button>
+  <small class="ld-train-note" id="train-note"></small>`;
+growthZone.append(document.querySelector("#rider-progress"), trainBlock, document.querySelector("#up"), document.querySelector("#equipment"));
+function renderTrainUI() {
+  const maxBtn = trainBlock.querySelector("#train-max");
+  const effBtn = trainBlock.querySelector("#train-eff");
+  const note = trainBlock.querySelector("#train-note");
+  const maxedCap = staminaMaxLv >= STAMINA_MAX_LV;
+  const maxedEff = staminaEffLv >= STAMINA_EFF_LV;
+  if (maxBtn) {
+    const cost = maxedCap ? 0 : STAMINA_MAX_COSTS[staminaMaxLv];
+    maxBtn.querySelector(".ld-train-val").textContent = maxedCap ? `Lv${staminaMaxLv}/${STAMINA_MAX_LV} · 已满` : `Lv${staminaMaxLv}/${STAMINA_MAX_LV} · 上限 ${staminaMax()} → ${staminaMax() + STAMINA_MAX_STEP} · ¥${cost}`;
+    maxBtn.disabled = maxedCap || money < cost;
+  }
+  if (effBtn) {
+    const cost = maxedEff ? 0 : STAMINA_EFF_COSTS[staminaEffLv];
+    effBtn.querySelector(".ld-train-val").textContent = maxedEff ? `Lv${staminaEffLv}/${STAMINA_EFF_LV} · 已满` : `Lv${staminaEffLv}/${STAMINA_EFF_LV} · 消耗 ${Math.round((1 - staminaCostMult()) * 100)}% → ${Math.round((1 - staminaCostMult() + STAMINA_EFF_STEP) * 100)}% · ¥${cost}`;
+    effBtn.disabled = maxedEff || money < cost;
+  }
+  if (note) {
+    note.textContent = `体力上限 ${staminaMax()} · 单程消耗 ${Math.round(staminaCostMult() * 100)}%`;
+  }
+}
+function trainStamina(kind) {
+  if (kind === "max") {
+    if (staminaMaxLv >= STAMINA_MAX_LV) return toast("体力上限已练满");
+    const cost = STAMINA_MAX_COSTS[staminaMaxLv];
+    if (money < cost) return toast(`金币不足 · 需要 ¥${cost}`);
+    money -= cost;
+    staminaMaxLv++;
+    stamina = Math.min(staminaMax(), stamina + STAMINA_MAX_STEP);
+    renderStamina();
+    renderAll();
+    toast(`锻炼完成 · 体力上限 ${staminaMax()}`);
+  } else {
+    if (staminaEffLv >= STAMINA_EFF_LV) return toast("体力消耗已练满");
+    const cost = STAMINA_EFF_COSTS[staminaEffLv];
+    if (money < cost) return toast(`金币不足 · 需要 ¥${cost}`);
+    money -= cost;
+    staminaEffLv++;
+    renderStamina();
+    renderAll();
+    toast(`锻炼完成 · 体力消耗 ${Math.round(staminaCostMult() * 100)}%`);
+  }
+  if (typeof SFX !== "undefined") SFX.accept();
+  flushSave();
+}
 // M10：骑手整块（立绘/载具/装备槽）+ 成长区都收进"升级装备"弹窗，主屏不再有骑手面板
 const growthDialog = document.createElement("dialog");
 growthDialog.id = "dialog-growth";
@@ -215,6 +285,9 @@ growthDialog.innerHTML = '<div class="dialog-head"><h2>骑手与装备</h2><butt
 growthDialog.append(riderPanel, growthZone);
 document.body.append(growthDialog);
 growthDialog.querySelector("[data-close]").onclick = () => closeDialog(growthDialog);
+// M29：锻炼按钮（函数在下方定义，事件触发时已就绪）
+trainBlock.querySelector("#train-max").onclick = () => trainStamina("max");
+trainBlock.querySelector("#train-eff").onclick = () => trainStamina("eff");
 growthDialog.onclick = e => {
   if (e.target === growthDialog) {
     closeDialog(growthDialog);
@@ -926,7 +999,7 @@ staminaDialog.querySelector("#stamina-confirm").onclick = () => {
     return toast("收入不足，买不了这瓶水");
   }
   money -= STAMINA_SNACK_PRICE;
-  stamina = Math.min(100, stamina + STAMINA_SNACK_GAIN);
+  stamina = Math.min(staminaMax(), stamina + STAMINA_SNACK_GAIN);
   if (stamina >= REST_RESUME_STAMINA) {
     resting = false;
   }
@@ -1472,6 +1545,8 @@ function buildSaveSnapshot() {
     indemnityBuyCount,
     sfxOn,
     onboardStage,
+    staminaMaxLv,
+    staminaEffLv,
     dailyDay,
     dailyIncome,
     dailyTasks: dailyTasks.map((t) => ({ id: t.id, target: t.target, reward: t.reward, prog: t.prog, claimed: t.claimed })),
@@ -1934,7 +2009,7 @@ function speedUnitsPerSec() {
   return VEHICLES[level].kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600;
 }
 function staminaCostOfOrder(p) {
-  return (Math.abs(riderPos.x - p.a.x) + Math.abs(riderPos.y - p.a.y) + Math.abs(p.a.x - p.b.x) + Math.abs(p.a.y - p.b.y)) / 300 * VEHICLES[level].staminaPerKm;
+  return (Math.abs(riderPos.x - p.a.x) + Math.abs(riderPos.y - p.a.y) + Math.abs(p.a.x - p.b.x) + Math.abs(p.a.y - p.b.y)) / 300 * VEHICLES[level].staminaPerKm * staminaCostMult();
 }
 function timeLimitSeconds(p) {
   const P = (b, T) => Math.abs(b.x - T.x) + Math.abs(b.y - T.y);
@@ -2503,7 +2578,7 @@ function rollRoadEvent() {
     toast("📦 店铺请你捎带小件 · +¥8");
     return "bump";
   } else if (r < 0.84) {
-    stamina = Math.min(100, stamina + 10);
+    stamina = Math.min(staminaMax(), stamina + 10);
     toast("🔋 店铺让你充了会儿电 · 体力 +10");
     return "charge";
   }
@@ -2683,6 +2758,9 @@ function renderAll() {
   // M21：顶栏职级/任务角标（完成数、可领取高亮）
   if (typeof renderDailyUI === "function") {
     renderDailyUI();
+  }
+  if (typeof renderTrainUI === "function") {
+    renderTrainUI();
   }
   updateStreakChip();
   // M24：把拼单两单合成一张大厅卡片；加急单加高亮标签。
@@ -2880,12 +2958,12 @@ function tickFrame(P) {
   }
   // A4：移动中体力不恢复；休息态快恢复至 20 点自动续行。
   if (resting) {
-    stamina = Math.min(100, stamina + REST_REGEN_PER_SEC * P);
+    stamina = Math.min(staminaMax(), stamina + REST_REGEN_PER_SEC * P);
     if (stamina >= REST_RESUME_STAMINA) {
       resting = false;
     }
   } else if (!isTraveling) {
-    stamina = Math.min(100, stamina + STAMINA_REGEN_PER_SEC * P);
+    stamina = Math.min(staminaMax(), stamina + STAMINA_REGEN_PER_SEC * P);
   }
   if (gameSec - lastPersistSec >= 1) {
     lastPersistSec = gameSec;
@@ -2931,7 +3009,7 @@ function tickFrame(P) {
     if (l > 0 && d > 0) {
       riderHeading = Math.atan2(e, f);
     }
-    stamina = Math.max(0, stamina - d / 300 * v.staminaPerKm);
+    stamina = Math.max(0, stamina - d / 300 * v.staminaPerKm * staminaCostMult());
     applyBumps(d / s);
     if (stamina <= 0.000001) {
       stamina = 0;
@@ -3632,6 +3710,7 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     return t ? { ...t } : null;
   },
   claimDaily: (id) => dailyClaim(id),
+  trainStamina: (kind) => trainStamina(kind),
   // M23/M24 测试辅助
   achievements: () => ACHIEVEMENTS.map((a) => ({
     id: a.id, name: a.name, reward: a.reward,
@@ -3698,7 +3777,7 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
   },
   // M16：回放前把体力归位，消除加载期间自动回体造成的小数漂移
   setStamina: n => {
-    stamina = Math.max(0, Math.min(100, Number(n) || 0));
+    stamina = Math.max(0, Math.min(staminaMax(), Number(n) || 0));
   },
   snapshot: () => ({
     money,
@@ -3756,6 +3835,10 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     gameHour: gameHour(),
     rush: inRush(),
     riderTitle: RIDER_TITLES[riderTitleIndex()].name,
+    staminaMax: staminaMax(),
+    staminaCostPct: Math.round(staminaCostMult() * 100),
+    staminaMaxLv,
+    staminaEffLv,
     reputation: reputationStars(),
     reputationFeePct: reputationBonusPct(),
     foodsDelivered: foodsDelivered.slice(),

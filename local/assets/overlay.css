@@ -549,6 +549,58 @@ main > .packing .pickup-flight {
   background: #e6e4d6;
   color: #8a906f;
 }
+/* M29：锻炼（体力上限 / 消耗） */
+.ld-train {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f7f5e8;
+  border: 1px solid #dce2ce;
+}
+.ld-train-head {
+  font-size: 12px;
+  font-weight: 800;
+  color: #3f5540;
+}
+.ld-train button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #b9c9a8;
+  background: #fffdf6;
+  color: #2c4a3a;
+  font-size: 11px;
+  text-align: left;
+}
+.ld-train button:not(:disabled):active {
+  transform: translateY(1px);
+}
+.ld-train button:disabled {
+  opacity: .55;
+}
+.ld-train-label {
+  font-weight: 800;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ld-train-val {
+  font-weight: 650;
+  color: #6b5a2f;
+  text-align: right;
+  line-height: 1.4;
+}
+.ld-train-note {
+  font-size: 10px;
+  color: #7d8a70;
+}
+
 /* M28：路上事件倒计时（进度条 + 秒数，最后 3 秒变红） */
 .ld-event-countdown {
   display: flex;

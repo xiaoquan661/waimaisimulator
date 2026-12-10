@@ -205,6 +205,10 @@ ok("M27 first-3-order hints", SRC.includes("onboardStage") && SRC.includes("func
 // ── M28 事件倒计时 + 音频解锁增强 ──
 ok("M28 event choice countdown", SRC.includes("EVENT_CHOICE_SECONDS = 9") && SRC.includes("eventCountdownTimer") && SRC.includes("ld-event-cd-bar") && SRC.includes('id="event-cd"'));
 ok("M28 audio unlock robust", SRC.includes('"touchstart"') && SRC.includes("audioCtx.state === \"suspended\"") && SRC.includes("eventCountdownTimer"));
+// ── M29 体力养成 ──
+ok("M29 stamina training caps", SRC.includes("STAMINA_MAX_LV = 6") && SRC.includes("STAMINA_EFF_LV = 5") && SRC.includes("function staminaMax()") && SRC.includes("function staminaCostMult()"));
+ok("M29 stamina caps applied everywhere", !/Math\.min\(100,\s*stamina/.test(SRC) && SRC.includes("stamina * staminaCostMult") === false && SRC.includes("staminaCostMult()") && SRC.includes("m.progress.max !== cap"));
+ok("M29 training costs & UI", SRC.includes("STAMINA_MAX_COSTS") && SRC.includes("STAMINA_EFF_COSTS") && SRC.includes("function trainStamina(") && SRC.includes('id="train-max"') && SRC.includes('id="train-eff"'));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));

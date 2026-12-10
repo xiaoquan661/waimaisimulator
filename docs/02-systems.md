@@ -462,6 +462,15 @@ streak= 准时且原始零损 ? +1 : 0（顺路/退单不计入连击增长）
 - **路上事件倒计时**：弹窗内新增进度条 + 秒数（`第 <b>N</b> 秒`），最后 3 秒数字与进度条转红；到时自动选择安全项。`eventCountdownTimer` 每 100ms 刷新，`closeEventCard()` 同时清理 timeout/interval，事件按钮加 `type=button` 避免默认提交/focus 环错位。
 - **音频解锁**：`ensureAudio()` 创建后按需 `resume()`；首次 `pointerdown/keydown/touchstart` 任一手势解锁，兼顾桌面与老 WebView。各音效峰值音量上调（装货/到账/加急/接单），低调幅不再听不见。
 - **验证**：headless 下插桩 `createOscillator` 统计，接单 1 次、装箱批次 19 次、结算 49 次，全部无异常；`verify` 新增 M28 断言。
+
+### 11.21 体力养成（M29）
+
+- **体力上限锻炼**：每级 +10，最多 6 级（100 → 160），费用 60/120/200/300/420/560。
+- **体力消耗锻炼**：每级 −5% 单程消耗，最多 5 级（100% → 75%，下限 50%），费用 40/90/150/230/320。
+- 入口在「骑手与装备」弹窗的锻炼区块，按钮显示当前等级/变化/价格；金币不足自动禁用。
+- 所有上限钳制改为 `staminaMax()`：恢复、午休/充电、每日拉伸、体力条 max、playtest setStamina；`staminaCostOfOrder` 同步乘 `staminaCostMult()`，大厅预览与真实消耗一致。
+- 存档新增 `staminaMaxLv/staminaEffLv`（v7 加字段不升版本）；快照暴露 `staminaMax/staminaCostPct/staminaMaxLv/staminaEffLv`；测试钩子 `trainStamina(kind)`。
+- **数值边界**：默认 0 级时上限 100、消耗 100%，回放/基线不受影响。
 ### 11.8 为什么不做成手动驾驶
 
 手动化（见 `m5-manual-drive` 分支）把镜头移向驾驶、门槛陡增、调参无底洞，且偏离本作
