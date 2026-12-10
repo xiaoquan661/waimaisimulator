@@ -1667,11 +1667,19 @@ function detourRoute() {
   if (!t) {
     return;
   }
-  const dir = t.x < 900 ? 1 : -1;
-  route.unshift({
-    x: Math.max(60, Math.min(1740, t.x + 180 * dir)),
-    y: t.y
-  });
+  // M12b：绕行必须保持"横平竖直"——插入两点做一次侧移折线（纵段就横移、横段就纵移），
+  // 原实现只改 x/y 之一，在第二段纵向路线上会连出斜穿地图的直线（视觉 bug）。
+  const dx = t.x - riderPos.x, dy = t.y - riderPos.y;
+  const off = (t.x < 900 ? 1 : -1) * 120;
+  const clampX = x => Math.max(30, Math.min(1770, x));
+  const clampY = y => Math.max(30, Math.min(1010, y));
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    const y = clampY((dy >= 0 ? Math.max(riderPos.y, t.y) : Math.min(riderPos.y, t.y)) + off);
+    route.unshift({ x: riderPos.x, y: y }, { x: t.x, y: y });
+  } else {
+    const x = clampX((dx >= 0 ? Math.max(riderPos.x, t.x) : Math.min(riderPos.x, t.x)) + off);
+    route.unshift({ x: x, y: riderPos.y }, { x: x, y: t.y });
+  }
   toast("🚧 已绕行，多花一段路程");
 }
 function forceBumpNow() {
@@ -2559,6 +2567,10 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     suppressRender = false;
   },
   gameSec: () => gameSec,
+  // M12b：回放前把游戏钟归零，消除"页面加载到 pause 之间"累积的时间（否则小时数会漂移）
+  setGameSec: n => {
+    gameSec = Math.max(0, Number(n) || 0);
+  },
   snapshot: () => ({
     money,
     level,

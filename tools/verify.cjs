@@ -233,6 +233,7 @@ ok("M11 hall offers expanded", SRC.includes("const RUSH_OFFERS = 8") && SRC.incl
 ok("M11 clock css", OV.includes(".ld-clock-chip") && OV.includes(".ld-clock-chip.rush"));
 ok("M11c zoom bounds 65%-400% + high-zoom follow", SRC.includes("const MAP_ZOOM_MIN = 0.65") && SRC.includes("MAP_ZOOM_MAX = 4") && SRC.includes("MAP_FOLLOW_ZOOM = 1.4") && SRC.includes("mapZoom >= MAP_FOLLOW_ZOOM"));
 ok("M12 event modal + time pause", SRC.includes('eventDialog.id = "event-dialog"') && SRC.includes('showModal()') && SRC.includes("if (eventPaused) {") && !SRC.includes('className = "ld-event-card"'));
+ok("M12b detour stays axis-aligned", SRC.includes("route.unshift({ x: riderPos.x, y: y }, { x: t.x, y: y })") && SRC.includes("route.unshift({ x: x, y: riderPos.y }, { x: x, y: t.y })"));
 ok("M12 event modal css", OV.includes("#event-dialog") && OV.includes(".ld-event-actions"));
 
 // ── DOM 基线（M2 后重录）──
