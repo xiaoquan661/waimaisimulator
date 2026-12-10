@@ -181,7 +181,7 @@ ok("card purchasable", SRC.includes("money -= CARD_PRICE") && SRC.includes("deli
 ok("gameSpeed multi-tick loop", SRC.includes("for (let i = 0; i < gameSpeed; i++)") && SRC.includes("[1, 2, 3].includes(savedGame.gameSpeed)"));
 ok("speed seg UI + persisted", SRC.includes('speedSeg.className = "ld-speed-seg"') && SRC.includes("gameSpeed,") && SRC.includes("deliveryCards,"));
 // ── M8 主屏重排 ──
-ok("M8 map panel is home center", SRC.includes("mainElement.replaceChildren(mapPanel, riderPanel, vault)") && SRC.includes('vault.id = "ui-vault"'));
+ok("M8 map panel is home center", SRC.includes("mainElement.replaceChildren(mapPanel, packingPanel, riderPanel, vault)") && SRC.includes('vault.id = "ui-vault"'));
 ok("M8b backpack below map, vault keeps rest", SRC.includes("vault.hidden = true") && SRC.includes("vault.append(upgradePanel, tipsEl)"));
 ok("M8b map keeps aspect (css)", OV.includes("main > .panel .map canvas") && OV.includes("width: auto") && OV.includes("height: 100%"));
 ok("M8b map pans on home (css)", OV.includes("main > .panel .map") && OV.includes("overflow: auto") && OV.includes("touch-action: none"));
@@ -193,9 +193,15 @@ ok("M8c zoom controls css", OV.includes(".ld-zoom-box") && OV.includes("#zoom-in
 ok("M8 coin chip in header", SRC.includes('document.querySelector("header").prepend(coinChip)') && SRC.includes('coinChip.className = "ld-coin-chip"'));
 ok("M8 home nav removed", !SRC.includes('className = "home-nav"') && !SRC.includes("homeNav"));
 ok("M8 wealth display gone", !SRC.includes("wealthDisplay"));
-ok("M8 pack chip entry", SRC.includes('packChip.dataset.open = "delivery"') && SRC.includes("mapBar.append(packChip)"));
+ok("M9 packing permanent below map", SRC.includes("mainElement.replaceChildren(mapPanel, packingPanel, riderPanel, vault)"));
+ok("M9 delivery dialog removed", !SRC.includes("dialog-delivery") && !SRC.includes("packChip") && !SRC.includes("delivery-content"));
+ok("M9 pack panel fills screen css", OV.includes("main > .packing") && OV.includes("flex: 1 1 0"));
+ok("M9 pack height synced to viewport", SRC.includes("syncPackPanelHeight") && SRC.includes("window.innerHeight - topDoc"));
+ok("M9 growth popup", SRC.includes('growthDialog.id = "dialog-growth"') && SRC.includes('openDialog("growth")'));
+ok("M9 coin plus + ad popup", SRC.includes('coinPlus.id = "money-plus"') && SRC.includes('adDialog.id = "dialog-ad"') && SRC.includes("AD_DAILY_LIMIT"));
+ok("M9 ad state persisted", SRC.includes("adDay,") && SRC.includes("savedGame.adDay"));
 ok("M8 no map-dialog opens", !SRC.includes('openDialog("map"'));
-ok("M8 stamina inline in map bar", SRC.includes("for (const p of [mapBar,"));
+ok("M8 stamina inline in map bar", SRC.includes("for (const p of [mapBar])"));
 ok("M8 overlay css has vault/coin rules", OV.includes(".ld-coin-chip") && OV.includes("#ui-vault"));
 ok("packScore computed", SRC.includes("function packScoreOf(order)") && SRC.includes("o.packScore = packScoreOf(o)"));
 ok("load bonus gated", SRC.includes("o.packScore >= LOAD_SCORE_GATE ? Math.round(o.fee * LOAD_BONUS_RATE) : 0"));

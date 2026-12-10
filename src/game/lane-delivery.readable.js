@@ -163,36 +163,136 @@ const FOODS = [{ name: "招牌便当", w: 108, h: 67.5, color: "#dfa36c", value:
 // 装备表（原 ¥45/¥90 在 L691/L733 双处硬编码，收敛于此）。
 // M2：内胆 ¥45→40；减震 ¥90→120 且语义升级（A7：不再是"免疫器"，是高速下的减速保险）。
 const EQUIPMENT = [{ id: "thermal", name: "保温内胆", desc: "配送费 +20%", price: 40 }, { id: "suspension", name: "减震支架", desc: "稳定性 +15 · 颠簸冲量 −45%", price: 120 }];
-document.querySelector("#app").innerHTML = '<header><span style="font-size:32px">▧</span><div><h1>巷里速递<span style="color:#8ca47a">.</span></h1><small>LANE DELIVERY / 把热爱准时送达</small></div><div class="stats"><div><small>配送收入</small><br><strong id="money"></strong></div><div><small>已完成</small><br><strong id="done"></strong></div><span class="pill">● 营业中</span></div></header><main><section><div class="panel"><div class="bar"><h2>街区实况 <small> / 青禾街区</small></h2><span id="status" class="tag">等待接单</span></div><div class="map"><canvas id="map"></canvas></div></div><div class="panel packing"><div class="bar"><h2>我的配送箱 <small id="capacity"></small></h2><span class="tag" id="count"></span></div><canvas id="pack"></canvas><div class="foot"><span id="packing-hint">先接单，再把餐品装入配送箱</span><button id="continue-orders">接单大厅</button><button id="go">去配送</button></div></div></section><aside><div class="panel rider-panel"><div class="bar"><h2>我的骑手</h2><span class="tag">成长之路</span></div><div id="rider-art"></div><div id="rider-progress"></div></div><div class="panel"><div class="bar"><h2>接单大厅</h2><label><input id="auto" type="checkbox"> 自动派单</label></div><div id="orders"></div></div><div class="panel" style="margin-top:20px"><div class="bar"><h2>骑手成长</h2><span class="tag">运力升级</span></div><div class="upgrade"><div id="vehicle"></div><p class="muted">更快的速度，更大的配送空间。</p><button id="up"></button><button id="equipment"></button></div></div><p class="muted" style="padding:0 10px;line-height:1.9">配送小贴士<br>先放大餐盒，再利用空隙装入饮品。<br>每份餐品都要完整放入箱内才能出发。</p></aside></main><div class="toast" id="toast"></div>';
+document.querySelector("#app").innerHTML = '<header><span style="font-size:32px">▧</span><div><h1>巷里速递<span style="color:#8ca47a">.</span></h1><small>LANE DELIVERY / 把热爱准时送达</small></div><div class="stats"><div><small>配送收入</small><br><strong id="money"></strong></div><div><small>已完成</small><br><strong id="done"></strong></div><span class="pill">● 营业中</span></div></header><main><section><div class="panel"><div class="bar"><h2>街区实况 <small> / 青禾街区</small></h2><span id="status" class="tag">等待接单</span></div><div class="map"><canvas id="map"></canvas></div></div><div class="panel packing"><div class="bar"><h2>我的配送箱 <small id="capacity"></small></h2><span class="tag" id="count"></span></div><canvas id="pack"></canvas><div class="foot"><span id="packing-hint">先接单，再把餐品装入配送箱</span><button id="continue-orders">接单大厅</button><button id="go">去配送</button></div></div></section><aside><div class="panel rider-panel"><div class="bar"><h2>我的骑手</h2><button id="open-growth" class="tag ld-growth-link">成长之路 →</button></div><div id="rider-art"></div><div id="rider-progress"></div></div><div class="panel"><div class="bar"><h2>接单大厅</h2><label><input id="auto" type="checkbox"> 自动派单</label></div><div id="orders"></div></div><div class="panel" style="margin-top:20px"><div class="bar"><h2>骑手成长</h2><span class="tag">运力升级</span></div><div class="upgrade"><div id="vehicle"></div><p class="muted">更快的速度，更大的配送空间。</p><button id="up"></button><button id="equipment"></button></div></div><p class="muted" style="padding:0 10px;line-height:1.9">配送小贴士<br>先放大餐盒，再利用空隙装入饮品。<br>每份餐品都要完整放入箱内才能出发。</p></aside></main><div class="toast" id="toast"></div>';
 const mainElement = document.querySelector("main");
 const riderPanel = document.querySelector(".rider-panel");
 const upgradePanel = document.querySelector(".upgrade").parentElement;
 const mapPanel = document.querySelector("#map").closest(".panel");
 const packingPanel = document.querySelector(".packing");
 const ordersPanel = document.querySelector("#orders").parentElement;
-// M8：弹窗只承载装箱面板；地图面板升为主屏中央（原"配送"弹窗更名"装箱配送"）
-const deliveryContent = document.createElement("div");
-deliveryContent.className = "delivery-content";
-deliveryContent.append(packingPanel);
-const DIALOG_VIEWS = [["orders", "接单大厅", ordersPanel], ["delivery", "装箱配送", deliveryContent]];
+// M9：装箱面板从弹窗升级为常驻（地图正下方、占满单屏剩余高度）；弹窗只剩接单大厅与成长之路
+const DIALOG_VIEWS = [["orders", "接单大厅", ordersPanel]];
 const growthZone = document.createElement("div");
 growthZone.className = "growth-zone";
 growthZone.append(document.querySelector("#rider-progress"), document.querySelector("#up"), document.querySelector("#equipment"));
-riderPanel.append(growthZone);
+const growthDialog = document.createElement("dialog");
+growthDialog.id = "dialog-growth";
+growthDialog.setAttribute("aria-label", "骑手成长");
+growthDialog.innerHTML = '<div class="dialog-head"><h2>骑手成长</h2><button aria-label="关闭骑手成长" data-close>✕</button></div>';
+growthDialog.append(growthZone);
+document.body.append(growthDialog);
+growthDialog.querySelector("[data-close]").onclick = () => closeDialog(growthDialog);
+growthDialog.onclick = e => {
+  if (e.target === growthDialog) {
+    closeDialog(growthDialog);
+  }
+};
+growthDialog.addEventListener("cancel", e => {
+  e.preventDefault();
+  closeDialog(growthDialog);
+});
+document.querySelector("#open-growth").onclick = () => openDialog("growth");
 upgradePanel.hidden = true;
-// M8b：背包（骑手立绘/成长/装备）直接放在主屏地图下方；升级冗余面板与小贴士仍在隐藏 vault
+// M9：主屏 = 地图 + 常驻装箱面板 + 背包（骑手立绘）；隐藏 vault 只留升级冗余面板与小贴士
 const vault = document.createElement("div");
 vault.id = "ui-vault";
 vault.hidden = true;
 const tipsEl = mainElement.querySelector("aside p.muted");
 vault.append(upgradePanel, tipsEl);
-mainElement.replaceChildren(mapPanel, riderPanel, vault);
+mainElement.replaceChildren(mapPanel, packingPanel, riderPanel, vault);
+// M9：到店后装箱面板常驻可见，只需滚到它并高亮提醒
+function focusPacking() {
+  packingPanel.scrollIntoView({
+    block: "nearest",
+    behavior: reducedMotion.matches ? "auto" : "smooth"
+  });
+  packingPanel.classList.add("attention-flash");
+  clearTimeout(focusPacking.timer);
+  focusPacking.timer = setTimeout(() => packingPanel.classList.remove("attention-flash"), 1200);
+}
+// M9：装箱面板高度 = 单屏剩余空间（地图下方到底部），窗口变化时重算
+function syncPackPanelHeight() {
+  const app = document.querySelector("#app");
+  const topDoc = packingPanel.getBoundingClientRect().top + (app ? app.scrollTop : 0);
+  packingPanel.style.height = Math.max(220, Math.round(window.innerHeight - topDoc - 8)) + "px";
+}
 // M8：资产上移到 header 左上角，金币 + 数字（#money 本体迁移，渲染逻辑不变）
 const coinChip = document.createElement("div");
 coinChip.className = "ld-coin-chip";
 coinChip.innerHTML = '<span class="ld-coin-ic" aria-hidden="true">¥</span>';
 coinChip.append(document.querySelector("#money"));
 document.querySelector("header").prepend(coinChip);
+// M9：金币旁"＋"→ 收益弹窗：看广告领收益，每个游戏日最多 3 次、每次 +¥15（日期翻篇自动重置）
+const AD_MONEY = 15, AD_DAILY_LIMIT = 3, AD_SECONDS = 3;
+const todayKey = () => new Date().toDateString();
+let adDay = savedGame.adDay === todayKey() ? savedGame.adDay : "";
+let adCount = savedGame.adDay === todayKey() ? Math.min(AD_DAILY_LIMIT, savedGame.adCount || 0) : 0;
+let adWatching = false;
+const coinPlus = document.createElement("button");
+coinPlus.id = "money-plus";
+coinPlus.className = "ld-coin-plus";
+coinPlus.textContent = "＋";
+coinPlus.setAttribute("aria-label", "查看今日收益");
+coinChip.append(coinPlus);
+const adDialog = document.createElement("dialog");
+adDialog.id = "dialog-ad";
+adDialog.setAttribute("aria-label", "今日收益");
+adDialog.innerHTML = `<div class="dialog-head"><h2>今日收益</h2><button aria-label="关闭今日收益" data-close>✕</button></div><div class="ld-ad-content"><p>看一段广告，领取 <b>+¥${AD_MONEY}</b> 收益。</p><small>每个游戏日最多 ${AD_DAILY_LIMIT} 次 · 今日剩余 <b id="ad-left">${AD_DAILY_LIMIT}</b> 次</small><button id="ad-watch">▶ 看广告 · 领 ¥${AD_MONEY}</button><small class="ld-ad-note">收益直接计入左上角金币</small></div>`;
+document.body.append(adDialog);
+adDialog.querySelector("[data-close]").onclick = () => adDialog.close();
+adDialog.onclick = e => {
+  if (e.target === adDialog) {
+    adDialog.close();
+  }
+};
+adDialog.addEventListener("cancel", e => {
+  e.preventDefault();
+  adDialog.close();
+});
+const adWatchBtn = adDialog.querySelector("#ad-watch");
+const adLeftEl = adDialog.querySelector("#ad-left");
+function refreshAdState() {
+  if (adDay !== todayKey()) {
+    adDay = todayKey();
+    adCount = 0;
+  }
+  const left = Math.max(0, AD_DAILY_LIMIT - adCount);
+  adLeftEl.textContent = String(left);
+  adWatchBtn.disabled = adWatching || left <= 0;
+  if (!adWatching) {
+    adWatchBtn.textContent = left > 0 ? `▶ 看广告 · 领 ¥${AD_MONEY}` : "今日收益已领完";
+  }
+}
+coinPlus.onclick = () => {
+  refreshAdState();
+  openDialog("ad");
+};
+adWatchBtn.onclick = () => {
+  refreshAdState();
+  if (adWatching || adCount >= AD_DAILY_LIMIT) {
+    return;
+  }
+  adWatching = true;
+  let left = AD_SECONDS;
+  adWatchBtn.disabled = true;
+  adWatchBtn.textContent = `广告播放中… ${left}`;
+  const tick = setInterval(() => {
+    left--;
+    if (left > 0) {
+      adWatchBtn.textContent = `广告播放中… ${left}`;
+      return;
+    }
+    clearInterval(tick);
+    adWatching = false;
+    adDay = todayKey();
+    adCount++;
+    money += AD_MONEY;
+    renderAll();
+    refreshAdState();
+    toast(`广告收益 +¥${AD_MONEY}`);
+  }, 1000);
+};
+refreshAdState();
 document.querySelector("header .stats").innerHTML = '<span class="completed-label">累计送达 <b id="done">00</b> 单</span>';
 const resetButton = document.createElement("button");
 resetButton.id = "reset-data";
@@ -209,18 +309,12 @@ resetDialog.querySelector("#confirm-reset").onclick = () => {
   localStorage.removeItem("delivery-save");
   location.reload();
 };
-// M8：底部导航双按钮已删除（接单大厅入口待后续指定；装箱入口用地图栏 📦 芯片）
+// M9：接单大厅入口 = 装箱面板底部的"接单大厅"按钮（弹窗）；装箱面板已常驻，不再有配送弹窗
 for (const [p, P, b] of DIALOG_VIEWS) {
   const T = document.createElement("dialog");
   T.id = `dialog-${p}`;
   T.setAttribute("aria-label", P);
   T.innerHTML = `<div class="dialog-head"><h2>${P}</h2><button aria-label="关闭${P}" data-close>✕</button></div>`;
-  if (p === "delivery") {
-    const f = document.createElement("div");
-    f.className = "delivery-balance";
-    f.innerHTML = '<small>当前资产</small><strong id="delivery-money">¥ 0</strong>';
-    T.querySelector(".dialog-head").insertBefore(f, T.querySelector("[data-close]"));
-  }
   T.append(b);
   document.body.append(T);
   T.querySelector("[data-close]").onclick = () => closeDialog(T);
@@ -234,31 +328,21 @@ for (const [p, P, b] of DIALOG_VIEWS) {
     closeDialog(T);
   });
 }
-// M8：体力条内联到地图面板标题栏（原资产卡里那份随主屏重排移除；弹窗头部保留一份）
+// M9：体力条内联到地图面板标题栏（弹窗已无配送面板，主屏唯一一份）
 const mapBar = mapPanel.querySelector(".bar");
-for (const p of [mapBar, document.querySelector("#dialog-delivery .dialog-head")]) {
+for (const p of [mapBar]) {
   const P = document.createElement("div");
   P.className = "stamina-meter";
   P.innerHTML = '<span>体力 100 / 100</span><progress max="100" value="100"></progress>';
   p.append(P);
 }
-// M8：主屏装箱入口芯片（els.deliveryNavBtn 的替代体，renderFrameUI 用它做待装提醒）
-const packChip = document.createElement("button");
-packChip.className = "ld-pack-chip";
-packChip.dataset.open = "delivery";
-packChip.textContent = "📦 装箱";
-packChip.onclick = () => openDialog("delivery");
-mapBar.append(packChip);
 // ── M3/B10：每帧路径的 DOM 引用缓存 + 字符串脏检查（原版每帧 querySelector×N + innerHTML 重写）──
 const els = {
   status: document.querySelector("#status"),
   count: document.querySelector("#count"),
-  deliveryMoney: document.querySelector("#delivery-money"),
   packingHint: document.querySelector("#packing-hint"),
   go: document.querySelector("#go"),
   continueOrders: document.querySelector("#continue-orders"),
-  deliveryDialog: document.querySelector("#dialog-delivery"),
-  deliveryNavBtn: document.querySelector('[data-open="delivery"]'),
   staminaMeters: [...document.querySelectorAll(".stamina-meter")].map(m => ({
     el: m,
     span: m.querySelector("span"),
@@ -287,24 +371,14 @@ staminaDialog.querySelector("#stamina-confirm").onclick = () => {
   staminaDialog.close();
   toast("小憩片刻，继续出发");
 };
-let pendingDeliveryDialog = null;
 function closeDialog(p) {
   p.close();
-  if (p.id === "dialog-delivery" && pendingDeliveryDialog) {
-    const P = pendingDeliveryDialog;
-    pendingDeliveryDialog = null;
-    openDialog(P);
-  }
 }
-function openDialog(p, P = null) {
-  if (p === "map" || p === "pack") {
-    p = "delivery";
-  }
+function openDialog(p) {
   if (p === "orders") {
     previewOrder = null;
     renderAll();
   }
-  pendingDeliveryDialog = p === "delivery" ? P : null;
   document.querySelectorAll("dialog[open]").forEach(T => T.close());
   document.querySelector(`#dialog-${p}`).showModal();
   const toastElement = document.querySelector("#toast");
@@ -333,9 +407,10 @@ cityImage.onload = () => {
   mapTexture = renderCityMap(cityImage);
 };
 cityImage.src = "./city.png";
+// M9：进行中订单列表随装箱弹窗一起迁到接单大厅弹窗底部
 const activeJobsEl = document.createElement("div");
 activeJobsEl.id = "active-jobs";
-document.querySelector(".delivery-content").append(activeJobsEl);
+ordersPanel.append(activeJobsEl);
 function isPreviewSelected() {
   return previewOrder && availableOrders.includes(previewOrder);
 }
@@ -380,19 +455,12 @@ function jobLineText(f) {
   return `${f.picked ? f.items.some(l => !l.locked) ? "待装箱" : "待送达" : "待取餐"} · ${e < 0 ? "超时" : "剩余"} ${Math.abs(e)}秒${lateMin ? ` · 约 -¥${lateLoss}` : ""}`;
 }
 function renderFrameUI() {
-  const moneyText = `¥ ${money.toLocaleString("zh-CN", {
-    maximumFractionDigits: 0
-  })}`;
-  if (els.deliveryMoney && els.deliveryMoney.textContent !== moneyText) {
-    els.deliveryMoney.textContent = moneyText;
-  }
   const unpacked = allItems().filter(f => f.body && !f.locked).length;
   if (unpacked !== lastUnpackedCount) {
     lastUnpackedCount = unpacked;
     const P = unpacked > 0;
-    els.deliveryDialog.classList.toggle("needs-packing", P);
-    els.deliveryNavBtn.classList.toggle("needs-attention", P);
-    els.deliveryNavBtn.textContent = P ? `📦 待装箱 · ${unpacked} 份` : "📦 装箱";
+    // M9：待装提醒挂在常驻装箱面板上（原弹窗芯片入口已随弹窗移除）
+    packingPanel.classList.toggle("needs-packing", P);
     if (P) {
       els.packingHint.textContent = `餐品已备好！请拖入配送箱 · ${unpacked} 份待装箱`;
     }
@@ -665,7 +733,10 @@ const dropPinch = e => {
 };
 mapScroller.addEventListener("pointerup", dropPinch);
 mapScroller.addEventListener("pointercancel", dropPinch);
-window.addEventListener("resize", applyMapZoom);
+window.addEventListener("resize", () => {
+  applyMapZoom();
+  syncPackPanelHeight();
+});
 applyMapZoom();
 const rewardDialog = document.createElement("dialog");
 rewardDialog.id = "reward-dialog";
@@ -750,6 +821,8 @@ function saveGame() {
     gameSpeed,
     deliveryCards,
     mapZoom,
+    adDay,
+    adCount,
     riderPos,
     travel: isTraveling,
     resting,
@@ -1218,10 +1291,9 @@ rushBadge.className = "ld-rush-badge";
 rushBadge.textContent = "🔆 高峰期 · +30%";
 rushBadge.hidden = true;
 {
-  const head = document.querySelector("#dialog-delivery .dialog-head");
-  if (head) {
-    head.insertBefore(rushBadge, head.querySelector("[data-close]"));
-  }
+  // M9：高峰角标挂到常驻地图标题栏（原装箱弹窗头已移除）
+  const meter = mapBar.querySelector(".stamina-meter");
+  mapBar.insertBefore(rushBadge, meter);
 }
 const streakChip = document.createElement("span");
 streakChip.className = "ld-chip ld-chip-streak";
@@ -1451,7 +1523,7 @@ function askRouteMode(onPick) {
   countEl.className = "ld-route-count";
   countEl.textContent = "4 秒后默认最快";
   card.append(countEl);
-  document.querySelector(".delivery-content").append(card);
+  mapShell.append(card);
   let leftMs = 4000;
   const iv = setInterval(() => {
     leftMs -= 500;
@@ -1503,7 +1575,7 @@ function showEventCard(title, leftLabel, leftFn, rightLabel, rightFn, timeoutFn)
     return b;
   };
   card.append(mk(leftLabel, leftFn), mk(rightLabel, rightFn));
-  document.querySelector(".delivery-content").append(card);
+  mapShell.append(card);
   pendingEventCard = card;
   setTimeout(() => {
     if (pendingEventCard === card) {
@@ -1998,7 +2070,7 @@ function processArrival(T) {
       Body.setStatic(c.body, true);
       Composite.add(engine.world, c.body);
     });
-    openDialog("pack");
+    focusPacking();
     requestAnimationFrame(() => animatePickupFlight(T.o));
     toast(`已到店：${T.o.name}，请装箱后出发`);
   } else {
@@ -2163,11 +2235,11 @@ function animatePickupFlight(p) {
   if (reducedMotion.matches) {
     return;
   }
-  const dialogDeliveryElement = document.querySelector("#dialog-delivery");
+  // M9：装箱面板常驻，飞行动画直接以面板为定位容器（相对坐标可为负，视觉上从地图飞下来）
   const b = mapScroller.getBoundingClientRect();
   const T = mapCanvas.getBoundingClientRect();
   const f = packCanvas.getBoundingClientRect();
-  const e = dialogDeliveryElement.getBoundingClientRect();
+  const e = packingPanel.getBoundingClientRect();
   const l = Math.max(b.left + 16, Math.min(b.right - 16, T.left + p.a.x * T.width / mapCanvas.width));
   const s = Math.max(b.top + 16, Math.min(b.bottom - 16, T.top + p.a.y * T.height / mapCanvas.height));
   p.items.forEach((r, d) => {
@@ -2184,7 +2256,7 @@ function animatePickupFlight(p) {
       height: `${o}px`,
       background: r.food.color
     });
-    dialogDeliveryElement.append(divElement);
+    packingPanel.append(divElement);
     const t = f.left + r.body.position.x * f.width / packWidth() - e.left;
     const a = f.top + r.body.position.y * f.height / 400 - e.top;
     const i = t - (l - e.left);
@@ -2320,6 +2392,13 @@ availableOrders = Array.from({
   length: 3
 }, createOrder);
 renderAll();
+// M9：主屏全元素就位后再量装箱面板高度（首屏剩余空间）；字体加载/窗口加载后再校准一次。
+syncPackPanelHeight();
+window.requestAnimationFrame(() => syncPackPanelHeight());
+window.addEventListener("load", () => syncPackPanelHeight());
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => syncPackPanelHeight());
+}
 // 保存初始 rAF 句柄，否则 playtest.pause() 的 cancelAnimationFrame(0) 停不住这条链，
 // 会与 step() 的虚拟时钟双轨运行、让 P 变负（回放/自动化确定性隐患）。
 rafHandle = requestAnimationFrame(gameLoop);

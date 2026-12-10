@@ -200,3 +200,9 @@ M7 起 gameLoop 拆为 `tickFrame(P)`（单逻辑帧全部状态推进）+ 外�
   骑手背包（立绘/成长/装备）移入主屏地图下方。页面滚动由 `#app{height:100dvh;overflow:auto}` 承担。
 - **M8c**：地图自由缩放 0.35×–4×（滚轮/双指/＋－按钮，只改画布 CSS 尺寸，`mapZoom` 随存档持久化）。
   playtest 新增 `setZoom(z)`，`snapshot()` 增加 `mapZoom`。
+- **M9 主屏常驻化**：`main` = 地图面板 + **常驻装箱面板** + 背包（骑手立绘）+ 隐藏 vault；
+  装箱面板高度由 `syncPackPanelHeight()` 按"单屏剩余空间"设定（首屏底边对齐视口）；
+  画布 `flex:1` 撑满面板（拖拽坐标按 `getBoundingClientRect` 换算，拉伸不影响命中）。
+  配送弹窗彻底移除，`dialog` 仅剩接单大厅 / 骑手成长 / 今日收益（看广告领取益，每日 3 次）；
+  进行中订单列表迁入接单大厅，选路卡与路上事件卡挂到地图容器（`mapShell`）；
+  金币 chip 增加"＋"按钮；`adDay/adCount` 随存档持久化（加字段不升版本）。

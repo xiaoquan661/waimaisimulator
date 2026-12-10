@@ -49,7 +49,7 @@ async function domState(page) {
     packAspect: document.querySelector("#pack")?.style.aspectRatio,
     orders: [...document.querySelectorAll("#orders .order")].map((el) => el.textContent.replace(/\s+/g, " ").trim()),
     status: document.querySelector("#status")?.textContent,
-    dialog: document.querySelector("#dialog-delivery")?.open || false
+    packPanelPresent: !!document.querySelector("main > .packing")
   }));
 }
 
@@ -90,6 +90,13 @@ async function domState(page) {
   const sped = await snapshot(page);
 
   // 刷新：检查持久化字段
+  // M9：reload 前的稳定性处理——先把速度档调回 1× 并冻结 rAF、等去抖存档落盘。
+  // （3× 档会随存档恢复，reload 后的 networkidle 窗口继续按 3× 耗体力，旧写法 reload 后
+  //  体力快照 98.46→94.70 漂出容差。）
+  await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.setSpeed(1));
+  await sleep(400);
+  await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.pause());
+  await sleep(500);
   await page.reload({ waitUntil: "networkidle0" });
   await page.waitForFunction("globalThis.__OHMYGAME_PLAYTEST__", { timeout: 10000 });
   await sleep(300);

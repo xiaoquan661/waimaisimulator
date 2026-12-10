@@ -68,11 +68,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const dragAll = async (maxPasses = 3) => {
     await page.evaluate(() => {
       globalThis.__OHMYGAME_PLAYTEST__.resume();
-      document.querySelector("#dialog-delivery #pack")?.scrollIntoView({ block: "center" });
+      document.querySelector("#pack")?.scrollIntoView({ block: "center" });
     });
     await sleep(200);
     const rect = await page.evaluate(() => {
-      const c = document.querySelector("#dialog-delivery #pack");
+      const c = document.querySelector("#pack");
       const r = c.getBoundingClientRect();
       const worldWidth = parseFloat((c.style.aspectRatio || "900 / 400").split("/")[0]);
       return { left: r.left, top: r.top, width: r.width, height: r.height, worldWidth };

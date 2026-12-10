@@ -113,7 +113,7 @@ main > .panel {
    画布高度撑满容器、宽度按比例外溢——横向平移沿用既有 mapScroller 滚动/跟随机逻辑，
    原版把滚动样式只写在 #dialog-delivery .map 上，主屏需要自带一份。 */
 main > .panel .map {
-  height: min(64vh, 620px);
+  height: min(34vh, 360px);
   overflow: auto;
   touch-action: none;
   cursor: grab;
@@ -165,6 +165,140 @@ main > .panel .map canvas {
 main > .rider-panel {
   width: 100%;
   margin-top: 12px;
+}
+
+/* ── M9：配送箱常驻主屏（地图正下方），面板高度由脚本按单屏剩余空间设定，
+       画布 flex 撑满面板，拖拽坐标按 getBoundingClientRect 换算不受拉伸影响。 ── */
+main > .packing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 12px;
+  transition: box-shadow .25s ease;
+}
+main > .packing.needs-packing {
+  box-shadow: 0 0 0 2px #df8c50, 0 6px 18px rgba(168, 106, 44, .22);
+}
+main > .packing.attention-flash {
+  box-shadow: 0 0 0 3px #df8c50, 0 8px 24px rgba(168, 106, 44, .35);
+}
+main > .packing > .bar {
+  flex: none;
+}
+main > .packing > canvas#pack {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 0;
+  width: 100%;
+  aspect-ratio: auto !important;
+  display: block;
+  touch-action: none;
+}
+main > .packing > .foot {
+  flex: none;
+  height: auto;
+  min-height: 0;
+  padding: 6px 8px;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+main > .packing > .foot #packing-hint {
+  width: 100%;
+  height: 16px;
+  line-height: 16px;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+main > .packing > .foot #continue-orders,
+main > .packing > .foot #go,
+main > .packing > .foot #use-card,
+main > .packing > .foot #buy-card {
+  flex: 1 1 auto;
+  margin-left: 0;
+  min-height: 32px;
+  padding: 4px 6px;
+  white-space: nowrap;
+  font-size: 11px;
+}
+/* 拾取飞行餐品以装箱面板为绝对定位容器 */
+main > .packing .pickup-flight {
+  pointer-events: none;
+}
+
+/* ── M9：金币旁"＋"与收益弹窗 ── */
+.ld-coin-plus {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid #c19e61;
+  background: #fdf3e7;
+  color: #a86a2c;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.ld-coin-plus:active { background: #f3e3c2; }
+.ld-ad-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px 2px;
+  max-width: 380px;
+}
+.ld-ad-content p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.ld-ad-content small {
+  color: #6f7c68;
+}
+.ld-ad-content #ad-watch {
+  padding: 12px;
+  border-radius: 12px;
+  border: 2px solid #c19e61;
+  background: #fff3d0;
+  color: #7a5c22;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ld-ad-content #ad-watch:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.ld-ad-note {
+  text-align: center;
+}
+
+/* ── M9：背包"成长之路"按钮与成长弹窗 ── */
+.ld-growth-link {
+  background: #eef5e6;
+  border: 1.5px solid #7b9b6d;
+  color: #2c5d50;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 12px;
+}
+#dialog-growth .growth-zone {
+  padding: 8px 6px 4px;
+}
+#dialog-growth .growth-zone #up {
+  width: 100%;
+  margin-top: 10px;
+}
+#dialog-growth .growth-zone #equipment {
+  width: 100%;
+  margin-top: 8px;
 }
 header {
   flex-wrap: wrap;
@@ -225,23 +359,7 @@ main > .panel > .bar h2 small {
   min-width: 150px;
 }
 .map {
-  height: min(64vh, 620px);
-}
-.ld-pack-chip {
-  border: 1.5px solid #254d3e;
-  background: #eef5e6;
-  color: #203d35;
-  font-weight: 700;
-  font-size: 12px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-.ld-pack-chip.needs-attention {
-  background: #df8c50;
-  border-color: #a86a2c;
-  color: #fff9e8;
-  animation: ld-pulse 1.6s ease-in-out infinite;
+  height: min(34vh, 360px);
 }
 
 /* ── M7：送达卡按钮 + 速度档切换 ── */
