@@ -323,7 +323,7 @@ ok("M16/M17 save migrates by vehicle name", SRC.includes("LEGACY_VEHICLE_NAMES_2
 ok("M16 car rider art branch", SRC.includes("const car = level >= 29") && SRC.includes("车顶货箱"));
 // ── M17 等级细分 + 广告收益 100 ──
 ok("M17 41-level ladder", /name: "终极超跑"/.test(SRC) && /name: "赛道跑车"/.test(SRC) && /name: "重型巡航摩托"/.test(SRC) && /name: "行政轿车"/.test(SRC));
-ok("M17 ad reward is 100", SRC.includes("const AD_MONEY = 100") && SRC.includes("不限次数 · 完整看完广告即到账"));
+ok("M18c ad reward is 500", SRC.includes("const AD_MONEY = 500") && SRC.includes("不限次数 · 完整看完广告即到账"));
 ok("streak & routeMode persisted", SRC.includes("streak,") && SRC.includes("routeMode: lastRouteMode"));
 ok("playtest exposes step/pause", SRC.includes("step: (n, dtMs") && SRC.includes("pause: ()"));
 

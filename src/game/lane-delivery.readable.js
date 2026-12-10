@@ -270,8 +270,8 @@ coinChip.className = "ld-coin-chip";
 coinChip.innerHTML = '<span class="ld-coin-ic" aria-hidden="true">¥</span>';
 coinChip.append(document.querySelector("#money"));
 document.querySelector("header").prepend(coinChip);
-// M18：看广告收益不限次数（每次仍需完整看完广告），单次 +¥100
-const AD_MONEY = 100, AD_SECONDS = 3;
+// M18c：看广告收益不限次数（每次仍需完整看完广告），单次 +¥500
+const AD_MONEY = 500, AD_SECONDS = 3;
 // M14：服务器日期（Lamps 公共信息）用于平台侧日期对齐与免责卡每日限购边界。
 let serverDateKey = "";
 const todayKey = () => serverDateKey || new Date().toDateString();
