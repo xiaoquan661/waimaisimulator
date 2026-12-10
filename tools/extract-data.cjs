@@ -100,7 +100,7 @@ const data = {
     source: "https://www.ohmygame.ai/g/92rn54",
     iframe: "https://g-f1c4d388-9694-4a14-b6cc-91b596fa7e39.ohmygame.zone/",
     saveKey: "delivery-save",
-    saveVersion: 5,
+    saveVersion: 6,
     engine: "Canvas 2D + matter-js",
     variant: "optimized (M2 策略经营 + M6 决策注入 + M7 送达卡/速度档，自动寻路保留)",
     lastExtracted: "2026-12-09"

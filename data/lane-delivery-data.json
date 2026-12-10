@@ -6,7 +6,7 @@
     "source": "https://www.ohmygame.ai/g/92rn54",
     "iframe": "https://g-f1c4d388-9694-4a14-b6cc-91b596fa7e39.ohmygame.zone/",
     "saveKey": "delivery-save",
-    "saveVersion": 5,
+    "saveVersion": 6,
     "engine": "Canvas 2D + matter-js",
     "variant": "optimized (M2 策略经营 + M6 决策注入 + M7 送达卡/速度档，自动寻路保留)",
     "lastExtracted": "2026-12-09"
@@ -122,6 +122,19 @@
     },
     {
       "level": 1,
+      "name": "滑板车",
+      "packWidth": 244,
+      "packHeight": 146,
+      "boxCount": 1,
+      "price": 18,
+      "speedKmh": 9,
+      "staminaPerKm": 18.5,
+      "packCanvasWidth": 316,
+      "cargoCapacity": 25649.28,
+      "baseStability": 37.8
+    },
+    {
+      "level": 2,
       "name": "入门自行车",
       "packWidth": 250,
       "packHeight": 148,
@@ -131,10 +144,10 @@
       "staminaPerKm": 16,
       "packCanvasWidth": 322,
       "cargoCapacity": 26640,
-      "baseStability": 37.8
+      "baseStability": 40.6
     },
     {
-      "level": 2,
+      "level": 3,
       "name": "城市自行车",
       "packWidth": 260,
       "packHeight": 151,
@@ -144,10 +157,10 @@
       "staminaPerKm": 14,
       "packCanvasWidth": 332,
       "cargoCapacity": 28267.2,
-      "baseStability": 40.6
+      "baseStability": 43.4
     },
     {
-      "level": 3,
+      "level": 4,
       "name": "轻量自行车",
       "packWidth": 270,
       "packHeight": 154,
@@ -157,10 +170,10 @@
       "staminaPerKm": 13,
       "packCanvasWidth": 342,
       "cargoCapacity": 29937.6,
-      "baseStability": 43.4
+      "baseStability": 46.2
     },
     {
-      "level": 4,
+      "level": 5,
       "name": "变速自行车",
       "packWidth": 280,
       "packHeight": 157,
@@ -170,10 +183,10 @@
       "staminaPerKm": 12,
       "packCanvasWidth": 352,
       "cargoCapacity": 31651.199999999997,
-      "baseStability": 46.2
+      "baseStability": 49
     },
     {
-      "level": 5,
+      "level": 6,
       "name": "专业自行车",
       "packWidth": 290,
       "packHeight": 160,
@@ -183,10 +196,10 @@
       "staminaPerKm": 10.5,
       "packCanvasWidth": 362,
       "cargoCapacity": 33408,
-      "baseStability": 49
+      "baseStability": 51.8
     },
     {
-      "level": 6,
+      "level": 7,
       "name": "入门电动车",
       "packWidth": 300,
       "packHeight": 163,
@@ -196,10 +209,10 @@
       "staminaPerKm": 9.5,
       "packCanvasWidth": 372,
       "cargoCapacity": 35208,
-      "baseStability": 51.8
+      "baseStability": 54.599999999999994
     },
     {
-      "level": 7,
+      "level": 8,
       "name": "城市电动车",
       "packWidth": 310,
       "packHeight": 166,
@@ -209,10 +222,10 @@
       "staminaPerKm": 8.8,
       "packCanvasWidth": 382,
       "cargoCapacity": 37051.2,
-      "baseStability": 54.599999999999994
+      "baseStability": 57.4
     },
     {
-      "level": 8,
+      "level": 9,
       "name": "长续航电动车",
       "packWidth": 320,
       "packHeight": 169,
@@ -222,10 +235,10 @@
       "staminaPerKm": 8.2,
       "packCanvasWidth": 392,
       "cargoCapacity": 38937.6,
-      "baseStability": 57.4
+      "baseStability": 60.2
     },
     {
-      "level": 9,
+      "level": 10,
       "name": "舒适电动车",
       "packWidth": 330,
       "packHeight": 172,
@@ -235,10 +248,10 @@
       "staminaPerKm": 7.5,
       "packCanvasWidth": 402,
       "cargoCapacity": 40867.2,
-      "baseStability": 60.2
+      "baseStability": 63
     },
     {
-      "level": 10,
+      "level": 11,
       "name": "高配电动车",
       "packWidth": 220,
       "packHeight": 175,
@@ -248,10 +261,10 @@
       "staminaPerKm": 7,
       "packCanvasWidth": 534,
       "cargoCapacity": 55440,
-      "baseStability": 63
+      "baseStability": 65.8
     },
     {
-      "level": 11,
+      "level": 12,
       "name": "旗舰电动车",
       "packWidth": 232,
       "packHeight": 178,
@@ -261,10 +274,10 @@
       "staminaPerKm": 6.5,
       "packCanvasWidth": 558,
       "cargoCapacity": 59466.24,
-      "baseStability": 65.8
+      "baseStability": 68.6
     },
     {
-      "level": 12,
+      "level": 13,
       "name": "专业配送电动车",
       "packWidth": 244,
       "packHeight": 181,
@@ -274,10 +287,10 @@
       "staminaPerKm": 6,
       "packCanvasWidth": 582,
       "cargoCapacity": 63596.159999999996,
-      "baseStability": 68.6
+      "baseStability": 71.4
     },
     {
-      "level": 13,
+      "level": 14,
       "name": "入门摩托车",
       "packWidth": 256,
       "packHeight": 184,
@@ -287,10 +300,10 @@
       "staminaPerKm": 5.8,
       "packCanvasWidth": 606,
       "cargoCapacity": 67829.76,
-      "baseStability": 71.4
+      "baseStability": 74.19999999999999
     },
     {
-      "level": 14,
+      "level": 15,
       "name": "城市摩托车",
       "packWidth": 268,
       "packHeight": 187,
@@ -300,10 +313,10 @@
       "staminaPerKm": 5.4,
       "packCanvasWidth": 630,
       "cargoCapacity": 72167.04,
-      "baseStability": 74.19999999999999
+      "baseStability": 77
     },
     {
-      "level": 15,
+      "level": 16,
       "name": "轻型巡航摩托",
       "packWidth": 280,
       "packHeight": 190,
@@ -313,10 +326,10 @@
       "staminaPerKm": 5,
       "packCanvasWidth": 654,
       "cargoCapacity": 76608,
-      "baseStability": 77
+      "baseStability": 79.8
     },
     {
-      "level": 16,
+      "level": 17,
       "name": "长途摩托车",
       "packWidth": 292,
       "packHeight": 193,
@@ -326,10 +339,10 @@
       "staminaPerKm": 4.7,
       "packCanvasWidth": 678,
       "cargoCapacity": 81152.64,
-      "baseStability": 79.8
+      "baseStability": 82.6
     },
     {
-      "level": 17,
+      "level": 18,
       "name": "高配巡航摩托",
       "packWidth": 304,
       "packHeight": 195,
@@ -339,10 +352,10 @@
       "staminaPerKm": 4.5,
       "packCanvasWidth": 702,
       "cargoCapacity": 85363.2,
-      "baseStability": 82.6
+      "baseStability": 85.4
     },
     {
-      "level": 18,
+      "level": 19,
       "name": "旗舰摩托车",
       "packWidth": 316,
       "packHeight": 195,
@@ -352,10 +365,10 @@
       "staminaPerKm": 4.3,
       "packCanvasWidth": 726,
       "cargoCapacity": 88732.8,
-      "baseStability": 85.4
+      "baseStability": 88.19999999999999
     },
     {
-      "level": 19,
+      "level": 20,
       "name": "专业配送摩托",
       "packWidth": 328,
       "packHeight": 195,
@@ -365,12 +378,91 @@
       "staminaPerKm": 4.2,
       "packCanvasWidth": 750,
       "cargoCapacity": 92102.4,
-      "baseStability": 88.19999999999999
+      "baseStability": 91
+    },
+    {
+      "level": 21,
+      "name": "家用小轿车",
+      "packWidth": 340,
+      "packHeight": 198,
+      "boxCount": 2,
+      "price": 36000,
+      "speedKmh": 54,
+      "staminaPerKm": 3.6,
+      "packCanvasWidth": 774,
+      "cargoCapacity": 96940.8,
+      "baseStability": 93.8
+    },
+    {
+      "level": 22,
+      "name": "豪华轿车",
+      "packWidth": 352,
+      "packHeight": 200,
+      "boxCount": 2,
+      "price": 48000,
+      "speedKmh": 60,
+      "staminaPerKm": 3.3,
+      "packCanvasWidth": 798,
+      "cargoCapacity": 101376,
+      "baseStability": 95
+    },
+    {
+      "level": 23,
+      "name": "城市SUV",
+      "packWidth": 260,
+      "packHeight": 204,
+      "boxCount": 3,
+      "price": 62000,
+      "speedKmh": 65,
+      "staminaPerKm": 3,
+      "packCanvasWidth": 896,
+      "cargoCapacity": 114566.4,
+      "baseStability": 95
+    },
+    {
+      "level": 24,
+      "name": "全尺寸SUV",
+      "packWidth": 272,
+      "packHeight": 206,
+      "boxCount": 3,
+      "price": 82000,
+      "speedKmh": 70,
+      "staminaPerKm": 2.7,
+      "packCanvasWidth": 932,
+      "cargoCapacity": 121029.12,
+      "baseStability": 95
+    },
+    {
+      "level": 25,
+      "name": "性能跑车",
+      "packWidth": 364,
+      "packHeight": 200,
+      "boxCount": 2,
+      "price": 110000,
+      "speedKmh": 80,
+      "staminaPerKm": 2.4,
+      "packCanvasWidth": 822,
+      "cargoCapacity": 104832,
+      "baseStability": 95
+    },
+    {
+      "level": 26,
+      "name": "超级跑车",
+      "packWidth": 376,
+      "packHeight": 202,
+      "boxCount": 2,
+      "price": 150000,
+      "speedKmh": 92,
+      "staminaPerKm": 2.1,
+      "packCanvasWidth": 846,
+      "cargoCapacity": 109370.87999999999,
+      "baseStability": 95
     }
   ],
   "speedArcade": 16.7,
   "speedUnits": [
     9.741666666666667,
+    12.525,
     15.308333333333334,
     18.091666666666665,
     20.875,
@@ -389,7 +481,13 @@
     57.05833333333333,
     59.84166666666667,
     62.625,
-    66.8
+    66.8,
+    75.15,
+    83.5,
+    90.45833333333333,
+    97.41666666666667,
+    111.33333333333333,
+    128.03333333333333
   ],
   "orderRules": {
     "offerCount": 3,

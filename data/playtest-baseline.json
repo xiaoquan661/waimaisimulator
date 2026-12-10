@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-10T05:25:02.308Z",
+    "recordedAt": "2026-12-10T06:09:36.006Z",
     "viewport": {
       "width": 1280,
       "height": 900
@@ -40,8 +40,8 @@
   "initialDom": {
     "money": "0",
     "done": "00",
-    "progress": "1/20 · 下一站 入门自行车¥0 / 48速度提升 57% · 稳定 38% · 1 箱 · 按当前单均 ¥27 还需约 2 单",
-    "upgrade": "升级为入门自行车　 ¥48",
+    "progress": "1/27 · 下一站 滑板车¥0 / 18速度提升 29% · 稳定 38% · 1 箱 · 按当前单均 ¥27 还需约 1 单",
+    "upgrade": "升级为滑板车　 ¥18",
     "equipment": "保温内胆 · 配送费 +20%　¥40",
     "packAspect": "312 / 169",
     "orders": [
@@ -87,7 +87,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 123.08421166666665,
+      "x": 122.92152583333323,
       "y": 90
     },
     "heading": 0,
@@ -105,7 +105,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.79438588888878,
+    "stamina": 99.80523161111103,
     "resting": false,
     "indemnityCards": 1,
     "indemnity": false,
@@ -120,8 +120,8 @@
   "acceptedDom": {
     "money": "0",
     "done": "00",
-    "progress": "1/20 · 下一站 入门自行车¥0 / 48速度提升 57% · 稳定 38% · 1 箱 · 按当前单均 ¥27 还需约 2 单",
-    "upgrade": "升级为入门自行车　 ¥48",
+    "progress": "1/27 · 下一站 滑板车¥0 / 18速度提升 29% · 稳定 38% · 1 箱 · 按当前单均 ¥27 还需约 1 单",
+    "upgrade": "升级为滑板车　 ¥18",
     "equipment": "保温内胆 · 配送费 +20%　¥40",
     "packAspect": "312 / 169",
     "orders": [
@@ -167,7 +167,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 136.72254500000005,
+      "x": 136.72157083333332,
       "y": 90
     },
     "heading": 0,
@@ -185,7 +185,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 98.88516366666616,
+    "stamina": 98.88522861111058,
     "resting": false,
     "indemnityCards": 1,
     "indemnity": false,
@@ -229,7 +229,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 145.48712250000014,
+      "x": 145.48907083333353,
       "y": 90
     },
     "heading": 0,
@@ -247,7 +247,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 98.30085849999924,
+    "stamina": 98.30072861111032,
     "resting": false,
     "indemnityCards": 1,
     "indemnity": false,
@@ -291,7 +291,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 161.36896166678318,
+      "x": 160.9120775000005,
       "y": 90
     },
     "heading": 0,
@@ -309,7 +309,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 97.24206922221325,
+    "stamina": 97.27252816666538,
     "resting": false,
     "indemnityCards": 1,
     "indemnity": false,

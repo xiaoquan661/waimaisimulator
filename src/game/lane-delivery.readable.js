@@ -53,28 +53,37 @@ function renderCityMap(image) {
 }
 function renderRiderArt(level, equip, b) {
   const T = "#29483e";
-  const f = level >= 13;
-  const e = level >= 6;
-  const l = f ? level - 13 : e ? level - 6 : level;
-  const r = ["#8b9b76", "#bc9570", "#759f91", "#668ba4", "#b77d64", "#3c7965", "#c19e61", "#dd9866", "#8daa80", "#6f9ca0", "#578173", "#426d62", "#2c5d50", "#ad7f60", "#678d8b", "#5e7c9a", "#6d7873", "#9a7954", "#3f6460", "#294f48"][level];
+  const car = level >= 21; // 小轿车 / SUV / 超跑
+  const f = level >= 14; // 摩托
+  const e = level >= 7; // 电动车
+  const l = car ? level - 21 : f ? level - 14 : e ? level - 7 : level;
+  const r = ["#8b9b76", "#7d8f6a", "#bc9570", "#759f91", "#668ba4", "#b77d64", "#3c7965", "#c19e61", "#dd9866", "#8daa80", "#6f9ca0", "#578173", "#426d62", "#2c5d50", "#ad7f60", "#678d8b", "#5e7c9a", "#6d7873", "#9a7954", "#3f6460", "#294f48", "#4a6d7c", "#587a96", "#6d6290", "#8a5f7a", "#a04e58", "#7a2e3a"][level];
   const d = (o, t) => `<g transform="translate(${o} 176)"><circle r="${t}" fill="#34463e"/><circle r="${t - 5}" fill="#eee9d7" stroke="#a6b5a1" stroke-width="2"/>${Array.from({
     length: f ? 6 : 12
   }, (a, i) => `<path d="M0 0L${Math.cos(i * Math.PI / (f ? 3 : 6)) * (t - 7)} ${Math.sin(i * Math.PI / (f ? 3 : 6)) * (t - 7)}" stroke="${f ? "#819285" : "#b4bdab"}" stroke-width="${f ? 4 : 1}"/>`).join("")}<circle r="6" fill="${r}" stroke="${T}" stroke-width="2"/><path d="M-${t - 3} -6 A${t - 2} ${t - 2} 0 0 1 0 -${t - 2}" fill="none" stroke="#667269" stroke-width="2"/></g>`;
   const n = (o, t, a, i) => `<g><rect x="${o}" y="${t}" width="${a}" height="${i}" rx="7" fill="${equip ? "#b7d49e" : "#dca56c"}" stroke="${T}" stroke-width="2.5"/><path d="M${o + 3} ${t + 12}h${a - 6}M${o + a - 10} ${t + 13}v${i - 17}" stroke="#8a7753" stroke-width="2"/><rect x="${o + 8}" y="${t + 19}" width="${a - 23}" height="9" rx="2" fill="#fff3d0"/><path d="M${o + 15} ${t}v-5h${a - 30}v5" fill="none" stroke="${T}" stroke-width="3"/><path d="M${o + 7} ${t + i - 8}h${a - 14}" stroke="#efdbac" stroke-width="3"/>${equip >= 2 ? `<path d="M${o + 5} ${t + i + 3}l6 4-6 4 6 4" fill="none" stroke="#7b8b71" stroke-width="2"/>` : ""}</g>`;
   let c = "";
-  if (level) {
-    c = d(88, f ? 30 : e ? 26 : 31) + d(274, f ? 30 : e ? 26 : 31);
-    if (e) {
+  if (car) {
+    // 轿车/SUV/超跑：车身 + 挡风玻璃内的司机 + 车顶货箱
+    c = d(118, 24) + d(278, 24);
+    c += `<g stroke="${T}" stroke-width="2.5" stroke-linejoin="round"><path d="M66 176Q60 150 82 140L126 112Q156 96 204 98L254 104Q288 110 298 140L303 160Q306 176 286 176H74Z" fill="${r}"/><path d="M130 122Q158 104 200 106L246 110L254 140H118Z" fill="#d7e6d1" stroke="#a9c0b4"/><path d="M118 150h160" stroke="#a9c0b4" stroke-width="2"/><circle cx="188" cy="124" r="12" fill="#edc79e" stroke="${T}" stroke-width="2"/><path d="M174 121q3-15 16-15t15 15" fill="${r}" stroke="${T}" stroke-width="2"/><rect x="96" y="151" width="26" height="9" rx="4" fill="#ffe5a0" stroke="none"/><circle cx="284" cy="154" r="6" fill="#ffe5a0" stroke="none"/></g>${n(200, 62, 58, 40)}`;
+  } else if (level) {
+    c = d(88, level === 1 ? 22 : f ? 30 : e ? 26 : 31) + d(274, level === 1 ? 22 : f ? 30 : e ? 26 : 31);
+    if (level === 1) {
+      // 滑板车：低踏板 + 小轮 + 立杆
+      c += `<g fill="none" stroke-linejoin="round"><path d="M118 176h96l44-80" stroke="${T}" stroke-width="6"/><path d="M118 176h96" stroke="${r}" stroke-width="3"/><path d="M262 176l-44-80" stroke="${T}" stroke-width="5"/><path d="M218 96l-12-8h-14" stroke="${T}" stroke-width="5"/><circle cx="218" cy="96" r="9" fill="${r}" stroke="${T}" stroke-width="2.5"/></g>`;
+    } else if (e) {
       c += `<g stroke="${T}" stroke-width="2.5" stroke-linejoin="round"><path d="M58 151Q86 125 115 150M247 149Q276 130 301 160" fill="${r}"/><path d="M112 143Q140 113 185 128L216 155 244 155 232 113 247 104 267 160Q234 185 123 169Z" fill="${r}"/><path d="M127 148Q159 135 189 144L204 161H132Z" fill="#b7c8ae" stroke="none"/><rect x="119" y="113" width="82" height="12" rx="6" fill="#35493f"/><path d="M249 162L237 113 244 94 262 94" fill="none" stroke-width="6"/><rect x="244" y="105" width="16" height="12" rx="4" fill="#ffe5a0"/><path d="M249 92v-17l10-4" fill="none" stroke-width="2"/><ellipse cx="262" cy="70" rx="9" ry="5" fill="#b8ccbc"/><rect x="110" y="145" width="8" height="11" rx="2" fill="#bf5f44"/>${f ? `<path d="M139 157h43l-3 15h-34Z" fill="#65786e"/><path d="M144 160h31m-28 5h25" stroke="#a8b6a4" stroke-width="2"/><path d="M171 176h63l10-7" fill="none" stroke="#72877a" stroke-width="8"/>${l >= 2 ? '<path d="M238 109L235 80Q245 73 253 84L260 108Z" fill="#d7e6d1" fill-opacity=".75"/>' : ""}` : '<rect x="142" y="145" width="29" height="19" rx="4" fill="#536e58"/><path d="M157 148l-6 7h8l-5 7" fill="none" stroke="#e7d08d" stroke-width="2"/>'}${l >= 4 ? '<path d="M128 132h53M215 161h19" stroke="#e7d39e" stroke-width="3"/>' : ""}</g>`;
     } else {
       c += `<g fill="none" stroke-linejoin="round"><path d="M88 176L136 116 184 176H88L127 129H242L184 176" stroke="${T}" stroke-width="8"/><path d="M88 176L136 116 184 176H88M127 129H242L184 176" stroke="${r}" stroke-width="4"/><path d="M274 176L238 111 245 94H261M137 121L133 106" stroke="${T}" stroke-width="5"/><path d="M122 105h33" stroke="${T}" stroke-width="9" stroke-linecap="round"/><ellipse cx="140" cy="176" rx="43" ry="12" stroke="#809081" stroke-width="2"/><circle cx="183" cy="176" r="11" stroke="#647667" stroke-width="3"/><path d="M183 176l13 10h13" stroke="${T}" stroke-width="3"/>${l >= 2 ? '<path d="M58 159Q85 127 114 154M250 149Q276 130 298 161" stroke="#829889" stroke-width="4"/>' : ""}${l >= 3 ? '<path d="M245 101Q206 81 178 115" stroke="#606c5c" stroke-width="1.5"/><circle cx="88" cy="176" r="12" stroke="#8c9c8c" stroke-width="2"/>' : ""}</g>`;
     }
-    c += `<path d="M55 119h67m-56 0-5 20m52-20 5 18" fill="none" stroke="${T}" stroke-width="3"/>${n(53, level >= 10 ? 67 : 76, level >= 10 ? 65 : 54, level >= 10 ? 49 : 40)}`;
-    if (level >= 10) {
+    c += `<path d="M55 119h67m-56 0-5 20m52-20 5 18" fill="none" stroke="${T}" stroke-width="3"/>${n(53, level >= 11 ? 67 : 76, level >= 11 ? 65 : 54, level >= 11 ? 49 : 40)}`;
+    if (level >= 11) {
       c += n(25, 111, 37, 40);
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 230" role="img" aria-label="骑手与${b}"><ellipse cx="180" cy="211" rx="141" ry="10" fill="#bcccad" opacity=".65"/>${c}<g stroke="${T}" stroke-linecap="round" stroke-linejoin="round"><path d="M172 117L155 148 ${level ? "191 171" : "147 195"}M193 119L211 149 ${level ? "224 170" : "216 196"}" fill="none" stroke-width="15"/><path d="M${level ? "183 174h20" : "139 199h22"}M${level ? "218 174h20" : "211 200h21"}" stroke="#34443b" stroke-width="10"/><path d="M164 73Q178 64 198 75L210 120Q183 128 156 118Z" fill="#e6b653" stroke-width="2.5"/><path d="M181 75l-2 45M161 105l43 2" fill="none" stroke="#fff0b4" stroke-width="3"/><path d="M163 81L145 105l-13 10M198 83l23 23 23-4" fill="none" stroke="#e6b653" stroke-width="12"/><path d="M238 102h10M128 115h8" stroke="#edc39b" stroke-width="7"/><path d="M176 62v10h15v-12" fill="#e9bf94" stroke-width="2"/><path d="M164 39Q165 20 187 25Q208 30 201 52L195 65Q173 72 167 52Z" fill="#edc79e" stroke-width="2"/><path d="M162 40Q159 14 184 15Q207 16 208 40Z" fill="${r}" stroke-width="2.5"/><path d="M169 22l-2 11m15-13v12m14-8 2 9" stroke="#dce8ce" stroke-width="2"/><path d="M160 41h53" stroke-width="4"/><path d="M169 45l5 16h17" fill="none" stroke-width="2"/><circle cx="193" cy="46" r="1.5" fill="${T}" stroke="none"/><path d="M196 56l-6 1" stroke-width="1.5"/><rect x="187" y="85" width="12" height="9" rx="2" fill="#fff3cc" stroke="none"/><path d="M162 115h40" stroke="#bd9144" stroke-width="2"/></g>${level ? "" : n(116, 78, 40, 53)}${level >= 5 ? `<path d="M201 29l7 12-6 12h-17V40Z" fill="#b8d5c4" opacity=".65" stroke="${T}" stroke-width="1.5"/>` : ""}<g transform="translate(280 23)"><rect width="53" height="25" rx="12" fill="#fff8e4" stroke="#b7c5a6"/><text x="26.5" y="17" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="700" fill="${T}">LV.${String(level + 1).padStart(2, "0")}</text></g></svg>`;
+  const riderGroup = `<g stroke="${T}" stroke-linecap="round" stroke-linejoin="round"><path d="M172 117L155 148 ${level ? "191 171" : "147 195"}M193 119L211 149 ${level ? "224 170" : "216 196"}" fill="none" stroke-width="15"/><path d="M${level ? "183 174h20" : "139 199h22"}M${level ? "218 174h20" : "211 200h21"}" stroke="#34443b" stroke-width="10"/><path d="M164 73Q178 64 198 75L210 120Q183 128 156 118Z" fill="#e6b653" stroke-width="2.5"/><path d="M181 75l-2 45M161 105l43 2" fill="none" stroke="#fff0b4" stroke-width="3"/><path d="M163 81L145 105l-13 10M198 83l23 23 23-4" fill="none" stroke="#e6b653" stroke-width="12"/><path d="M238 102h10M128 115h8" stroke="#edc39b" stroke-width="7"/><path d="M176 62v10h15v-12" fill="#e9bf94" stroke-width="2"/><path d="M164 39Q165 20 187 25Q208 30 201 52L195 65Q173 72 167 52Z" fill="#edc79e" stroke-width="2"/><path d="M162 40Q159 14 184 15Q207 16 208 40Z" fill="${r}" stroke-width="2.5"/><path d="M169 22l-2 11m15-13v12m14-8 2 9" stroke="#dce8ce" stroke-width="2"/><path d="M160 41h53" stroke-width="4"/><path d="M169 45l5 16h17" fill="none" stroke-width="2"/><circle cx="193" cy="46" r="1.5" fill="${T}" stroke="none"/><path d="M196 56l-6 1" stroke-width="1.5"/><rect x="187" y="85" width="12" height="9" rx="2" fill="#fff3cc" stroke="none"/><path d="M162 115h40" stroke="#bd9144" stroke-width="2"/></g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 230" role="img" aria-label="骑手与${b}"><ellipse cx="180" cy="211" rx="141" ry="10" fill="#bcccad" opacity=".65"/>${c}${car ? "" : riderGroup}${level ? "" : n(116, 78, 40, 53)}${level >= 5 && !car ? `<path d="M201 29l7 12-6 12h-17V40Z" fill="#b8d5c4" opacity=".65" stroke="${T}" stroke-width="1.5"/>` : ""}<g transform="translate(280 23)"><rect width="53" height="25" rx="12" fill="#fff8e4" stroke="#b7c5a6"/><text x="26.5" y="17" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="700" fill="${T}">LV.${String(level + 1).padStart(2, "0")}</text></g></svg>`;
 }
 let savedGame = JSON.parse(localStorage.getItem("delivery-save") || "{}");
 let money = savedGame.money ?? 0;
@@ -134,10 +143,14 @@ function renderStamina() {
 // M2 节奏与成长曲线（A5）：步行提速 5→7 km/h 把早期单程从 20-35 分钟压到 12-15 分钟；
 // 全队列价格改为 ~1.31-1.34 均匀指数（原 Lv1 ¥60→48、Lv6 ¥650→580、末段 28000→26500，
 // 前期 3-4 单即可换车）；体力消耗按"满体力 ≈ 2-3 单"重新校准（30→20 /km 起）。
-const VEHICLES = [{ name: "步行", kmh: 7, boxW: 240, boxH: 145, boxes: 1, price: 0, staminaPerKm: 20 }, { name: "入门自行车", kmh: 11, boxW: 250, boxH: 148, boxes: 1, price: 48, staminaPerKm: 16 }, { name: "城市自行车", kmh: 13, boxW: 260, boxH: 151, boxes: 1, price: 90, staminaPerKm: 14 }, { name: "轻量自行车", kmh: 15, boxW: 270, boxH: 154, boxes: 1, price: 150, staminaPerKm: 13 }, { name: "变速自行车", kmh: 17, boxW: 280, boxH: 157, boxes: 1, price: 240, staminaPerKm: 12 }, { name: "专业自行车", kmh: 19, boxW: 290, boxH: 160, boxes: 1, price: 360, staminaPerKm: 10.5 }, { name: "入门电动车", kmh: 21, boxW: 300, boxH: 163, boxes: 1, price: 580, staminaPerKm: 9.5 }, { name: "城市电动车", kmh: 23, boxW: 310, boxH: 166, boxes: 1, price: 780, staminaPerKm: 8.8 }, { name: "长续航电动车", kmh: 25, boxW: 320, boxH: 169, boxes: 1, price: 1000, staminaPerKm: 8.2 }, { name: "舒适电动车", kmh: 27, boxW: 330, boxH: 172, boxes: 1, price: 1400, staminaPerKm: 7.5 }, { name: "高配电动车", kmh: 29, boxW: 220, boxH: 175, boxes: 2, price: 2100, staminaPerKm: 7 }, { name: "旗舰电动车", kmh: 31, boxW: 232, boxH: 178, boxes: 2, price: 2800, staminaPerKm: 6.5 }, { name: "专业配送电动车", kmh: 33, boxW: 244, boxH: 181, boxes: 2, price: 3800, staminaPerKm: 6 }, { name: "入门摩托车", kmh: 35, boxW: 256, boxH: 184, boxes: 2, price: 5200, staminaPerKm: 5.8 }, { name: "城市摩托车", kmh: 37, boxW: 268, boxH: 187, boxes: 2, price: 6800, staminaPerKm: 5.4 }, { name: "轻型巡航摩托", kmh: 39, boxW: 280, boxH: 190, boxes: 2, price: 8800, staminaPerKm: 5 }, { name: "长途摩托车", kmh: 41, boxW: 292, boxH: 193, boxes: 2, price: 11400, staminaPerKm: 4.7 }, { name: "高配巡航摩托", kmh: 43, boxW: 304, boxH: 195, boxes: 2, price: 14800, staminaPerKm: 4.5 }, { name: "旗舰摩托车", kmh: 45, boxW: 316, boxH: 195, boxes: 2, price: 19200, staminaPerKm: 4.3 }, { name: "专业配送摩托", kmh: 48, boxW: 328, boxH: 195, boxes: 2, price: 26500, staminaPerKm: 4.2 }];
+const VEHICLES = [{ name: "步行", kmh: 7, boxW: 240, boxH: 145, boxes: 1, price: 0, staminaPerKm: 20 }, { name: "滑板车", kmh: 9, boxW: 244, boxH: 146, boxes: 1, price: 18, staminaPerKm: 18.5 }, { name: "入门自行车", kmh: 11, boxW: 250, boxH: 148, boxes: 1, price: 48, staminaPerKm: 16 }, { name: "城市自行车", kmh: 13, boxW: 260, boxH: 151, boxes: 1, price: 90, staminaPerKm: 14 }, { name: "轻量自行车", kmh: 15, boxW: 270, boxH: 154, boxes: 1, price: 150, staminaPerKm: 13 }, { name: "变速自行车", kmh: 17, boxW: 280, boxH: 157, boxes: 1, price: 240, staminaPerKm: 12 }, { name: "专业自行车", kmh: 19, boxW: 290, boxH: 160, boxes: 1, price: 360, staminaPerKm: 10.5 }, { name: "入门电动车", kmh: 21, boxW: 300, boxH: 163, boxes: 1, price: 580, staminaPerKm: 9.5 }, { name: "城市电动车", kmh: 23, boxW: 310, boxH: 166, boxes: 1, price: 780, staminaPerKm: 8.8 }, { name: "长续航电动车", kmh: 25, boxW: 320, boxH: 169, boxes: 1, price: 1000, staminaPerKm: 8.2 }, { name: "舒适电动车", kmh: 27, boxW: 330, boxH: 172, boxes: 1, price: 1400, staminaPerKm: 7.5 }, { name: "高配电动车", kmh: 29, boxW: 220, boxH: 175, boxes: 2, price: 2100, staminaPerKm: 7 }, { name: "旗舰电动车", kmh: 31, boxW: 232, boxH: 178, boxes: 2, price: 2800, staminaPerKm: 6.5 }, { name: "专业配送电动车", kmh: 33, boxW: 244, boxH: 181, boxes: 2, price: 3800, staminaPerKm: 6 }, { name: "入门摩托车", kmh: 35, boxW: 256, boxH: 184, boxes: 2, price: 5200, staminaPerKm: 5.8 }, { name: "城市摩托车", kmh: 37, boxW: 268, boxH: 187, boxes: 2, price: 6800, staminaPerKm: 5.4 }, { name: "轻型巡航摩托", kmh: 39, boxW: 280, boxH: 190, boxes: 2, price: 8800, staminaPerKm: 5 }, { name: "长途摩托车", kmh: 41, boxW: 292, boxH: 193, boxes: 2, price: 11400, staminaPerKm: 4.7 }, { name: "高配巡航摩托", kmh: 43, boxW: 304, boxH: 195, boxes: 2, price: 14800, staminaPerKm: 4.5 }, { name: "旗舰摩托车", kmh: 45, boxW: 316, boxH: 195, boxes: 2, price: 19200, staminaPerKm: 4.3 }, { name: "专业配送摩托", kmh: 48, boxW: 328, boxH: 195, boxes: 2, price: 26500, staminaPerKm: 4.2 }, { name: "家用小轿车", kmh: 54, boxW: 340, boxH: 198, boxes: 2, price: 36000, staminaPerKm: 3.6 }, { name: "豪华轿车", kmh: 60, boxW: 352, boxH: 200, boxes: 2, price: 48000, staminaPerKm: 3.3 }, { name: "城市SUV", kmh: 65, boxW: 260, boxH: 204, boxes: 3, price: 62000, staminaPerKm: 3 }, { name: "全尺寸SUV", kmh: 70, boxW: 272, boxH: 206, boxes: 3, price: 82000, staminaPerKm: 2.7 }, { name: "性能跑车", kmh: 80, boxW: 364, boxH: 200, boxes: 2, price: 110000, staminaPerKm: 2.4 }, { name: "超级跑车", kmh: 92, boxW: 376, boxH: 202, boxes: 2, price: 150000, staminaPerKm: 2.1 }];
 if (!savedGame.saveVersion) {
   // 旧存档等级映射；原实现对未知等级直接清零（静默回档惩罚），改为保留原值再钳制。
   level = [0, 1, 6, 12][level] ?? level;
+}
+// M16：v6 插入 Lv2「滑板车」——v<6 的旧档等级整体后移一位，保持"原车还是原车"
+if ((savedGame.saveVersion ?? 0) < 6 && level >= 1) {
+  level += 1;
 }
 level = Math.max(0, Math.min(VEHICLES.length - 1, level));
 // A8 补充：每自然日首次进入赠 +20 体力"开工拉伸"，替代原白送的广告恢复。
@@ -956,7 +969,7 @@ function toast(p) {
 // deadline 存剩余额外秒数而非墙钟时间戳，配合 A3 的游戏时钟语义。
 function buildSaveSnapshot() {
   return {
-    saveVersion: 5, // M7：送达卡与速度档持久化；v3/v4 旧档剩余时限仍需钳制（见恢复逻辑）
+    saveVersion: 6, // M16：车辆表插入滑板车并扩展轿车/SUV/超跑；v<6 旧档等级自动后移一位
     money,
     level,
     equip: equipmentLevel,
@@ -2006,7 +2019,7 @@ function renderAll() {
   const avgFee = Math.max(12, Math.round(availableOrders.reduce((s, o) => s + o.fee, 0) / Math.max(1, availableOrders.length)));
   qs("#rider-art").innerHTML = `${riderArtHtml()}<div class="rider-name">青禾骑手 <span>Lv.${level + 1}</span></div><div class="rider-loadout"><b>${v.name}</b><span>时速 ${v.kmh} km/h · 稳定 ${stabilityPct()}% · ${v.boxes} 箱</span></div><div class="equipment-slots"><span class="${equipmentLevel >= 1 ? "owned" : ""}">${equipmentLevel >= 1 ? "✓" : "◇"} ${EQUIPMENT[0].name}</span><span class="${equipmentLevel >= 2 ? "owned" : ""}">${equipmentLevel >= 2 ? "✓" : "◇"} ${EQUIPMENT[1].name}</span></div>`;
   const next = VEHICLES[level + 1];
-  qs("#rider-progress").innerHTML = next ? `<div class="row"><b>${level + 1}/20 · 下一站 ${next.name}</b><small>¥${money.toFixed(0)} / ${next.price}</small></div><progress max="${next.price}" value="${money}"></progress><small>速度提升 ${Math.round((next.kmh / v.kmh - 1) * 100)}% · 稳定 ${Math.min(95, 35 + (level + 1) * 2.8 + (equipmentLevel >= 2 ? 15 : 0)).toFixed(0)}% · ${next.boxes} 箱 · 按当前单均 ¥${avgFee} 还需约 ${Math.ceil(Math.max(0, next.price - money) / avgFee)} 单</small>` : "<b>专业骑手 · 座驾已满级</b>";
+  qs("#rider-progress").innerHTML = next ? `<div class="row"><b>${level + 1}/${VEHICLES.length} · 下一站 ${next.name}</b><small>¥${money.toFixed(0)} / ${next.price}</small></div><progress max="${next.price}" value="${money}"></progress><small>速度提升 ${Math.round((next.kmh / v.kmh - 1) * 100)}% · 稳定 ${Math.min(95, 35 + (level + 1) * 2.8 + (equipmentLevel >= 2 ? 15 : 0)).toFixed(0)}% · ${next.boxes} 箱 · 按当前单均 ¥${avgFee} 还需约 ${Math.ceil(Math.max(0, next.price - money) / avgFee)} 单</small>` : "<b>专业骑手 · 座驾已满级</b>";
   qs("#packing-hint").textContent = isTraveling ? resting ? "体力不足 · 原地恢复中" : "骑手正在路上 · 取餐/装箱/送达全自动" : activeOrders.length ? "自动配送准备中…" : "点「接单大厅」接单 · 其余全自动";
   // M8：左上角金币芯片自带 ¥ 图标，这里只放数字
   qs("#money").textContent = `${money.toLocaleString("zh-CN", {
@@ -2175,6 +2188,7 @@ let lastFrameTime = performance.now();
 // M3：确定性回放支持（tools/replay.cjs）。pause() 停掉 rAF 链，step(n) 用固定 dt 手动推进，
 // 配合页面注入的种子化 Math.random，实现完全确定的行为复现。
 let loopPaused = false;
+let manualStep = false; // step() 手动推进期间允许 gameLoop 在暂停态运行
 let rafHandle = 0;
 let stepClock = 0;
 let suppressRender = false;
@@ -2412,6 +2426,10 @@ function finishRoute() {
   dispatchNext();
 }
 function gameLoop(p) {
+  // M16：pause() 之后仍可能有一次已排队的 rAF 回调——暂停态直接丢弃，避免"多跑一帧"的跨运行漂移
+  if (loopPaused && !manualStep) {
+    return;
+  }
   const rawDt = (p - lastFrameTime) / 1000;
   // 防御：rAF 时间戳/虚拟 stepClock 在 resume↔pause 交替边界偶发非有限或剧烈倒退，钳到 [0,0.04]。
   const P = Number.isFinite(rawDt) ? Math.max(0, Math.min(rawDt, 0.04)) : 0;
@@ -2852,16 +2870,25 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     if (opts.suppressRender) {
       suppressRender = true;
     }
-    for (let i = 0; i < n; i++) {
-      stepClock += dtMs;
-      gameLoop(stepClock);
+    manualStep = true;
+    try {
+      for (let i = 0; i < n; i++) {
+        stepClock += dtMs;
+        gameLoop(stepClock);
+      }
+    } finally {
+      manualStep = false;
+      suppressRender = false;
     }
-    suppressRender = false;
   },
   gameSec: () => gameSec,
   // M12b：回放前把游戏钟归零，消除"页面加载到 pause 之间"累积的时间（否则小时数会漂移）
   setGameSec: n => {
     gameSec = Math.max(0, Number(n) || 0);
+  },
+  // M16：回放前把体力归位，消除加载期间自动回体造成的小数漂移
+  setStamina: n => {
+    stamina = Math.max(0, Math.min(100, Number(n) || 0));
   },
   snapshot: () => ({
     money,

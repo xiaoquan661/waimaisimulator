@@ -57,8 +57,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.waitForFunction("globalThis.__OHMYGAME_PLAYTEST__", { timeout: 10000 });
   await sleep(300);
   await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.pause());
-  // 加载到 pause 之间页面可能已跑了 0.1~数秒，会把小时数整体平移；回放前归零保证跨运行一致。
-  await page.evaluate(() => globalThis.__OHMYGAME_PLAYTEST__.setGameSec(0));
+  // 加载到 pause 之间页面可能已跑了 0.1~数秒，会把小时数整体平移、体力也会自动回升；
+  // 回放前把游戏钟与体力归位，保证跨运行起点完全一致。
+  await page.evaluate(() => {
+    globalThis.__OHMYGAME_PLAYTEST__.setGameSec(0);
+    globalThis.__OHMYGAME_PLAYTEST__.setStamina(100);
+  });
 
   const round = (n, d = 4) => Number(n.toFixed(d));
   const frames = {};
