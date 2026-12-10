@@ -660,7 +660,9 @@ mapScroller.onpointerup = mapScroller.onpointercancel = () => {
 };
 // M8c：地图自由缩放——只改画布 CSS 显示尺寸，逻辑坐标与 drawMap 的 1800×1040 绘制不动。
 // 缩放入口：滚轮（焦点=指针）、双指捏合（焦点=两指中点）、＋/－按钮（焦点=视口中心）；倍率随存档持久化。
-const MAP_ZOOM_MIN = 0.35, MAP_ZOOM_MAX = 4;
+// M11c：缩放范围 65%（下限）–400%；放大到 140% 以上时镜头自动跟随骑手箭头
+const MAP_ZOOM_MIN = 0.65, MAP_ZOOM_MAX = 4;
+const MAP_FOLLOW_ZOOM = 1.4;
 function clampMapZoom(z) {
   return Math.min(MAP_ZOOM_MAX, Math.max(MAP_ZOOM_MIN, z));
 }
@@ -2216,7 +2218,8 @@ function gameLoop(p) {
   if (els.status.textContent !== statusText) {
     els.status.textContent = statusText;
   }
-  if (followRider && mapScroller.clientWidth) {
+  // M11c：zoom ≥140% 时镜头始终跟随骑手（手动拖动期间暂停跟随，松手后恢复）
+  if ((followRider || mapZoom >= MAP_FOLLOW_ZOOM) && !panState && mapScroller.clientWidth) {
     centerMapOn(riderPos);
   }
   if (!suppressRender) {

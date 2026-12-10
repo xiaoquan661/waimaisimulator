@@ -231,6 +231,7 @@ ok("M11 reset button removed", !SRC.includes("reset-data") && !SRC.includes("res
 ok("M11 clock chip bound to rush", SRC.includes('clockChip.id = "clock-chip"') && SRC.includes("function gameClock()") && SRC.includes("inRush(clk.h)"));
 ok("M11 hall offers expanded", SRC.includes("const RUSH_OFFERS = 8") && SRC.includes("const BASE_OFFERS = 6") && SRC.includes("length: BASE_OFFERS"));
 ok("M11 clock css", OV.includes(".ld-clock-chip") && OV.includes(".ld-clock-chip.rush"));
+ok("M11c zoom bounds 65%-400% + high-zoom follow", SRC.includes("const MAP_ZOOM_MIN = 0.65") && SRC.includes("MAP_ZOOM_MAX = 4") && SRC.includes("MAP_FOLLOW_ZOOM = 1.4") && SRC.includes("mapZoom >= MAP_FOLLOW_ZOOM"));
 
 // ── DOM 基线（M2 后重录）──
 check("baseline errors", BASE.errors, []);
