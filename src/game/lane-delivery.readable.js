@@ -383,6 +383,36 @@ function recordReputation(clean) {
   repRecent.push(clean ? 1 : 0);
   if (repRecent.length > 20) repRecent = repRecent.slice(-20);
 }
+// ── M23：成就 / 图鉴（低成本的长期目标）──
+// foodsDelivered：每种餐品累计送达数（图鉴收集）；urgentDone/bundleDone：加急/拼单完成数。
+let foodsDelivered = Array.from({ length: FOODS.length }, (_, i) => Math.max(0, Math.round(Number(savedGame.foodsDelivered?.[i]) || 0)));
+let urgentDone = Math.max(0, Math.round(Number(savedGame.urgentDone) || 0));
+let bundleDone = Math.max(0, Math.round(Number(savedGame.bundleDone) || 0));
+let achClaimed = Array.isArray(savedGame.achClaimed) ? savedGame.achClaimed.map(String) : [];
+const ACHIEVEMENTS = [
+  { id: "first", name: "开张大吉", desc: "完成第 1 单配送", reward: 20, check: () => done >= 1 },
+  { id: "d10", name: "跑腿熟练", desc: "累计送达 10 单", reward: 50, check: () => done >= 10 },
+  { id: "d50", name: "街区名人", desc: "累计送达 50 单", reward: 150, check: () => done >= 50 },
+  { id: "d200", name: "单王之路", desc: "累计送达 200 单", reward: 400, check: () => done >= 200 },
+  { id: "menu", name: "菜单全收集", desc: "5 种餐品各送达至少 1 单", reward: 120, check: () => foodsDelivered.every(n => n >= 1) },
+  { id: "sushi10", name: "寿司专送", desc: "寿司订单累计 10 单", reward: 60, check: () => (foodsDelivered[1] || 0) >= 10 },
+  { id: "v10", name: "鸟枪换炮", desc: "载具升到 Lv10", reward: 80, check: () => level >= 9 },
+  { id: "v41", name: "终极超跑", desc: "载具升到满级 Lv41", reward: 1000, check: () => level >= VEHICLES.length - 1 },
+  { id: "rep5", name: "五星好评", desc: "声誉达到 5 星", reward: 150, check: () => reputationStars() >= 5 },
+  { id: "urgent10", name: "分秒必争", desc: "完成 10 单加急配送", reward: 100, check: () => urgentDone >= 10 },
+  { id: "bundle10", name: "一箭双雕", desc: "完成 10 组拼单", reward: 100, check: () => bundleDone >= 10 },
+  { id: "equip2", name: "全副武装", desc: "购齐两件装备", reward: 80, check: () => equipmentLevel >= 2 }
+];
+function achievementUnlocked(a) {
+  try {
+    return !!a.check();
+  } catch (err) {
+    return false;
+  }
+}
+function claimedAchievement(id) {
+  return achClaimed.includes(id);
+}
 let dailyDay = typeof savedGame.dailyDay === "string" ? savedGame.dailyDay : "";
 let dailyTasks = sanitizeDailyTasks(savedGame.dailyTasks) || [];
 let dailyIncome = Math.max(0, Math.round(Number(savedGame.dailyIncome) || 0));
@@ -414,6 +444,10 @@ function recordDailyProgress(order, net) {
   bumpDaily("income", dailyIncome, true);
   bumpDaily("streak", streak, true);
   if (order.k === 1) bumpDaily("sushi", 1);
+  // M23：图鉴计数与加急/拼单完成数
+  foodsDelivered[order.k] = (foodsDelivered[order.k] || 0) + 1;
+  if (order.urgent) urgentDone++;
+  if (order.bundleId != null) bundleDone++;
 }
 let adWatching = false;
 const coinPlus = document.createElement("button");
@@ -537,7 +571,7 @@ document.querySelector("header").insertBefore(dailyButton, document.querySelecto
 const dailyDialog = document.createElement("dialog");
 dailyDialog.id = "dialog-daily";
 dailyDialog.setAttribute("aria-label", "骑手职级与每日任务");
-dailyDialog.innerHTML = `<div class="dialog-head"><h2>骑手职级 · 每日任务</h2><button aria-label="关闭职级/任务" data-close>✕</button></div><div class="ld-daily-content"><div class="ld-daily-title" id="daily-title"></div><div class="ld-daily-ladder" id="daily-ladder"></div><div class="ld-daily-sub">今日任务 · 每日 0 点刷新</div><div class="ld-daily-list" id="daily-list"></div><small class="ld-daily-note" id="daily-note"></small></div>`;
+dailyDialog.innerHTML = `<div class="dialog-head"><h2>骑手档案 · 任务/成就</h2><button aria-label="关闭骑手档案" data-close>✕</button></div><div class="ld-daily-content"><div class="ld-daily-title" id="daily-title"></div><div class="ld-daily-ladder" id="daily-ladder"></div><div class="ld-daily-sub">今日任务 · 每日 0 点刷新</div><div class="ld-daily-list" id="daily-list"></div><div class="ld-daily-sub">餐品图鉴 · 累计送达</div><div class="ld-collection" id="dish-collection"></div><div class="ld-daily-sub">成就 · 达成后领取奖励</div><div class="ld-ach-list" id="ach-list"></div><small class="ld-daily-note" id="daily-note"></small></div>`;
 document.body.append(dailyDialog);
 dailyDialog.querySelector("[data-close]").onclick = () => dailyDialog.close();
 dailyDialog.onclick = (e) => {
@@ -596,11 +630,45 @@ function renderDailyUI() {
       b.onclick = () => dailyClaim(b.dataset.claim);
     });
   }
+  // M23：餐品图鉴（每种餐品累计送达数）
+  const collEl = dailyDialog.querySelector("#dish-collection");
+  if (collEl) {
+    collEl.innerHTML = FOODS.map((f, i) => {
+      const n = foodsDelivered[i] || 0;
+      return `<div class="ld-dish${n > 0 ? " got" : ""}"><i style="background:${f.color}"></i><b>${f.name}</b><span>${n} 份</span></div>`;
+    }).join("");
+  }
+  // M23：成就列表
+  const achEl = dailyDialog.querySelector("#ach-list");
+  if (achEl) {
+    achEl.innerHTML = ACHIEVEMENTS.map((a) => {
+      const got = achievementUnlocked(a);
+      const claimed = claimedAchievement(a.id);
+      return `<div class="ld-ach${got ? " ready" : ""}${claimed ? " claimed" : ""}"><div class="ld-ach-info"><b>${a.name}</b><small>${a.desc}</small></div><div class="ld-ach-side"><small>¥${a.reward}</small><button data-ach="${a.id}"${got && !claimed ? "" : " disabled"}>${claimed ? "已领取" : got ? "领取" : "未达成"}</button></div></div>`;
+    }).join("");
+    achEl.querySelectorAll("[data-ach]").forEach((b) => {
+      b.onclick = () => claimAchievement(b.dataset.ach);
+    });
+  }
   const noteEl = dailyDialog.querySelector("#daily-note");
   if (noteEl) {
     const readyCount = dailyTasks.filter((t) => !t.claimed && t.prog >= t.target).length;
-    noteEl.textContent = readyCount ? `有 ${readyCount} 个任务可领取` : "完成任务可领取金币奖励，帮助更快升级载具";
+    const achReady = ACHIEVEMENTS.filter((a) => achievementUnlocked(a) && !claimedAchievement(a.id)).length;
+    const parts = [];
+    if (readyCount) parts.push(`${readyCount} 个任务`);
+    if (achReady) parts.push(`${achReady} 个成就`);
+    noteEl.textContent = parts.length ? `有 ${parts.join("、")}可领取` : "完成任务/成就可领取金币，帮助更快升级载具";
   }
+}
+function claimAchievement(id) {
+  const a = ACHIEVEMENTS.find((x) => x.id === id);
+  if (!a || claimedAchievement(id) || !achievementUnlocked(a)) return;
+  achClaimed.push(id);
+  money += a.reward;
+  renderAll();
+  renderDailyUI();
+  toast(`成就达成「${a.name}」· +¥${a.reward}`);
+  flushSave();
 }
 function lbQ(sel) {
   return leaderboardDialog.querySelector(sel);
@@ -1266,6 +1334,10 @@ function buildSaveSnapshot() {
     dailyIncome,
     dailyTasks: dailyTasks.map((t) => ({ id: t.id, target: t.target, reward: t.reward, prog: t.prog, claimed: t.claimed })),
     repRecent,
+    foodsDelivered,
+    urgentDone,
+    bundleDone,
+    achClaimed,
     mapZoom,
     riderPos,
     travel: isTraveling,
@@ -1414,6 +1486,12 @@ const GAME_SECONDS_PER_HOUR = 60;
 const GAME_MINUTES_PER_SEC = 60 / GAME_SECONDS_PER_HOUR; // 1
 const RUSH_HOURS = [[11, 13], [17, 20]];
 const RUSH_FEE_MULT = 1.3;
+// M24：加急单——约 18% 概率出现，配送费 ×1.55、时限 ×0.65；过期不接会在刷新时被挤掉。
+const URGENT_CHANCE = 0.18;
+const URGENT_FEE_MULT = 1.55;
+const URGENT_TIME_MULT = 0.65;
+// M24：拼单——同店两单一起接，配送费略降（×0.92）但一趟送两单，考验容量与体力。
+const BUNDLE_FEE_MULT = 0.92;
 const RUSH_TIME_MULT = 0.9;
 // M11：大厅单量上调（高峰期更多），配合时间系统让"什么时候接单"更有意义
 const RUSH_OFFERS = 8;
@@ -1480,12 +1558,17 @@ function maxItemCount(k) {
   }
   return 1;
 }
-function createOrder() {
+function createOrder(opts = {}) {
   orderSeq++;
-  const k = pickFoodKind();
+  const k = opts.k != null ? opts.k : pickFoodKind();
   const food = FOODS[k];
-  const length = 1 + Math.floor(Math.random() * maxItemCount(k));
+  const length = opts.length || 1 + Math.floor(Math.random() * maxItemCount(k));
   const rush = inRush();
+  // 加急单：开局前 3 单不出现，避免新手刚上手就被时限压死。
+  const urgent = opts.urgent != null ? opts.urgent : done >= 3 && Math.random() < URGENT_CHANCE;
+  const bundle = opts.bundleId != null;
+  const bundleMult = bundle ? BUNDLE_FEE_MULT : 1;
+  const feeBase = (20 + k * 5 + (length - 1) * 8) * FEE_PREMIUM[k] * (rush ? RUSH_FEE_MULT : 1) * reputationFeeMult();
   return {
     items: Array.from({
       length
@@ -1499,19 +1582,55 @@ function createOrder() {
     k,
     name: SHOPS[k],
     food,
-    fee: Math.round((20 + k * 5 + (length - 1) * 8) * FEE_PREMIUM[k] * (rush ? RUSH_FEE_MULT : 1) * reputationFeeMult()),
+    fee: Math.round(feeBase * (urgent ? URGENT_FEE_MULT : 1) * bundleMult),
     rush,
+    urgent,
+    bundleId: opts.bundleId != null ? opts.bundleId : null,
+    bundleLabel: opts.bundleLabel || "",
     value: food.value * length,
     tolerance: food.tolerance,
-    a: {
+    a: opts.a || {
       x: 120 + orderSeq % 9 * 180,
       y: 90 + orderSeq % 6 * 160
     },
-    b: {
+    b: opts.b || {
       x: 120 + (orderSeq + 2) % 9 * 180,
       y: 90 + (orderSeq + 1) % 6 * 160
     }
   };
+}
+// 拼单：同店、同取餐点、两个不同送达点；共享 bundleId（取第一单 id）。
+function createBundle() {
+  const k = pickFoodKind();
+  const base = (orderSeq + 1);
+  const a = {
+    x: 120 + base % 9 * 180,
+    y: 90 + base % 6 * 160
+  };
+  const first = createOrder({ k, a, bundleId: base, bundleLabel: "拼单A" });
+  const second = createOrder({
+    k,
+    a,
+    bundleId: first.id,
+    bundleLabel: "拼单B",
+    b: {
+      x: 120 + (first.id + 4) % 9 * 180,
+      y: 90 + (first.id + 3) % 6 * 160
+    }
+  });
+  first.bundleLabel = "拼单A";
+  return [first, second];
+}
+// 刷新大厅：每补 4 次单、有 5 单经验后，约一半概率补一组拼单（两张同店单）。
+let offersSinceBundle = 0;
+function refillOffer() {
+  availableOrders.push(createOrder());
+  offersSinceBundle++;
+  if (offersSinceBundle >= 4 && done >= 5 && Math.random() < 0.5) {
+    offersSinceBundle = 0;
+    availableOrders.pop();
+    availableOrders.push(...createBundle());
+  }
 }
 // ── 几何装箱可行性（A2 修复的核心）──
 // 原实现只查 `Σ面积 ≤ 箱容积×0.72`：3 份家庭披萨（150 宽）在 Lv≤16 的箱宽/箱高下
@@ -1684,26 +1803,39 @@ function timeLimitSeconds(p) {
 function packedVolume() {
   return allItems().reduce((acc, item) => acc + item.food.w * item.food.h, 0);
 }
+// 单张订单接单（内部用）：把计时器/高峰收紧/加急收紧一次性算好。
+function acceptSingleOrder(P) {
+  const urgentMult = P.urgent ? URGENT_TIME_MULT : 1;
+  P.deadlineTotal = timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1) * urgentMult;
+  P.deadlineSec = gameSec + P.deadlineTotal;
+  activeOrders.push(P);
+}
 function acceptOrder(p) {
   let P = availableOrders.find(f => f.id === p);
   if (!P) {
     return;
   }
-  // A2：几何可行性预判（原实现只查体积×0.72，会放进"永远装不完"的死局单）。
-  if (!canFitIncoming(P)) {
-    return toast("装不进现有配送箱（物理尺寸放不下），请先完成配送或升级运力");
+  // M24：拼单——点击任一单同时接同组两单，容量按两单合计判定。
+  const partners = P.bundleId != null
+    ? availableOrders.filter(o => o.id === P.bundleId || o.bundleId === P.bundleId)
+    : [P];
+  const group = partners.length > 1 ? partners : [P];
+  const extraRects = group.flatMap(o => o.items.map(i => ({ w: i.food.w, h: i.food.h })));
+  if (!canFitRects(itemRects().concat(extraRects))) {
+    return toast(group.length > 1 ? "拼单两单一起装不下，请先完成配送或升级运力" : "装不进现有配送箱（物理尺寸放不下），请先完成配送或升级运力");
   }
-  // 高峰时段接单：时限收紧 10%（fee 的 +30% 已在生成时定价）。
-  // deadlineTotal 记录总时长（不随骑手位置漂移），供剩余时限显示与后续扩展使用。
-  P.deadlineTotal = timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1);
-  P.deadlineSec = gameSec + P.deadlineTotal;
-  activeOrders.push(P);
-  availableOrders = availableOrders.filter(f => f !== P);
-  availableOrders.push(createOrder());
+  group.forEach(acceptSingleOrder);
+  availableOrders = availableOrders.filter(f => !group.includes(f));
+  const isBundle = group.length > 1;
+  if (isBundle) {
+    availableOrders.push(...createBundle());
+  } else {
+    refillOffer();
+  }
   previewOrder = null;
   const T = allItems().some(f => f.body && !f.locked);
   dispatchNext();
-  toast(T ? "已接单，先装好当前餐品再前往取餐" : "接单成功");
+  toast(isBundle ? "已接拼单 · 两单同店取餐，顺路送达" : P.urgent ? "加急单已接 · 时限更紧，注意超时" : T ? "已接单，先装好当前餐品再前往取餐" : "接单成功");
   renderAll();
   // A10：接单成功不再自动弹地图抢焦点（原实现在大厅连续接单时被反复打断），
   // 配送按钮的 needs-attention 角标与 toast 已足够引导。到店仍自动开装箱面板（交互时刻）。
@@ -1880,7 +2012,7 @@ let lastGameHour = -1;
 function onHourChange() {
   if (inRush()) {
     while (availableOrders.length < RUSH_OFFERS) {
-      availableOrders.push(createOrder());
+      refillOffer();
     }
     toast("高峰期开始：订单更多、配送费 +30%");
   } else {
@@ -1981,7 +2113,7 @@ function startDeliveryTravel(mode) {
       piggy.deadlineSec = gameSec + piggy.deadlineTotal;
       activeOrders.push(piggy);
       availableOrders = availableOrders.filter(f => f !== piggy);
-      availableOrders.push(createOrder());
+      refillOffer();
     } else {
       mode = "fast";
       toast("沿途没有可接的单，按最快路线出发");
@@ -2360,10 +2492,33 @@ function renderAll() {
     renderDailyUI();
   }
   updateStreakChip();
-  qs("#orders").innerHTML = availableOrders.map(P => {
-    const fits = canFitIncoming(P);
-    return `<div class="order" data-preview="${P.id}" tabindex="0" role="button" aria-label="接下${P.name}的订单"><div class="row"><small>#${String(P.id).padStart(3, "0")} · ${P.food.name} ×${P.items.length}${P.rush ? ' <span class="ld-rush-tag">高峰+30%</span>' : ""}</small><div class="order-cost"><span class="price">¥${P.fee}</span><span class="ld-fit ${fits ? "" : "ld-fit--no"}">${fits ? "✓ 装得下" : "需更大车辆"}</span><span class="stamina-cost">⚡ 预计耗体力 ${staminaCostOfOrder(P).toFixed(1)}</span></div></div>` +
-      `<h3>${P.name}</h3><p>取 ${P.name} → 送 ${DESTINATIONS[P.id % 4]}</p><div class="row"><small>约 ${((Math.abs(P.a.x - P.b.x) + Math.abs(P.a.y - P.b.y)) / 300).toFixed(1)} km · 预计 ${fmtGameSpan(gameMinutesOf(timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1)))} 时限 · 货值 ¥${P.value} · ${tiltText(P)}</small><span class="preview-link">接单 →</span></div></div>`;
+  // M24：把拼单两单合成一张大厅卡片；加急单加高亮标签。
+  const offerGroups = [];
+  const groupedIds = new Set();
+  for (const P of availableOrders) {
+    if (groupedIds.has(P.id)) continue;
+    if (P.bundleId != null) {
+      const partners = availableOrders.filter(o => o.id === P.bundleId || o.bundleId === P.bundleId);
+      partners.forEach(o => groupedIds.add(o.id));
+      offerGroups.push(partners);
+    } else {
+      groupedIds.add(P.id);
+      offerGroups.push([P]);
+    }
+  }
+  qs("#orders").innerHTML = offerGroups.map(group => {
+    const P = group[0];
+    const bundle = group.length > 1;
+    const allRects = group.flatMap(o => o.items.map(i => ({ w: i.food.w, h: i.food.h })));
+    const fits = canFitRects(itemRects().concat(allRects));
+    const fee = group.reduce((s, o) => s + o.fee, 0);
+    const count = group.reduce((s, o) => s + o.items.length, 0);
+    const value = group.reduce((s, o) => s + o.value, 0);
+    const stamina = group.reduce((s, o) => s + staminaCostOfOrder(o), 0);
+    const limit = timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1) * (P.urgent ? URGENT_TIME_MULT : 1);
+    const tags = `${P.urgent ? ' <span class="ld-urgent-tag">🔥加急 +55%</span>' : ""}${P.rush ? ' <span class="ld-rush-tag">高峰+30%</span>' : ""}${bundle ? ' <span class="ld-bundle-tag">拼单 ×2</span>' : ""}`;
+    return `<div class="order${P.urgent ? " urgent" : ""}${bundle ? " bundle" : ""}" data-preview="${P.id}" tabindex="0" role="button" aria-label="接下${bundle ? "拼单" : P.name}的订单"><div class="row"><small>#${String(P.id).padStart(3, "0")} · ${P.food.name} ×${count}${tags}</small><div class="order-cost"><span class="price">¥${fee}</span><span class="ld-fit ${fits ? "" : "ld-fit--no"}">${fits ? "✓ 装得下" : "需更大车辆"}</span><span class="stamina-cost">⚡ 预计耗体力 ${stamina.toFixed(1)}</span></div></div>` +
+      `<h3>${P.name}${bundle ? " · 两个地址" : ""}</h3><p>取 ${P.name} → 送 ${group.map(o => DESTINATIONS[o.id % 4]).join(" / ")}</p><div class="row"><small>约 ${(group.reduce((s, o) => s + (Math.abs(o.a.x - o.b.x) + Math.abs(o.a.y - o.b.y)) / 300, 0)).toFixed(1)} km · 预计 ${fmtGameSpan(gameMinutesOf(limit))} 时限 · 货值 ¥${value} · ${tiltText(P)}</small><span class="preview-link">${bundle ? "接拼单" : "接单"} →</span></div></div>`;
   }).join("");
   document.querySelectorAll("[data-preview]").forEach(P => {
     const b = () => {
@@ -3259,6 +3414,15 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     return t ? { ...t } : null;
   },
   claimDaily: (id) => dailyClaim(id),
+  // M23/M24 测试辅助
+  achievements: () => ACHIEVEMENTS.map((a) => ({
+    id: a.id, name: a.name, reward: a.reward,
+    unlocked: achievementUnlocked(a), claimed: claimedAchievement(a.id)
+  })),
+  claimAchievement: (id) => claimAchievement(id),
+  collection: () => ({ foods: foodsDelivered.slice(), urgentDone, bundleDone }),
+  offers: () => availableOrders.map((o) => ({ id: o.id, fee: o.fee, urgent: !!o.urgent, bundleId: o.bundleId, k: o.k, items: o.items.length })),
+  acceptOffer: (id) => acceptOrder(id),
   setSpeed: n => {
     gameSpeed = [1, 2, 3].includes(Number(n)) ? Number(n) : 1;
     updateSpeedSeg();
@@ -3376,6 +3540,10 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     riderTitle: RIDER_TITLES[riderTitleIndex()].name,
     reputation: reputationStars(),
     reputationFeePct: reputationBonusPct(),
+    foodsDelivered: foodsDelivered.slice(),
+    urgentDone,
+    bundleDone,
+    achCount: ACHIEVEMENTS.filter((a) => achievementUnlocked(a) && claimedAchievement(a.id)).length,
     dailyTasks: dailyTasks.map((t) => ({ id: t.id, target: t.target, prog: t.prog, reward: t.reward, claimed: t.claimed })),
     dailyIncome
   })

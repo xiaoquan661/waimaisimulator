@@ -432,6 +432,15 @@ streak= 准时且原始零损 ? +1 : 0（顺路/退单不计入连击增长）
 - 结算时 `recordReputation(clean)` 写入样本，`repRecent` 只保留最近 20 条并随存档持久化。
 - UI：职级弹窗显示金色星级、最近 20 单达标率与新订单配送费变化；骑手立绘信息行显示星级。
 - 测试：快照新增 `reputation` / `reputationFeePct`。
+
+### 11.17 成就/图鉴与加急/拼单（M23/M24）
+
+- **餐品图鉴**：`foodsDelivered[5]` 记录每种餐品累计送达数；骑手档案内以五格图鉴展示（未送达为灰）。
+- **成就**：12 个长期目标（累计单数/全菜单/寿司专送/载具满级/五星声誉/加急与拼单次数/装备集齐等），达成后点「领取」一次性发金币，`achClaimed` 持久化，不可重复领。
+- **加急单**：`done≥3` 后约 18% 订单为加急，配送费 ×1.55、时限 ×0.65，大厅红色左边条 +「🔥加急 +55%」标签；开局前 3 单不出现。
+- **拼单**：每补单 4 次、`done≥5` 后约 50% 概率补一组同店两单（`bundleId` 共享、取餐点相同、送达点不同），配送费 ×0.92；大厅合并为一张「拼单 ×2」卡片（合计价格/体力/双地址），点击一次接两单，容量按合计判定，路线自动串点。
+- **存档**：`foodsDelivered / urgentDone / bundleDone / achClaimed` 随 v7 存档（加字段不升版本）。
+- **测试钩子**：`achievements()/claimAchievement(id)/collection()/offers()/acceptOffer(id)`；快照新增 `foodsDelivered/urgentDone/bundleDone/achCount`。
 ### 11.8 为什么不做成手动驾驶
 
 手动化（见 `m5-manual-drive` 分支）把镜头移向驾驶、门槛陡增、调参无底洞，且偏离本作

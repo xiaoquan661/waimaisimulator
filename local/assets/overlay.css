@@ -449,6 +449,133 @@ main > .packing .pickup-flight {
   color: #6f7c68;
   line-height: 1.5;
 }
+/* M23：餐品图鉴 / 成就 */
+.ld-collection {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.ld-dish {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 4px;
+  border-radius: 10px;
+  background: #f3f1e4;
+  border: 1.5px solid transparent;
+  opacity: .55;
+}
+.ld-dish.got {
+  opacity: 1;
+  border-color: #b9c9a8;
+  background: #f7f9ef;
+}
+.ld-dish i {
+  width: 22px;
+  height: 16px;
+  border-radius: 4px;
+  display: block;
+}
+.ld-dish b {
+  font-size: 10px;
+  color: #3f5540;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ld-dish span {
+  font-size: 10px;
+  color: #7b6a43;
+}
+.ld-ach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ld-ach {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f6f4ea;
+  border: 1.5px solid transparent;
+  opacity: .75;
+}
+.ld-ach.ready {
+  opacity: 1;
+  border-color: #c19e61;
+  background: #fff9e8;
+}
+.ld-ach.claimed {
+  opacity: .5;
+}
+.ld-ach-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ld-ach-info b {
+  font-size: 13px;
+  color: #25403a;
+}
+.ld-ach-info small {
+  font-size: 11px;
+  color: #6f7c68;
+}
+.ld-ach-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.ld-ach-side small {
+  color: #a86a2c;
+  font-weight: 700;
+  font-size: 11px;
+}
+.ld-ach-side button {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #254d3e;
+  background: #254d3e;
+  color: #fff9e8;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ld-ach-side button:disabled {
+  border-color: #b9bda9;
+  background: #e6e4d6;
+  color: #8a906f;
+}
+/* M24：加急 / 拼单标签 */
+.ld-urgent-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fde3d3;
+  color: #a8461f;
+  font-size: 10px;
+  font-weight: 800;
+}
+.ld-bundle-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e4edf7;
+  color: #2f5b8a;
+  font-size: 10px;
+  font-weight: 800;
+}
+.order.urgent {
+  box-shadow: inset 3px 0 0 #e07a45;
+}
+.order.bundle {
+  box-shadow: inset 3px 0 0 #5b8cba;
+}
 
 /* M19：颠簸画面反馈——地图与装箱面板短促抖动 */
 @keyframes ld-bump-shake {

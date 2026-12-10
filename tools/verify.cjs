@@ -189,6 +189,11 @@ ok("M21 daily persisted (v7 additive)", SRC.includes("dailyTasks: dailyTasks.map
 ok("M22 reputation 1-5 stars from last 20", SRC.includes("function reputationStars()") && SRC.includes("repRecent.length < 5") && SRC.includes("repRecent.slice(-20)"));
 ok("M22 reputation affects order fee", SRC.includes("* reputationFeeMult()") && SRC.includes("function reputationFeeMult()"));
 ok("M22 reputation recorded at settlement", SRC.includes("recordReputation(clean)") && SRC.includes("repRecent,"));
+// ── M23 成就/图鉴、M24 加急/拼单 ──
+ok("M23 achievements + food collection", SRC.includes("const ACHIEVEMENTS = [") && SRC.includes("foodsDelivered") && SRC.includes("function claimAchievement(") && SRC.includes("achClaimed"));
+ok("M23 collection counted at settlement", SRC.includes("foodsDelivered[order.k] = (foodsDelivered[order.k] || 0) + 1") && SRC.includes("if (order.urgent) urgentDone++") && SRC.includes("if (order.bundleId != null) bundleDone++"));
+ok("M24 urgent order pricing/time", SRC.includes("const URGENT_CHANCE = 0.18") && SRC.includes("URGENT_FEE_MULT") && SRC.includes("URGENT_TIME_MULT") && SRC.includes("P.urgent ? URGENT_TIME_MULT : 1"));
+ok("M24 bundle generation + acceptance", SRC.includes("function createBundle()") && SRC.includes("BUNDLE_FEE_MULT") && SRC.includes("group.forEach(acceptSingleOrder)") && SRC.includes("offersSinceBundle"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));
@@ -234,7 +239,7 @@ ok("events: rain/bump/charge", SRC.includes("rainUntil = gameSec + 30") && SRC.i
 ok("events armed per leg", SRC.includes("armNextEvent()") && SRC.includes("nextEventAt = gameSec + 8 + Math.random() * 10"));
 ok("routeMode persisted", SRC.includes("routeMode: lastRouteMode") && SRC.includes("savedGame.routeMode ?? \"fast\""));
 // ── M10 全自动闭环 ──
-ok("M10 hall click accepts", SRC.includes("acceptOrder(+P.dataset.preview)") && SRC.includes("接单 →"));
+ok("M10 hall click accepts", SRC.includes("acceptOrder(+P.dataset.preview)") && SRC.includes('${bundle ? "接拼单" : "接单"} →'));
 ok("M10 auto pack on arrival", SRC.includes("function autoPackOrder(order)") && SRC.includes("autoPackOrder(T.o);"));
 ok("M10 auto depart after pack", SRC.includes('startDeliveryTravel("fast")') && SRC.includes("dispatchNext();"));
 ok("M10 footer three buttons", SRC.includes('id="continue-orders"') && SRC.includes('id="open-growth"') && SRC.includes('id="indemnity"') && !SRC.includes('id="go"'));
