@@ -185,6 +185,10 @@ ok("M21 daily task pool & deterministic roll", SRC.includes("const DAILY_POOL = 
 ok("M21 daily progress hooks settlement", SRC.includes("recordDailyProgress(T.o, c)") && SRC.includes("bumpDaily(\"clean\"") && SRC.includes("bumpDaily(\"streak\""));
 ok("M21 daily claim pays reward", SRC.includes("function dailyClaim(") && SRC.includes("money += t.reward") && SRC.includes("t.claimed = true"));
 ok("M21 daily persisted (v7 additive)", SRC.includes("dailyTasks: dailyTasks.map(") && SRC.includes("dailyDay,") && SRC.includes("dailyIncome,"));
+// ── M22 声誉星级 ──
+ok("M22 reputation 1-5 stars from last 20", SRC.includes("function reputationStars()") && SRC.includes("repRecent.length < 5") && SRC.includes("repRecent.slice(-20)"));
+ok("M22 reputation affects order fee", SRC.includes("* reputationFeeMult()") && SRC.includes("function reputationFeeMult()"));
+ok("M22 reputation recorded at settlement", SRC.includes("recordReputation(clean)") && SRC.includes("repRecent,"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));

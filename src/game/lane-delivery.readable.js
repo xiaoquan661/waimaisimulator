@@ -365,6 +365,24 @@ function sanitizeDailyTasks(list) {
   }
   return out.length === 3 ? out : null;
 }
+// M22：声誉星级——最近 20 单的"准时且零破损"率映射 1–5 星，直接影响新订单配送费。
+// 样本不足 5 单时按 3 星（不加不减），避免开局被随机结果惩罚。
+let repRecent = Array.isArray(savedGame.repRecent) ? savedGame.repRecent.slice(-20).map((v) => (v ? 1 : 0)) : [];
+function reputationStars() {
+  if (repRecent.length < 5) return 3;
+  const ratio = repRecent.reduce((s, v) => s + v, 0) / repRecent.length;
+  return Math.max(1, Math.min(5, 1 + Math.round(ratio * 4)));
+}
+function reputationFeeMult() {
+  return [0.92, 0.96, 1, 1.04, 1.08][reputationStars() - 1];
+}
+function reputationBonusPct() {
+  return Math.round((reputationFeeMult() - 1) * 100);
+}
+function recordReputation(clean) {
+  repRecent.push(clean ? 1 : 0);
+  if (repRecent.length > 20) repRecent = repRecent.slice(-20);
+}
 let dailyDay = typeof savedGame.dailyDay === "string" ? savedGame.dailyDay : "";
 let dailyTasks = sanitizeDailyTasks(savedGame.dailyTasks) || [];
 let dailyIncome = Math.max(0, Math.round(Number(savedGame.dailyIncome) || 0));
@@ -554,7 +572,9 @@ function renderDailyUI() {
   dailyButton.classList.toggle("ready", dailyTasks.some((t) => !t.claimed && t.prog >= t.target));
   const titleEl = dailyDialog.querySelector("#daily-title");
   if (titleEl) {
-    titleEl.innerHTML = `<b>${title.name}</b><span>累计送达 ${done} 单${next ? ` · 距「${next.name}」还差 ${Math.max(0, next.need - done)} 单` : " · 已登顶"}</span>`;
+    const stars = reputationStars();
+    const bonus = reputationBonusPct();
+    titleEl.innerHTML = `<b>${title.name} <span class="ld-rep-stars">${"★".repeat(stars)}${"☆".repeat(5 - stars)}</span></b><span>累计送达 ${done} 单${next ? ` · 距「${next.name}」还差 ${Math.max(0, next.need - done)} 单` : " · 已登顶"} · 新订单配送费 ${bonus >= 0 ? "+" : ""}${bonus}%（最近 ${repRecent.length} 单准时零破损 ${Math.round((repRecent.reduce((s, v) => s + v, 0) / Math.max(1, repRecent.length)) * 100)}%）</span>`;
   }
   const ladderEl = dailyDialog.querySelector("#daily-ladder");
   if (ladderEl) {
@@ -1245,6 +1265,7 @@ function buildSaveSnapshot() {
     dailyDay,
     dailyIncome,
     dailyTasks: dailyTasks.map((t) => ({ id: t.id, target: t.target, reward: t.reward, prog: t.prog, claimed: t.claimed })),
+    repRecent,
     mapZoom,
     riderPos,
     travel: isTraveling,
@@ -1478,7 +1499,7 @@ function createOrder() {
     k,
     name: SHOPS[k],
     food,
-    fee: Math.round((20 + k * 5 + (length - 1) * 8) * FEE_PREMIUM[k] * (rush ? RUSH_FEE_MULT : 1)),
+    fee: Math.round((20 + k * 5 + (length - 1) * 8) * FEE_PREMIUM[k] * (rush ? RUSH_FEE_MULT : 1) * reputationFeeMult()),
     rush,
     value: food.value * length,
     tolerance: food.tolerance,
@@ -2316,7 +2337,7 @@ function renderAll() {
   const v = VEHICLES[level];
   // 原"还需约 N 单"用拍脑袋的每单 ¥24 做分母，与实际单均早已脱节（B 类清单 21），改为大厅均值动态估。
   const avgFee = Math.max(12, Math.round(availableOrders.reduce((s, o) => s + o.fee, 0) / Math.max(1, availableOrders.length)));
-  qs("#rider-art").innerHTML = `${riderArtHtml()}<div class="rider-name">青禾骑手 <span>Lv.${level + 1}</span></div><div class="rider-loadout"><b>${v.name}</b><span>时速 ${v.kmh} km/h · 稳定 ${stabilityPct()}% · ${v.boxes} 箱</span></div><div class="equipment-slots"><span class="${equipmentLevel >= 1 ? "owned" : ""}">${equipmentLevel >= 1 ? "✓" : "◇"} ${EQUIPMENT[0].name}</span><span class="${equipmentLevel >= 2 ? "owned" : ""}">${equipmentLevel >= 2 ? "✓" : "◇"} ${EQUIPMENT[1].name}</span></div>`;
+  qs("#rider-art").innerHTML = `${riderArtHtml()}<div class="rider-name">青禾骑手 <span>Lv.${level + 1}</span></div><div class="rider-loadout"><b>${v.name}</b><span>时速 ${v.kmh} km/h · 稳定 ${stabilityPct()}% · ${v.boxes} 箱 · 声誉 ${"★".repeat(reputationStars())}${"☆".repeat(5 - reputationStars())}</span></div><div class="equipment-slots"><span class="${equipmentLevel >= 1 ? "owned" : ""}">${equipmentLevel >= 1 ? "✓" : "◇"} ${EQUIPMENT[0].name}</span><span class="${equipmentLevel >= 2 ? "owned" : ""}">${equipmentLevel >= 2 ? "✓" : "◇"} ${EQUIPMENT[1].name}</span></div>`;
   const next = VEHICLES[level + 1];
   qs("#rider-progress").innerHTML = next ? `<div class="row"><b>${level + 1}/${VEHICLES.length} · 下一站 ${next.name}</b><small>¥${money.toFixed(0)} / ${next.price}</small></div><progress max="${next.price}" value="${money}"></progress><small>速度提升 ${Math.round((next.kmh / v.kmh - 1) * 100)}% · 稳定 ${Math.min(95, 35 + (level + 1) * 2.8 + (equipmentLevel >= 2 ? 15 : 0)).toFixed(0)}% · ${next.boxes} 箱 · 按当前单均 ¥${avgFee} 还需约 ${Math.ceil(Math.max(0, next.price - money) / avgFee)} 单</small>` : "<b>专业骑手 · 座驾已满级</b>";
   qs("#packing-hint").textContent = isTraveling ? resting ? "体力不足 · 原地恢复中" : "骑手正在路上 · 取餐/装箱/送达全自动" : activeOrders.length ? "自动配送准备中…" : "点「接单大厅」接单 · 其余全自动";
@@ -2704,6 +2725,7 @@ function processArrival(T) {
     T.o.compensation = Math.min(compRaw, Math.round(gross * COMP_CAP));
     T.o.compSaved = compRaw - T.o.compensation;
     const clean = T.o.lateMin === 0 && compRaw === 0;
+    recordReputation(clean); // M22：声誉样本（准时且零破损）
     T.o.tip = clean && T.o.maxTilt < T.o.tolerance * 0.5 ? Math.round(T.o.value * TIP_RATE) : 0;
     const c = gross - T.o.compensation + T.o.tip + (T.o.loadBonus || 0);
     T.o.grossFee = gross;
@@ -3352,6 +3374,8 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     gameHour: gameHour(),
     rush: inRush(),
     riderTitle: RIDER_TITLES[riderTitleIndex()].name,
+    reputation: reputationStars(),
+    reputationFeePct: reputationBonusPct(),
     dailyTasks: dailyTasks.map((t) => ({ id: t.id, target: t.target, prog: t.prog, reward: t.reward, claimed: t.claimed })),
     dailyIncome
   })

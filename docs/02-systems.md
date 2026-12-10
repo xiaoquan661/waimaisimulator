@@ -424,6 +424,14 @@ streak= 准时且原始零损 ? +1 : 0（顺路/退单不计入连击增长）
 - **进度来源**：结算钩子 `recordDailyProgress(order, net)` 更新完成数、准时、零破损、当日净收入（`dailyIncome` 累计）、最高连击、寿司单；达标后可领取金币并标记 `claimed`。
 - **存档**：`dailyDay/dailyIncome/dailyTasks` 随 v7 存档（新增字段不升版本）；跨日或结构非法时重新生成。
 - **UI/测试**：顶栏 chip 有可领取任务时高亮；窄屏（≤420px）隐藏重复的送达计数。测试钩子 `daily()/setDailyProg(id,n)/claimDaily(id)`。
+
+### 11.16 声誉星级（M22）
+
+- 声誉 = 最近 20 单"准时且零破损"的完成率：`1 + round(比率×4)`，钳到 1–5 星；样本不足 5 单按 3 星。
+- 星级直接乘进新订单配送费：1★ −8% / 2★ −4% / 3★ ±0 / 4★ +4% / 5★ +8%（`reputationFeeMult()`，仅影响新生成的订单）。
+- 结算时 `recordReputation(clean)` 写入样本，`repRecent` 只保留最近 20 条并随存档持久化。
+- UI：职级弹窗显示金色星级、最近 20 单达标率与新订单配送费变化；骑手立绘信息行显示星级。
+- 测试：快照新增 `reputation` / `reputationFeePct`。
 ### 11.8 为什么不做成手动驾驶
 
 手动化（见 `m5-manual-drive` 分支）把镜头移向驾驶、门槛陡增、调参无底洞，且偏离本作
