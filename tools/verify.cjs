@@ -179,7 +179,7 @@ ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.incl
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));
 ok("M10 delivery card fully removed", !SRC.includes("deliveryCards") && !SRC.includes("useDeliveryCard") && !SRC.includes("CARD_PRICE") && !SRC.includes("use-card") && !SRC.includes("buy-card"));
 ok("M18 indemnity used from settlement popup", SRC.includes('id="waive-reward"') && SRC.includes("waiveBtn.onclick") && SRC.includes("indemnityCards--") && !SRC.includes("tripIndemnity"));
-ok("M10 indemnity purchasable", SRC.includes("money -= INDEMNITY_PRICE") && SRC.includes("indemnityCards++"));
+ok("M10/M18b indemnity purchasable, daily 3", SRC.includes("money -= INDEMNITY_PRICE") && SRC.includes("indemnityCards++") && SRC.includes("INDEMNITY_DAILY_LIMIT = 3") && SRC.includes("indemnityBuyCount++") && SRC.includes("indemnityLeftToday()"));
 ok("gameSpeed multi-tick loop", SRC.includes("for (let i = 0; i < gameSpeed; i++)") && SRC.includes("[1, 2, 3].includes(savedGame.gameSpeed)"));
 ok("speed seg UI + persisted", SRC.includes('speedSeg.className = "ld-speed-seg"') && SRC.includes("gameSpeed,") && SRC.includes("indemnityCards,"));
 // ── M8 主屏重排 ──

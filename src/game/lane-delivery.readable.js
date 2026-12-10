@@ -272,8 +272,9 @@ coinChip.append(document.querySelector("#money"));
 document.querySelector("header").prepend(coinChip);
 // M18：看广告收益不限次数（每次仍需完整看完广告），单次 +¥100
 const AD_MONEY = 100, AD_SECONDS = 3;
-// M14：服务器日期（Lamps 公共信息）仍用于平台侧日期对齐；M18 广告已不限次数，不再需要每日边界。
+// M14：服务器日期（Lamps 公共信息）用于平台侧日期对齐与免责卡每日限购边界。
 let serverDateKey = "";
+const todayKey = () => serverDateKey || new Date().toDateString();
 let adWatching = false;
 const coinPlus = document.createElement("button");
 coinPlus.id = "money-plus";
@@ -1042,6 +1043,8 @@ function buildSaveSnapshot() {
     gameSpeed,
     gameSec,
     indemnityCards,
+    indemnityBuyDay,
+    indemnityBuyCount,
     mapZoom,
     riderPos,
     travel: isTraveling,
@@ -1480,7 +1483,10 @@ function acceptOrder(p) {
 // 配送途中使用：本程超时扣款与撒漏赔偿全免（连击/小费规则不变）。
 // 初始 1 张，¥30 可购；数量与"本程已启用"状态随存档持久化。
 const INDEMNITY_PRICE = 30;
+const INDEMNITY_DAILY_LIMIT = 3; // M18b：免责卡每日限购 3 张（服务器日期翻篇重置）
 let indemnityCards = Math.max(0, Math.round(savedGame.indemnityCards ?? 1));
+let indemnityBuyDay = typeof savedGame.indemnityBuyDay === "string" ? savedGame.indemnityBuyDay : "";
+let indemnityBuyCount = Number.isFinite(savedGame.indemnityBuyCount) ? Math.max(0, Math.round(savedGame.indemnityBuyCount)) : 0;
 // M7：游戏速度档（1×/2×/3×）——声明提前到使用它的 UI 块之前（TDZ）。
 let gameSpeed = [1, 2, 3].includes(savedGame.gameSpeed) ? savedGame.gameSpeed : 1;
 // M6-C/M6-B 决策参数（单一真源，verify/extract 引用同值）
@@ -1513,24 +1519,43 @@ indemnityDialog.addEventListener("cancel", e => {
 const indemnityCountEl = indemnityDialog.querySelector("#indemnity-count");
 const indemnityBuyBtn = indemnityDialog.querySelector("#indemnity-buy");
 const indemnityNoteEl = indemnityDialog.querySelector("#indemnity-note");
+function indemnityLeftToday() {
+  const day = todayKey();
+  if (indemnityBuyDay !== day) {
+    indemnityBuyDay = day;
+    indemnityBuyCount = 0;
+  }
+  return Math.max(0, INDEMNITY_DAILY_LIMIT - indemnityBuyCount);
+}
 function refreshIndemnityState() {
   indemnityCountEl.textContent = String(indemnityCards);
-  indemnityBuyBtn.disabled = money < INDEMNITY_PRICE;
-  indemnityNoteEl.textContent = indemnityCards > 0 ? "结算时如遇超时/撒漏扣款，可点「可使用」抵扣" : "暂无免责卡，购买后结算时即可使用";
+  const left = indemnityLeftToday();
+  indemnityBuyBtn.disabled = money < INDEMNITY_PRICE || left <= 0;
+  indemnityBuyBtn.textContent = left > 0 ? `＋ 购买 ¥${INDEMNITY_PRICE}` : `今日已购 ${INDEMNITY_DAILY_LIMIT} 次 · 明日再来`;
+  if (left > 0) {
+    indemnityNoteEl.textContent = `今日还可购买 ${left} 张 · 结算时可点「可使用」抵扣`;
+  } else {
+    indemnityNoteEl.textContent = "今日购买次数已用完，结算时仍可使用已有的免责卡";
+  }
 }
 qs("#indemnity").onclick = () => {
   refreshIndemnityState();
   openDialog("indemnity");
 };
 indemnityBuyBtn.onclick = () => {
+  if (indemnityLeftToday() <= 0) {
+    return toast(`免责卡每日限购 ${INDEMNITY_DAILY_LIMIT} 张，明天再来`);
+  }
   if (money < INDEMNITY_PRICE) {
     return toast("收入不足，买不了免责卡");
   }
   money -= INDEMNITY_PRICE;
   indemnityCards++;
+  indemnityBuyDay = todayKey();
+  indemnityBuyCount++;
   renderAll();
   refreshIndemnityState();
-  toast(`已购入免责卡 · 持有 ${indemnityCards} 张`);
+  toast(`已购入免责卡 · 持有 ${indemnityCards} 张 · 今日剩余 ${indemnityLeftToday()} 次`);
   flushSave();
 };
 refreshIndemnityState();
@@ -2839,7 +2864,7 @@ async function syncServerDate() {
     const res = await G.getPublicInfo();
     if (res && res.ok && res.data && res.data.timestamp) {
       serverDateKey = new Date(res.data.timestamp * 1000).toDateString();
-      refreshAdState();
+      refreshIndemnityState();
     }
   } catch (err) {}
 }
@@ -2967,6 +2992,8 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     stamina,
     resting,
     indemnityCards,
+    indemnityBuyCount,
+    indemnityLeftToday: indemnityLeftToday(),
     gameSpeed,
     mapZoom,
     tripMode: lastRouteMode,
