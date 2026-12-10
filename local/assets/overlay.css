@@ -142,6 +142,11 @@ main > .panel .map canvas {
 .ld-zoom-box button {
   width: 36px;
   height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
   border-radius: 12px;
   border: 1.5px solid #254d3e;
   background: rgba(255, 249, 232, .92);
