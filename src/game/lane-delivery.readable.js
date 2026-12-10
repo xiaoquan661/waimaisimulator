@@ -2035,7 +2035,9 @@ function applyBumps(p) {
       x: b * f.mass * 0.009 * k,
       y: -f.mass * 0.0225 * k
     });
-    Body.setAngularVelocity(f, (f.angularVelocity || 0) + b * 0.09 * k);
+    // 角速度限幅：雨天+高速时 k 可到 1.3，连续叠加可能让餐品翻跟头；±0.25 rad/step 足够看出倾斜。
+    const w = (f.angularVelocity || 0) + b * 0.09 * k;
+    Body.setAngularVelocity(f, Math.max(-0.25, Math.min(0.25, w)));
   }
   bumpFlashUntil = performance.now() + 450;
   // M19：画面反馈——地图与装箱面板短促抖动（尊重系统"减少动态效果"）。
@@ -2061,6 +2063,13 @@ function updateTiltDamage(p) {
   const P = Math.abs(Math.atan2(Math.sin(p.body.angle), Math.cos(p.body.angle))) * 180 / Math.PI;
   p.maxTilt = Math.max(p.maxTilt || 0, P);
   p.compensation = Math.round(p.value * (p.tolerance === 360 ? 0 : Math.min(1, Math.max(0, (p.maxTilt - p.tolerance) / (90 - p.tolerance)))));
+  // M19b：把单件倾角实时聚合到订单，让大厅订单卡/结算在途中也能看到真实最大倾角
+  // （原实现只在送达瞬间汇总一次，行驶中永远显示 0°）。
+  const owner = activeOrders.find(o => o.items.includes(p));
+  if (owner) {
+    owner.maxTilt = Math.max(owner.maxTilt || 0, p.maxTilt);
+    owner.compensation = owner.items.reduce((sum, it) => sum + (it.compensation || 0), 0);
+  }
 }
 function packItemsInsideBoxes() {
   let p = false;
