@@ -186,12 +186,11 @@ main > .packing.attention-flash {
 main > .packing > .bar {
   flex: none;
 }
+/* M10b：画布按自身比例显示（aspect-ratio 由脚本按箱体视口内联设置），不再 flex 拉伸 */
 main > .packing > canvas#pack {
-  flex: 1 1 0;
-  min-height: 0;
-  height: 0;
+  flex: none;
   width: 100%;
-  aspect-ratio: auto !important;
+  height: auto;
   display: block;
   touch-action: none;
 }

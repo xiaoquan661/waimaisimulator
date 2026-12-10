@@ -211,11 +211,44 @@ function focusPacking() {
   clearTimeout(focusPacking.timer);
   focusPacking.timer = setTimeout(() => packingPanel.classList.remove("attention-flash"), 1200);
 }
-// M9：装箱面板高度 = 单屏剩余空间（地图下方到底部），窗口变化时重算
+// M10b：装箱面板改为自然高度（画布按自身比例），首屏剩余空间交给地图——
+// 地图高度 = 单屏 − header − 地图面板固定件（标题栏/内边距）− 装箱面板自然高度 − 间距。
 function syncPackPanelHeight() {
-  const app = document.querySelector("#app");
-  const topDoc = packingPanel.getBoundingClientRect().top + (app ? app.scrollTop : 0);
-  packingPanel.style.height = Math.max(220, Math.round(window.innerHeight - topDoc - 8)) + "px";
+  packingPanel.style.height = "auto";
+  const headerH = document.querySelector("header").getBoundingClientRect().height;
+  const panelChrome = mapPanel.getBoundingClientRect().height - mapScroller.getBoundingClientRect().height;
+  const packH = packingPanel.getBoundingClientRect().height;
+  const ms = getComputedStyle(mainElement);
+  const pad = (parseFloat(ms.paddingTop) || 0) + (parseFloat(ms.paddingBottom) || 0);
+  const avail = window.innerHeight - headerH - pad - panelChrome - packH - 4;
+  mapScroller.style.height = Math.max(170, Math.round(avail)) + "px";
+}
+// 装箱画布视口 = 箱体并集（箱顶−14 → 地面+10）；画布像素尺寸按视口等比设定，
+// CSS 也用同一比例，因此画布与绘制内容都不再被拉伸/压缩。
+function packViewInfo() {
+  const boxes = packBoxes.length ? packBoxes : boxLayout();
+  const viewY = Math.min(...boxes.map(b => b.y)) - 14;
+  const viewW = packWidth();
+  const viewH = PACK.floorY - viewY + 10;
+  const k = Math.max(1.5, Math.min(3, 760 / viewW));
+  return {
+    viewY,
+    viewW,
+    viewH,
+    k
+  };
+}
+function layoutPackCanvas() {
+  const v = packViewInfo();
+  const w = Math.round(v.viewW * v.k);
+  const h = Math.round(v.viewH * v.k);
+  if (packCanvas.width !== w) {
+    packCanvas.width = w;
+  }
+  if (packCanvas.height !== h) {
+    packCanvas.height = h;
+  }
+  packCanvas.style.aspectRatio = `${v.viewW} / ${v.viewH}`;
 }
 // M8：资产上移到 header 左上角，金币 + 数字（#money 本体迁移，渲染逻辑不变）
 const coinChip = document.createElement("div");
@@ -394,8 +427,6 @@ const packCanvas = qs("#pack");
 const packCtx = packCanvas.getContext("2d");
 mapCanvas.width = 1800;
 mapCanvas.height = 1040;
-packCanvas.width = 900;
-packCanvas.height = 400;
 let engine = Engine.create();
 engine.gravity.y = 0.6;
 let packWallBodies = [];
@@ -450,7 +481,8 @@ function renderFrameUI() {
   }
   if (level !== lastAspectLevel) {
     lastAspectLevel = level;
-    packCanvas.style.aspectRatio = `${packWidth()}/400`;
+    layoutPackCanvas();
+    syncPackPanelHeight();
   }
   const countText = `${allItems().length} 件 · 稳定 ${stabilityPct()}%${performance.now() < bumpFlashUntil ? " · 颠簸中" : ""}`;
   if (countText !== lastCountText) {
@@ -577,6 +609,7 @@ function packWidth() {
 function packCenterX() {
   return packWidth() / 2;
 }
+layoutPackCanvas();
 const mapScroller = mapCanvas.parentElement;
 let followRider = true;
 let panState = null;
@@ -2251,6 +2284,7 @@ function animatePickupFlight(p) {
   const T = mapCanvas.getBoundingClientRect();
   const f = packCanvas.getBoundingClientRect();
   const e = packingPanel.getBoundingClientRect();
+  const v = packViewInfo();
   const l = Math.max(b.left + 16, Math.min(b.right - 16, T.left + p.a.x * T.width / mapCanvas.width));
   const s = Math.max(b.top + 16, Math.min(b.bottom - 16, T.top + p.a.y * T.height / mapCanvas.height));
   p.items.forEach((r, d) => {
@@ -2258,8 +2292,8 @@ function animatePickupFlight(p) {
     const divElement = document.createElement("div");
     divElement.className = "pickup-flight";
     divElement.textContent = ["便当", "寿司", "咖啡", "汤面", "披萨"][r.k];
-    const c = r.food.w * f.width / packWidth();
-    const o = r.food.h * f.height / 400;
+    const c = r.food.w * f.width / v.viewW;
+    const o = r.food.h * f.height / v.viewH;
     Object.assign(divElement.style, {
       left: `${l - e.left}px`,
       top: `${s - e.top}px`,
@@ -2268,8 +2302,8 @@ function animatePickupFlight(p) {
       background: r.food.color
     });
     packingPanel.append(divElement);
-    const t = f.left + r.body.position.x * f.width / packWidth() - e.left;
-    const a = f.top + r.body.position.y * f.height / 400 - e.top;
+    const t = f.left + r.body.position.x * f.width / v.viewW - e.left;
+    const a = f.top + (r.body.position.y - v.viewY) * f.height / v.viewH - e.top;
     const i = t - (l - e.left);
     const u = a - (s - e.top);
     const g = divElement.animate([{
@@ -2297,19 +2331,13 @@ function animatePickupFlight(p) {
   });
 }
 function drawPack() {
+  // M10b：画布像素尺寸与视口同比例，直接 1:1 映射世界坐标——内容不再被拉伸/压缩
+  const v = packViewInfo();
   packCtx.setTransform(1, 0, 0, 1, 0, 0);
-  packCtx.clearRect(0, 0, 900, 400);
-  // M10：只保留配送箱区域——以箱体并集为视口等比铺满画布（旧的投放区与提示区已移除）
-  const boxes = packBoxes.length ? packBoxes : boxLayout();
-  const viewY = Math.min(...boxes.map(b => b.y)) - 14;
-  const viewW = packWidth();
-  const viewH = PACK.floorY - viewY + 10;
-  const sc = Math.min(900 / viewW, 400 / viewH);
-  const offX = (900 - viewW * sc) / 2;
-  const offY = (400 - viewH * sc) / 2;
-  packCtx.setTransform(sc, 0, 0, sc, offX, offY - viewY * sc);
+  packCtx.clearRect(0, 0, packCanvas.width, packCanvas.height);
+  packCtx.setTransform(v.k, 0, 0, v.k, 0, -v.viewY * v.k);
   packCtx.fillStyle = "#f4f2e6";
-  packCtx.fillRect(0, viewY, viewW, viewH);
+  packCtx.fillRect(0, v.viewY, v.viewW, v.viewH);
   packBoxes.forEach((p, P) => {
     packCtx.fillStyle = "#dde2d1";
     packCtx.fillRect(p.x - 9, p.y - 9, p.w + 18, p.h + 18);
