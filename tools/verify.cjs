@@ -256,7 +256,9 @@ check("reload restored active orders", BASE.reloaded.active.length, BASE.accepte
 check("reload restored travel", BASE.reloaded.travel, BASE.accepted.travel);
 check("reload restored route", BASE.reloaded.route.length, BASE.accepted.route.length);
 check("reload restored fee", BASE.reloaded.active[0]?.fee, BASE.accepted.active[0]?.fee);
-check("reload stamina close", Math.abs(BASE.reloaded.stamina - BASE.moving.stamina) < 3, true);
+// 容差放到 6：reload 到快照之间页面按 1× 真实运行 1-2 秒（networkidle+加载），
+// stamina 会自然下降 ~1-2 点；失档时会是 100 或 0，仍能区分。
+check("reload stamina close", Math.abs(BASE.reloaded.stamina - BASE.moving.stamina) < 6, true);
 function kindOf(base) {
   const map = { "巷口饭堂": 0, "小林寿司": 1, "暖暖咖啡": 2, "意面研究所": 3, "一颗披萨": 4 };
   return map[base.accepted.active[0].name] ?? 0;

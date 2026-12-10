@@ -443,7 +443,7 @@
   ],
   "mechanics": {
     "rush": {
-      "secondsPerHour": 20,
+      "secondsPerHour": 60,
       "windows": [
         [
           11,

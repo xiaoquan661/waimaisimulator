@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-10T03:24:27.758Z",
+    "recordedAt": "2026-12-10T03:36:02.503Z",
     "milestone": "M10"
   },
   "failures": [],
@@ -53,7 +53,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 122.43444249999992,
+      "x": 122.66239749999998,
       "y": 90
     },
     "heading": 0,
@@ -71,7 +71,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.83770383333325,
+    "stamina": 99.82250683333325,
     "resting": false,
     "indemnityCards": 1,
     "indemnity": false,
@@ -142,7 +142,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 77.33333333332497,
+    "stamina": 77.33333333332604,
     "resting": false,
     "indemnityCards": 1,
     "indemnity": false,
@@ -151,7 +151,7 @@
     "tripMode": "fast",
     "bumpCount": 6,
     "streak": 0,
-    "gameHour": 7,
+    "gameHour": 6,
     "rush": false
   },
   "delivered": {
@@ -170,7 +170,7 @@
     "rewardVisible": true,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.666666666663126,
+    "stamina": 42.66666666666423,
     "resting": false,
     "indemnityCards": 0,
     "indemnity": false,
@@ -179,11 +179,11 @@
     "tripMode": "fast",
     "bumpCount": 16,
     "streak": 1,
-    "gameHour": 10,
+    "gameHour": 7,
     "rush": false
   },
   "deliveredDom": {
-    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 巷口饭堂配送完成本单净收益¥17基础配送费¥28免责卡生效超时/撒漏已免准时小费+ ¥6装载奖励（铺箱 87★）+ ¥1货物价值¥64最大倾角0°倾倒赔偿− ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥35收下奖励",
+    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 巷口饭堂配送完成本单净收益¥21基础配送费¥28免责卡生效超时/撒漏已免准时小费+ ¥6装载奖励（铺箱 87★）+ ¥1货物价值¥64最大倾角0°倾倒赔偿− ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥35收下奖励",
     "money": "35",
     "done": "01"
   },
@@ -203,7 +203,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.717161666663195,
+    "stamina": 42.7189066666637,
     "resting": false,
     "indemnityCards": 1,
     "indemnity": false,
@@ -212,7 +212,7 @@
     "tripMode": "fast",
     "bumpCount": 16,
     "streak": 1,
-    "gameHour": 10,
+    "gameHour": 7,
     "rush": false
   },
   "events": {

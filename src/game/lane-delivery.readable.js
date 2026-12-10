@@ -112,7 +112,7 @@ const REST_REGEN_PER_SEC = 0.6;
 const REST_RESUME_STAMINA = 20;
 // A3：游戏时钟。deadline 不再挂 Date.now() 墙体时钟（原实现关标签页时间照流，
 // 回来必"超时"），gameSec 只在 rAF 推进的帧里累加，后台停摆。
-let gameSec = 0;
+let gameSec = Number(savedGame.gameSec) || 0;
 let lastStretchDay = savedGame.stretchDay ?? "";
 // A8：原"▶广告"按钮直接白送 stamina=100（没有任何广告 SDK）。改为便利店小憩：
 // ¥8 → +40 体力，无冷却，成为真实的小额经济权衡。
@@ -450,10 +450,11 @@ let jobHeader = null;
 let jobEmpty = null;
 let jobStructKey = "";
 function jobLineText(f) {
-  const e = Math.ceil((f.deadlineSec ?? gameSec) - gameSec);
-  const lateMin = e < 0 ? Math.ceil(-e / 60) : 0;
-  const lateLoss = lateMin ? Math.round(f.fee * (1 - Math.max(0.25, 1 - 0.04 * lateMin))) : 0;
-  return `${f.picked ? f.items.some(l => !l.locked) ? "待装箱" : "待送达" : "待取餐"} · ${e < 0 ? "超时" : "剩余"} ${Math.abs(e)}秒${lateMin ? ` · 约 -¥${lateLoss}` : ""}`;
+  const e = Math.ceil((f.deadlineSec ?? gameSec) - gameSec); // 现实秒（内部计时）
+  const lateRealMin = e < 0 ? Math.ceil(-e / 60) : 0;
+  const span = fmtGameSpan(gameMinutesOf(Math.abs(e)));
+  const lateLoss = lateRealMin ? Math.round(f.fee * (1 - Math.max(0.25, 1 - 0.04 * lateRealMin))) : 0;
+  return `${f.picked ? f.items.some(l => !l.locked) ? "待装箱" : "待送达" : "待取餐"} · ${e < 0 ? "超时" : "剩余"} ${span}${lateLoss ? ` · 约 -¥${lateLoss}` : ""}`;
 }
 function renderFrameUI() {
   // M11：时钟与高峰期同源刷新（脏检查，文本不变不写 DOM）
@@ -772,8 +773,8 @@ function showNextReward() {
     order,
     fee
   } = rewardQueue.shift();
-  const latePenalty = order.lateMin ? Math.round(order.fee * 0.04 * Math.min(order.lateMin, 18.75)) : 0;
-  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${order.lateMin && !order.indemnity ? `<div class="row"><span>超时 ${order.lateMin} 分钟（-4%/分）</span><b>− ¥${latePenalty}</b></div>` : ""}${order.indemnity ? `<div class="row"><span>免责卡生效</span><b>超时/撒漏已免</b></div>` : ""}${equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含 +20%</b></div>` : ""}${order.streakBonus > 0 ? `<div class="row"><span>连击加成 +${Math.round((order.streakMult - 1) * 100)}%</span><b>+ ¥${order.streakBonus}</b></div>` : ""}${order.tip ? `<div class="row"><span>准时小费</span><b>+ ¥${order.tip}</b></div>` : ""}${order.loadBonus ? `<div class="row"><span>装载奖励（铺箱 ${order.packScore}★）</span><b>+ ¥${order.loadBonus}</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div><div class="row"><span>倾倒赔偿</span><b>− ¥${order.compensation || 0}</b></div>${order.compSaved && !order.indemnity ? `<div class="row"><span>封顶免赔（−60%上限外）</span><b>已减免 ¥${order.compSaved}</b></div>` : ""}<div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p><button id="claim-reward">收下奖励</button></div>`;
+  const latePenalty = order.lateRealMin ? Math.round(order.fee * 0.04 * Math.min(order.lateRealMin, 18.75)) : 0;
+  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${order.lateMin && !order.indemnity ? `<div class="row"><span>超时 ${order.lateMin} 分钟（每 1 小时 -4%）</span><b>− ¥${latePenalty}</b></div>` : ""}${order.indemnity ? `<div class="row"><span>免责卡生效</span><b>超时/撒漏已免</b></div>` : ""}${equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含 +20%</b></div>` : ""}${order.streakBonus > 0 ? `<div class="row"><span>连击加成 +${Math.round((order.streakMult - 1) * 100)}%</span><b>+ ¥${order.streakBonus}</b></div>` : ""}${order.tip ? `<div class="row"><span>准时小费</span><b>+ ¥${order.tip}</b></div>` : ""}${order.loadBonus ? `<div class="row"><span>装载奖励（铺箱 ${order.packScore}★）</span><b>+ ¥${order.loadBonus}</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div><div class="row"><span>倾倒赔偿</span><b>− ¥${order.compensation || 0}</b></div>${order.compSaved && !order.indemnity ? `<div class="row"><span>封顶免赔（−60%上限外）</span><b>已减免 ¥${order.compSaved}</b></div>` : ""}<div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p><button id="claim-reward">收下奖励</button></div>`;
   const claimRewardElement = rewardDialog.querySelector("#claim-reward");
   claimRewardElement.disabled = true;
   setTimeout(() => {
@@ -827,6 +828,7 @@ function saveGame() {
     stretchDay: lastStretchDay,
     routeMode: lastRouteMode,
     gameSpeed,
+    gameSec,
     indemnityCards,
     indemnity: tripIndemnity,
     mapZoom,
@@ -921,7 +923,10 @@ const FEED_UNLOCK = [0, 0, 0, 4, 10];
 const FEE_PREMIUM = [1, 0.85, 1.35, 1.5, 1.15];
 // ── M4 轻机制：连击 / 高峰时段 / 准时小费 ──（lastGameHour 初值在 onHourChange 定义处）
 // 三者都只在"生成/结算"两个点插逻辑，互相正交，不新增输入界面。
-const GAME_SECONDS_PER_HOUR = 20; // 1 游戏小时 = 20 秒游玩（一天 8 分钟）；开局 6:00，约 100 秒后进入午高峰
+// M11b 时间平衡：放慢时钟到 1 现实秒 = 1 游戏分钟（1 游戏小时 = 60 秒，一天 24 分钟）。
+// 一趟配送 ≈ 1.5 游戏小时、时限/倒计时统一按游戏时间显示，与 header 时钟同源。
+const GAME_SECONDS_PER_HOUR = 60;
+const GAME_MINUTES_PER_SEC = 60 / GAME_SECONDS_PER_HOUR; // 1
 const RUSH_HOURS = [[11, 13], [17, 20]];
 const RUSH_FEE_MULT = 1.3;
 const RUSH_TIME_MULT = 0.9;
@@ -934,14 +939,26 @@ const TIP_RATE = 0.1;
 function gameHour() {
   return (6 + Math.floor(gameSec / GAME_SECONDS_PER_HOUR)) % 24;
 }
-// M11：游戏时钟（与 gameHour / 高峰期同一时间源）：开局 6:00，1 现实秒 = 3 游戏分钟，24h 为一天
+// M11：游戏时钟（与 gameHour / 高峰期同一时间源）；速度由 GAME_SECONDS_PER_HOUR 决定，24h 为一天
 function gameClock() {
-  const totalMin = 6 * 60 + Math.floor(gameSec * 3);
+  const totalMin = 6 * 60 + Math.floor(gameSec * GAME_MINUTES_PER_SEC);
   return {
     day: 1 + Math.floor(totalMin / 1440),
     h: Math.floor(totalMin % 1440 / 60),
     m: totalMin % 60
   };
+}
+// 游戏时间展示：分钟数 → "N 分钟 / H 小时 M 分"
+function fmtGameSpan(min) {
+  min = Math.max(0, Math.round(min));
+  if (min < 60) {
+    return `${min} 分钟`;
+  }
+  const h = Math.floor(min / 60), m = min % 60;
+  return m ? `${h} 小时 ${m} 分` : `${h} 小时`;
+}
+function gameMinutesOf(seconds) {
+  return Math.ceil(seconds * GAME_MINUTES_PER_SEC);
 }
 function inRush(h = gameHour()) {
   return RUSH_HOURS.some(([a, b]) => h >= a && h <= b);
@@ -1798,7 +1815,7 @@ function renderAll() {
   qs("#orders").innerHTML = availableOrders.map(P => {
     const fits = canFitIncoming(P);
     return `<div class="order" data-preview="${P.id}" tabindex="0" role="button" aria-label="接下${P.name}的订单"><div class="row"><small>#${String(P.id).padStart(3, "0")} · ${P.food.name} ×${P.items.length}${P.rush ? ' <span class="ld-rush-tag">高峰+30%</span>' : ""}</small><div class="order-cost"><span class="price">¥${P.fee}</span><span class="ld-fit ${fits ? "" : "ld-fit--no"}">${fits ? "✓ 装得下" : "需更大车辆"}</span><span class="stamina-cost">⚡ 预计耗体力 ${staminaCostOfOrder(P).toFixed(1)}</span></div></div>` +
-      `<h3>${P.name}</h3><p>取 ${P.name} → 送 ${DESTINATIONS[P.id % 4]}</p><div class="row"><small>约 ${((Math.abs(P.a.x - P.b.x) + Math.abs(P.a.y - P.b.y)) / 300).toFixed(1)} km · 预计 ${Math.ceil(timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1) / 60)} 分钟时限 · 货值 ¥${P.value} · ${tiltText(P)}</small><span class="preview-link">接单 →</span></div></div>`;
+      `<h3>${P.name}</h3><p>取 ${P.name} → 送 ${DESTINATIONS[P.id % 4]}</p><div class="row"><small>约 ${((Math.abs(P.a.x - P.b.x) + Math.abs(P.a.y - P.b.y)) / 300).toFixed(1)} km · 预计 ${fmtGameSpan(gameMinutesOf(timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1)))} 时限 · 货值 ¥${P.value} · ${tiltText(P)}</small><span class="preview-link">接单 →</span></div></div>`;
   }).join("");
   document.querySelectorAll("[data-preview]").forEach(P => {
     const b = () => {
@@ -2139,11 +2156,14 @@ function processArrival(T) {
     // M4：准时+零赔偿 → 连击加成（+6%/连击，封顶+30%，本单按上一连击数计）；
     //     且倾角低于容差一半再给货值 10% 的准时小费。迟到或破损清零连击。
     const lateSec = (T.o.deadlineSec ?? gameSec) - gameSec;
-    T.o.lateMin = lateSec < 0 ? Math.ceil(-lateSec / 60) : 0;
+    const lateRealMin = lateSec < 0 ? -lateSec / 60 : 0;
+    T.o.lateRealMin = lateRealMin;
+    // M11b：lateMin 改为"游戏分钟"用于展示（与时钟同源）；扣款公式仍按现实分钟，经济手感不变
+    T.o.lateMin = Math.ceil(lateSec < 0 ? -lateSec * GAME_MINUTES_PER_SEC : 0);
     // M10：本程免责卡生效 → 超时扣款与撒漏赔偿全免（原始数值仍记录，结算弹窗说明用）
     const waived = tripIndemnity;
     T.o.indemnity = waived;
-    const lateFactor = waived ? 1 : Math.max(0.25, 1 - 0.04 * T.o.lateMin);
+    const lateFactor = waived ? 1 : Math.max(0.25, 1 - 0.04 * lateRealMin);
     const base = T.o.fee * lateFactor * (equipmentLevel >= 1 ? 1.2 : 1);
     T.o.streakMult = streakMult();
     const gross = Math.round(base * T.o.streakMult);
@@ -2259,8 +2279,8 @@ function drawMap() {
       mapCtx.fillText(T, P.x, P.y + 5);
       if (T === "送") {
         const f = p.deadlineSec != null ? Math.ceil(p.deadlineSec - gameSec) : timeLimitSeconds(p);
-        const e = Math.abs(f);
-        const l = `${String(Math.floor(e / 60)).padStart(2, "0")}:${String(e % 60).padStart(2, "0")}`;
+        const gm = Math.max(0, Math.round(Math.abs(f) * GAME_MINUTES_PER_SEC));
+        const l = gm >= 60 ? `${Math.floor(gm / 60)}时${String(gm % 60).padStart(2, "0")}分` : `${gm}分`;
         const s = p.deadlineSec != null ? f < 0 ? `已超时 ${l}` : `剩余 ${l}` : `时限 ${l}`;
         mapCtx.font = "bold 24px sans-serif";
         const r = mapCtx.measureText(s).width + 24;
