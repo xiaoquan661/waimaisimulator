@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-10T06:41:50.250Z",
+    "recordedAt": "2026-12-10T07:06:06.970Z",
     "viewport": {
       "width": 1280,
       "height": 900
@@ -28,6 +28,8 @@
     "stamina": 100,
     "resting": false,
     "indemnityCards": 1,
+    "indemnityBuyCount": 0,
+    "indemnityLeftToday": 3,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -70,7 +72,10 @@
           {
             "locked": false,
             "inside": false,
-            "pos": null
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
           }
         ],
         "tolerance": 360,
@@ -86,7 +91,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 123.08421166666656,
+      "x": 122.92249999999999,
       "y": 90
     },
     "heading": 0,
@@ -104,9 +109,11 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.79438588888881,
+    "stamina": 99.80516666666657,
     "resting": false,
     "indemnityCards": 1,
+    "indemnityBuyCount": 0,
+    "indemnityLeftToday": 3,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -149,7 +156,10 @@
           {
             "locked": false,
             "inside": false,
-            "pos": null
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
           }
         ],
         "tolerance": 360,
@@ -165,7 +175,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 136.72157083333323,
+      "x": 136.722545,
       "y": 90
     },
     "heading": 0,
@@ -183,9 +193,11 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 98.88522861111066,
+    "stamina": 98.88516366666617,
     "resting": false,
     "indemnityCards": 1,
+    "indemnityBuyCount": 0,
+    "indemnityLeftToday": 3,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -210,7 +222,10 @@
           {
             "locked": false,
             "inside": false,
-            "pos": null
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
           }
         ],
         "tolerance": 360,
@@ -226,7 +241,7 @@
     ],
     "travel": true,
     "pos": {
-      "x": 145.48907083333336,
+      "x": 145.4900450000003,
       "y": 90
     },
     "heading": 0,
@@ -244,9 +259,11 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 98.3007286111104,
+    "stamina": 98.30066366666587,
     "resting": false,
     "indemnityCards": 1,
+    "indemnityBuyCount": 0,
+    "indemnityLeftToday": 3,
     "gameSpeed": 3,
     "mapZoom": 1,
     "tripMode": "fast",
@@ -271,7 +288,10 @@
           {
             "locked": false,
             "inside": false,
-            "pos": null
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
           }
         ],
         "tolerance": 360,
@@ -281,13 +301,13 @@
         "locked": false,
         "dynamic": false,
         "inside": false,
-        "remainingSeconds": 248,
+        "remainingSeconds": 247,
         "lateMin": 0
       }
     ],
     "travel": true,
     "pos": {
-      "x": 162.43957083333368,
+      "x": 162.2778591666672,
       "y": 90
     },
     "heading": 0,
@@ -305,9 +325,11 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 97.17069527777655,
+    "stamina": 97.1814760555543,
     "resting": false,
     "indemnityCards": 1,
+    "indemnityBuyCount": 0,
+    "indemnityLeftToday": 3,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",

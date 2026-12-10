@@ -78,7 +78,8 @@ function orderFee(k, n) { return Math.round((20 + k * 5 + (n - 1) * 8) * DATA.or
 function speedUnitsArc(kmh) { return kmh * DATA.world.worldUnitsPerKm * DATA.speedArcade / 3600; }
 function timeLimit(units, kmh) { return Math.ceil(units / speedUnitsArc(kmh) * 1.2 + 150); }
 function lateFactor(min) { return Math.max(0.25, 1 - 0.04 * min); }
-function bumpInterval(unitsPerSec) { return Math.max(30, 90 - unitsPerSec * 4); }
+// M19：颠簸间隔 = max(原随速度缩短的公式, 行进 1.2 秒)，高速段不再抖成筛子。
+function bumpInterval(unitsPerSec) { return Math.max(Math.max(30, 90 - unitsPerSec * 4), unitsPerSec * 1.2); }
 // 与 readable.js 同步实现的几何装箱镜像
 function packBoxFits(rects, bw, bh) {
   const placed = [];
@@ -142,9 +143,13 @@ check("late 10min", lateFactor(10), 0.6);
 check("late cap at 75%", lateFactor(30), 0.25);
 check("late beyond cap", lateFactor(120), 0.25);
 near("bump interval v0", bumpInterval(speedUnitsArc(7)), 90 - speedUnitsArc(7) * 4);
-check("bump interval v10 floored", bumpInterval(speedUnitsArc(29)), 30);
-check("bump floor (≥110 units/s)", bumpInterval(111), 30);
-ok("bump interval shrinks with speed", bumpInterval(speedUnitsArc(7)) > bumpInterval(speedUnitsArc(45)));
+check("bump interval v10 uses 1.2s travel floor", bumpInterval(speedUnitsArc(29)), speedUnitsArc(29) * 1.2);
+check("bump floor (≥110 units/s) = 1.2s travel", bumpInterval(111), 111 * 1.2);
+// M19：低速段“越快越颠”（间隔变短），高速段改为按行进距离取 1.2 秒下限（间隔随速度回升）。
+ok("bump interval low-speed shrinks", bumpInterval(speedUnitsArc(7)) > bumpInterval(speedUnitsArc(20)));
+ok("bump interval high-speed floor grows", bumpInterval(speedUnitsArc(60)) > bumpInterval(speedUnitsArc(29)));
+ok("M19 bump impulse strengthened", SRC.includes("0.009 * k") && SRC.includes("0.0225 * k") && SRC.includes("Body.setAngularVelocity(f"));
+ok("M19 bump screen shake feedback", SRC.includes('classList.add("ld-bump-shake")') && SRC.includes("bumpFlashUntil"));
 // 几何判定核心用例（A2）
 check("fit 1 pizza v0", canFit(v0, [4]), true);
 check("fit 3 pizza v0 impossible", canFit(v0, [4, 4, 4]), false);

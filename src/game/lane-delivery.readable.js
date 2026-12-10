@@ -2004,7 +2004,10 @@ let bumpFlashUntil = 0;
 // 现在车速同时提高颠簸频率与冲量（越快越颠），稳定度只打六折生效，减震改为"冲量×0.55"。
 function bumpIntervalUnits() {
   // M6-C smooth 档拉大间隔；M6-D 雨天缩短间隔。
-  const base = Math.max(30, 90 - speedUnitsPerSec() * 4) * tripBumpMult;
+  // M19：车速高时原来间隔会掉到 30 单位（高端车约 0.2 秒一次），冲量加大后会抖成筛子；
+  // 给一个"至少行进 1.2 秒才再颠一次"的下限，保持"越快越颠"但节奏可感知。
+  const speed = speedUnitsPerSec();
+  const base = Math.max(Math.max(30, 90 - speed * 4), speed * 1.2) * tripBumpMult;
   return gameSec < rainUntil ? base * 0.6 : base;
 }
 function applyBumps(p) {
@@ -2023,15 +2026,31 @@ function applyBumps(p) {
       continue;
     }
     const f = T.body;
+    // M19：原冲量（0.0018/0.0045）只能让餐品倾斜 0.1°，玩家完全感知不到；整体放大 5 倍，
+    // 并直接给一点角速度，保证每次颠簸都能看到箱内餐品明显晃动/倾斜。
     Body.applyForce(f, {
       x: f.position.x + b * T.food.w * 0.3,
       y: f.position.y
     }, {
-      x: b * f.mass * 0.0018 * k,
-      y: -f.mass * 0.0045 * k
+      x: b * f.mass * 0.009 * k,
+      y: -f.mass * 0.0225 * k
     });
+    Body.setAngularVelocity(f, (f.angularVelocity || 0) + b * 0.09 * k);
   }
   bumpFlashUntil = performance.now() + 450;
+  // M19：画面反馈——地图与装箱面板短促抖动（尊重系统"减少动态效果"）。
+  if (!reducedMotion.matches) {
+    for (const el of [mapShell, packingPanel]) {
+      if (!el) {
+        continue;
+      }
+      el.classList.remove("ld-bump-shake");
+      void el.offsetWidth; // 重启动画
+      el.classList.add("ld-bump-shake");
+      clearTimeout(el._bumpShakeTimer);
+      el._bumpShakeTimer = setTimeout(() => el.classList.remove("ld-bump-shake"), 360);
+    }
+  }
 }
 function updateTiltDamage(p) {
   // A7 归责公平：只在配送行进阶段记录倾角。原实现在装箱/拖拽阶段也累计 maxTilt
@@ -2964,7 +2983,11 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
       items: p.items.map(P => ({
         locked: !!P.locked,
         inside: isInsidePackBox(P),
-        pos: P.body ? { x: +P.body.position.x.toFixed(1), y: +P.body.position.y.toFixed(1) } : null
+        pos: P.body ? { x: +P.body.position.x.toFixed(1), y: +P.body.position.y.toFixed(1) } : null,
+        // M19：颠簸诊断——倾角与动力学状态（回放快照不记录这两项）
+        angle: P.body ? +(P.body.angle * 180 / Math.PI).toFixed(2) : null,
+        isStatic: P.body ? !!P.body.isStatic : null,
+        maxTilt: +(P.maxTilt || 0).toFixed(1)
       })),
       tolerance: p.tolerance,
       value: p.value,
