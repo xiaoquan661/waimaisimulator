@@ -2079,6 +2079,8 @@ let cloudLocalOnly = false;
 let lampsHostConfirmed = false;
 let cloudSaving = false;
 let cloudSaveTimer = null;
+let cloudSaveFailures = 0;
+let cloudRetryTimer = null;
 let cloudLastSent = "";
 function cloudHostAvailable() {
   const P = window.LampsPlatform;
@@ -2108,9 +2110,26 @@ function queueCloudSave() {
       }
       if (res && res.ok && res.data) {
         cloudLastSent = payload;
+        cloudSaveFailures = 0;
+      } else {
+        // M46：安卓 WebView 冷启动/弱网时单次写失败不能静默放弃。
+        // 退避重试（最长 20 秒），期间本机档始终保留。
+        cloudSaveFailures = Math.min(cloudSaveFailures + 1, 5);
+        if (cloudSaveFailures <= 5) {
+          clearTimeout(cloudRetryTimer);
+          cloudRetryTimer = setTimeout(() => {
+            cloudRetryTimer = null;
+            queueCloudSave();
+          }, Math.min(2000 * cloudSaveFailures, 20000));
+        }
       }
     } catch (err) {
-      // 失败保留本地档，等待下一次变化再重试
+      cloudSaveFailures = Math.min(cloudSaveFailures + 1, 5);
+      clearTimeout(cloudRetryTimer);
+      cloudRetryTimer = setTimeout(() => {
+        cloudRetryTimer = null;
+        queueCloudSave();
+      }, Math.min(2000 * cloudSaveFailures, 20000));
     }
     cloudSaving = false;
   }, 3000);
@@ -4317,14 +4336,21 @@ function resumeFromCloud() {
 }
 // 沙箱/隐私模式下 sessionStorage、localStorage 访问可能直接抛 SecurityError，
 // 云存档流程不能因此中断（表现就是"云存档连接失败"且没有重试弹窗）。
+// M46：安卓 WebView 隐私模式/禁用存储时 sessionStorage 会抛异常。
+// 此时只用 sessionStorage 做防循环标记会失效，导致"写入本机档 → reload → 再判断不一致 → 再 reload"死循环。
+// 加一份内存标记兜底，保证同一页面生命周期内最多 reload 一次。
+let cloudSyncGuardMemory = false;
 function safeSessionGet(k) {
   try {
     return sessionStorage.getItem(k);
   } catch (err) {
-    return null;
+    return k === "delivery-cloud-synced" && cloudSyncGuardMemory ? "1" : null;
   }
 }
 function safeSessionSet(k, v) {
+  if (k === "delivery-cloud-synced" && v === "1") {
+    cloudSyncGuardMemory = true;
+  }
   try {
     sessionStorage.setItem(k, v);
   } catch (err) {}
@@ -4363,9 +4389,9 @@ function cloudProgressPayload(res) {
   const payload = cloudParseMaybeJson(raw);
   return payload && typeof payload === "object" ? payload : null;
 }
-// 云读限时：bridge 自身超时是 15 秒，宿主不在或通道未就绪时会让开局白等 15 秒。
-// 这里把云读压到 5 秒；超时按"读取失败"处理，交给玩家点"重试"或"只用本机"，
-// 不做自动循环重试（Lamps 进度规范要求）。
+// 云读限时：与 bridge 自身 15 秒超时对齐。
+// M46：此前压到 5 秒，安卓 WebView 冷启动/弱网时宿主回包常超过 5 秒，
+// 会被误判成"非宿主"并永久降级本机档——这就是手机上云存档失败的根因。
 function cloudWithTimeout(promise, ms) {
   return Promise.race([
     promise,
@@ -4376,10 +4402,19 @@ function cloudWithTimeout(promise, ms) {
 }
 async function cloudReadProgress() {
   try {
-    return await cloudWithTimeout(window.LampsPlatform.getGameProgress(), 5000);
+    return await cloudWithTimeout(window.LampsPlatform.getGameProgress(), 15000);
   } catch (err) {
     return { ok: false, message: err && err.message ? err.message : String(err), data: null };
   }
+}
+// M46：先重试一次再决定降级。安卓端首次调用可能撞上宿主桥接初始化，第二次通常成功。
+async function cloudReadProgressWithRetry() {
+  const first = await cloudReadProgress();
+  if (first && first.ok) {
+    return first;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  return cloudReadProgress();
 }
 async function initCloudSave() {
   if (!cloudHostAvailable() || cloudChecking) {
@@ -4387,15 +4422,16 @@ async function initCloudSave() {
   }
   cloudChecking = true;
   pauseForCloud();
-  const res = await cloudReadProgress();
+  const res = await cloudReadProgressWithRetry();
   cloudChecking = false;
   if (!res || !res.ok) {
     const msg = (res && res.message) || "云存档连接失败";
-    // 关键修复：本地预览/被普通网页 iframe 嵌入时，父页面不是 Lamps 宿主，
-    // progress 通道永远不回消息。此前会弹一个"云存档连接失败"的阻塞弹窗，看起来像游戏坏了。
-    // 没有任何一次平台调用成功过 + 读取超时 => 判定为非宿主环境，直接降级本机存档继续玩。
+    // 本地预览/被普通网页 iframe 嵌入时，父页面不是 Lamps 宿主，progress 通道永远不回消息。
+    // M46：只有"桥接脚本根本不存在"才自动降级；安卓真宿主的桥接存在，
+    // 弱网/冷启动失败必须给玩家重试弹窗，绝不能静默切成本机档。
+    const bridgePresent = !!(window.__HOORAH_LAMPS_BRIDGE__ && typeof window.__HOORAH_LAMPS_BRIDGE__.callHost === "function");
     const timeoutLike = /timeout|超时|暂不可用|不可用/i.test(msg);
-    if (!lampsHostConfirmed && timeoutLike) {
+    if (!lampsHostConfirmed && timeoutLike && !bridgePresent) {
       cloudLocalOnly = true;
       cloudReady = true;
       resumeFromCloud();
@@ -4418,9 +4454,16 @@ async function initCloudSave() {
       localStr = JSON.stringify(JSON.parse(safeLocalGet("delivery-save") || "{}"));
     } catch (err) {}
     if (cloudStr !== localStr && safeSessionGet("delivery-cloud-synced") !== "1") {
-      // 云档与本机不一致：写入本机缓存并重载一次（sessionStorage 防循环）
+      // 云档与本机不一致：写入本机缓存并重载一次（sessionStorage/内存 防循环）
       safeSessionSet("delivery-cloud-synced", "1");
       safeLocalSet("delivery-save", cloudStr);
+      // 本机存储不可用（安卓隐私模式）时写不进去，reload 也没意义且可能死循环
+      if (safeLocalGet("delivery-save") !== cloudStr) {
+        cloudReady = true;
+        resumeFromCloud();
+        toast("本机存储不可用 · 云存档已读取，本次进度可能无法保留");
+        return;
+      }
       location.reload();
       return;
     }
