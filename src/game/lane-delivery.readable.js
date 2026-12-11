@@ -2080,14 +2080,20 @@ let lampsHostConfirmed = false;
 let cloudSaving = false;
 let cloudSaveTimer = null;
 let cloudSaveFailures = 0;
-let cloudRetryTimer = null;
+let cloudSavePaused = false;
+let cloudPendingSnapshot = null;
 let cloudLastSent = "";
 function cloudHostAvailable() {
   const P = window.LampsPlatform;
-  return !!(P && typeof P.saveGameProgress === "function" && typeof P.getGameProgress === "function" && window.parent !== window);
+  if (!P || typeof P.saveGameProgress !== "function" || typeof P.getGameProgress !== "function") {
+    return false;
+  }
+  // M47：宿主可能把游戏以顶层页面打开，此时 window.parent === window，
+  // 旧判断会让云存档完全不初始化。原生注入时由 lamps-boot.js 标记 __LAMPS_HOST_NATIVE__。
+  return window.parent !== window || window.__LAMPS_HOST_NATIVE__ === true;
 }
 function queueCloudSave() {
-  if (!cloudHostAvailable() || !cloudReady || cloudLocalOnly || cloudSaving || cloudSaveTimer) {
+  if (!cloudHostAvailable() || !cloudReady || cloudLocalOnly || cloudSavePaused || cloudSaving || cloudSaveTimer) {
     return;
   }
   // 机构约定：至少 3 秒合并一次，且单飞；发送时取最新快照
@@ -2111,25 +2117,20 @@ function queueCloudSave() {
       if (res && res.ok && res.data) {
         cloudLastSent = payload;
         cloudSaveFailures = 0;
+        cloudSavePaused = false;
       } else {
-        // M46：安卓 WebView 冷启动/弱网时单次写失败不能静默放弃。
-        // 退避重试（最长 20 秒），期间本机档始终保留。
-        cloudSaveFailures = Math.min(cloudSaveFailures + 1, 5);
-        if (cloudSaveFailures <= 5) {
-          clearTimeout(cloudRetryTimer);
-          cloudRetryTimer = setTimeout(() => {
-            cloudRetryTimer = null;
-            queueCloudSave();
-          }, Math.min(2000 * cloudSaveFailures, 20000));
-        }
+        // M47（按 lamps-game-progress 规范）：保存失败要展示 res.message、保留未保存内容，
+        // 并暂停自动写；不得由定时器/队列自动重发，也不无限重试。等待玩家手动重试。
+        cloudSavePaused = true;
+        cloudSaveFailures += 1;
+        cloudPendingSnapshot = snapshot;
+        toast((res && res.message) || "云存档保存未写入 · 进度保留在本机");
       }
     } catch (err) {
-      cloudSaveFailures = Math.min(cloudSaveFailures + 1, 5);
-      clearTimeout(cloudRetryTimer);
-      cloudRetryTimer = setTimeout(() => {
-        cloudRetryTimer = null;
-        queueCloudSave();
-      }, Math.min(2000 * cloudSaveFailures, 20000));
+      cloudSavePaused = true;
+      cloudSaveFailures += 1;
+      cloudPendingSnapshot = snapshot;
+      toast("云存档保存失败 · 进度保留在本机");
     }
     cloudSaving = false;
   }, 3000);
@@ -4488,6 +4489,32 @@ async function initCloudSave() {
 cloudDialog.querySelector("#cloud-retry").onclick = () => {
   if (cloudDialog.open) {
     cloudDialog.close();
+  }
+  // M47：保存失败后的"重试"由玩家触发，只补一次待写快照，不做自动轮询
+  if (cloudSavePaused && cloudPendingSnapshot) {
+    cloudSavePaused = false;
+    const snap = cloudPendingSnapshot;
+    cloudPendingSnapshot = null;
+    void (async () => {
+      try {
+        const res = await window.LampsPlatform.saveGameProgress(snap);
+        if (res && res.ok && res.data) {
+          cloudLastSent = JSON.stringify(snap);
+          lampsHostConfirmed = true;
+          cloudSaveFailures = 0;
+          toast("云存档已保存");
+        } else {
+          cloudSavePaused = true;
+          cloudPendingSnapshot = snap;
+          toast((res && res.message) || "云存档仍未写入 · 本机进度已保留");
+        }
+      } catch (err) {
+        cloudSavePaused = true;
+        cloudPendingSnapshot = snap;
+        toast("云存档仍未写入 · 本机进度已保留");
+      }
+    })();
+    return;
   }
   void initCloudSave();
 };

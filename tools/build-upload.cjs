@@ -19,18 +19,25 @@ const ZIP = path.join(ROOT, "dist", ZIP_NAME + ".zip");
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const WEBP_MAX = 250 * 1024;
 
-const LAMPS_SCRIPTS = [
+// M47：平台脚本分「bridge（必须）」与「platform（仅在宿主未注入原生 API 时才加载）」。
+// lamps-game-progress 等 skill 明确要求：页面已暴露对应方法时不要重复放入，
+// 否则静态 platform 脚本会覆盖安卓原生壳注入的 LampsPlatform/LampsGame，
+// 把可用的原生调用换成 sandbox postMessage，表现为「云存档连接失败」。
+const LAMPS_BRIDGE_SCRIPTS = [
   "game-leaderboard-bridge.js",
-  "game-leaderboard-platform.js",
   "game-progress-bridge.js",
-  "game-progress-platform.js",
   "game-rewarded-video-bridge.js",
-  "game-rewarded-video-platform.js",
   "game-status-bar-bridge.js",
-  "game-status-bar-platform.js",
-  "game-public-info-bridge.js",
-  "game-public-info-platform.js"
+  "game-public-info-bridge.js"
 ];
+const LAMPS_PLATFORM_SCRIPTS = [
+  { file: "game-leaderboard-platform.js", api: "LampsPlatform", methods: ["submitLeaderboardScore", "getLeaderboard", "getMyLeaderboardRecord", "getLeaderboardInfo"] },
+  { file: "game-progress-platform.js", api: "LampsPlatform", methods: ["saveGameProgress", "getGameProgress"] },
+  { file: "game-rewarded-video-platform.js", api: "LampsGame", methods: ["showRewardedVideo"] },
+  { file: "game-status-bar-platform.js", api: "LampsGame", methods: ["getStatusBarInfo"] },
+  { file: "game-public-info-platform.js", api: "LampsGame", methods: ["getPublicInfo"] }
+];
+const LAMPS_SCRIPTS = [...LAMPS_BRIDGE_SCRIPTS, ...LAMPS_PLATFORM_SCRIPTS.map((p) => p.file)];
 
 async function makeCityWebp() {
   const src = fs.readFileSync(path.join(ROOT, "local", "city.png")).toString("base64");
@@ -71,6 +78,36 @@ async function makeCityWebp() {
   }
 }
 
+function writeBootScript() {
+  // 经典脚本，在解析期同步执行；document.write 保证 platform 脚本按顺序先于游戏模块加载。
+  const script = `(function (global) {
+  "use strict";
+  // M47：宿主原生注入的 API 优先。只有缺失的能力才补平台脚本，避免覆盖安卓壳的原生实现。
+  var PLATFORMS = ${JSON.stringify(LAMPS_PLATFORM_SCRIPTS)};
+  var nativeUsed = false;
+  for (var i = 0; i < PLATFORMS.length; i++) {
+    var p = PLATFORMS[i];
+    var api = global[p.api];
+    var missing = !api;
+    if (!missing) {
+      for (var j = 0; j < p.methods.length; j++) {
+        if (typeof api[p.methods[j]] !== "function") { missing = true; break; }
+      }
+    }
+    if (missing) {
+      document.write('<script src="./assets/' + p.file + '"><\\/script>');
+    } else {
+      nativeUsed = true;
+    }
+  }
+  if (nativeUsed) {
+    global.__LAMPS_HOST_NATIVE__ = true;
+  }
+})(typeof window !== "undefined" ? window : globalThis);
+`;
+  fs.writeFileSync(path.join(OUT, "assets", "lamps-boot.js"), script, "utf8");
+}
+
 function writeIndexHtml() {
   const html = `<!doctype html>
 <html lang="zh">
@@ -84,8 +121,9 @@ function writeIndexHtml() {
 </head>
 <body>
   <div id="app"></div>
-  <!-- Lamps 平台能力（bridge → platform，顺序固定）：排行榜 / 进度 / 激励视频 / 状态栏 / 公共信息 -->
-${LAMPS_SCRIPTS.map((n) => `  <script src="./assets/${n}"></script>`).join("\n")}
+  <!-- Lamps：bridge 必须；platform 由 lamps-boot.js 判断宿主是否已原生注入后再按需加载 -->
+${LAMPS_BRIDGE_SCRIPTS.map((n) => `  <script src="./assets/${n}"></script>`).join("\n")}
+  <script src="./assets/lamps-boot.js"></script>
   <script type="module" crossorigin src="./game/lane-delivery.readable.js"></script>
 </body>
 </html>
@@ -123,7 +161,8 @@ ${LAMPS_SCRIPTS.map((n) => `  <script src="./assets/${n}"></script>`).join("\n")
     throw new Error(`city.webp ${webp.bytes} 字节，超过 250KB 上限`);
   }
 
-  // 4) 包内自检：入口在根、无外部网络引用
+  // 4) 入口与平台按需加载引导脚本
+  writeBootScript();
   writeIndexHtml();
   const files = [];
   (function walk(dir) {
