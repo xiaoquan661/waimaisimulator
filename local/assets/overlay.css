@@ -1488,8 +1488,18 @@ main > .panel > .bar h2 small {
   font-size: 11px;
 }
 .panel .bar .stamina-meter {
-  margin-left: auto;
-  min-width: 150px;
+  /* M44：独占一行——高峰期徽章/状态标签在上方，体力条与精力 chip 不与其挤在一起 */
+  flex: 1 1 100%;
+  margin-left: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ld-rush-badge {
+  margin-left: 0;
+  margin-right: 4px;
 }
 .map {
   height: min(34vh, 360px);

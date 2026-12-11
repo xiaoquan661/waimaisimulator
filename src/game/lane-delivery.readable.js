@@ -3016,14 +3016,8 @@ eventDialog.addEventListener("cancel", e => {
   e.preventDefault(); // 不让 ESC 直接关掉，必须做选择或等超时
 });
 function closeEventCard() {
-  if (eventTimer) {
-    clearTimeout(eventTimer);
-    eventTimer = null;
-  }
-  if (eventCountdownTimer) {
-    clearInterval(eventCountdownTimer);
-    eventCountdownTimer = null;
-  }
+  clearEventTimers();
+  eventChoice = null;
   pendingEventCard = null;
   eventPaused = false;
   if (eventDialog.open) {
@@ -3051,10 +3045,47 @@ function showEventCard(title, leftLabel, leftFn, rightLabel, rightFn, timeoutFn)
   eventPaused = true;
   eventDialog.showModal();
   // M28：倒计时可视化——进度条 + 秒数，最后 3 秒变红；到时自动选安全项。
+  // M44：切后台/退出时暂停倒计时，避免"人不在却自动选了"。
   const cdEl = eventDialog.querySelector("#event-cd");
   const barEl = eventDialog.querySelector(".ld-event-cd-bar i");
-  const startedAt = performance.now();
   const totalMs = EVENT_CHOICE_SECONDS * 1000;
+  eventChoice = {
+    totalMs,
+    deadlineAt: performance.now() + totalMs,
+    timeoutFn,
+    cdEl,
+    barEl
+  };
+  startEventCountdown();
+}
+let eventChoice = null; // 当前弹窗倒计时状态（可暂停）
+function startEventCountdown() {
+  if (!eventChoice || !pendingEventCard) return;
+  const { totalMs, cdEl, barEl } = eventChoice;
+  clearEventTimers();
+  eventCountdownTimer = setInterval(() => {
+    if (!eventChoice || pendingEventCard !== eventDialog) {
+      clearEventTimers();
+      return;
+    }
+    const left = Math.max(0, eventChoice.deadlineAt - performance.now());
+    const sec = Math.ceil(left / 1000);
+    if (cdEl) cdEl.textContent = String(sec);
+    if (barEl) barEl.style.width = `${Math.max(0, left / totalMs * 100)}%`;
+    const urgentNow = left <= 3000;
+    if (cdEl) cdEl.classList.toggle("urgent", urgentNow);
+    if (barEl) barEl.classList.toggle("urgent", urgentNow);
+  }, 100);
+  const remain = Math.max(0, eventChoice.deadlineAt - performance.now());
+  eventTimer = setTimeout(() => {
+    if (pendingEventCard === eventDialog && eventChoice) {
+      const fn = eventChoice.timeoutFn;
+      closeEventCard();
+      fn();
+    }
+  }, remain);
+}
+function clearEventTimers() {
   if (eventTimer) {
     clearTimeout(eventTimer);
     eventTimer = null;
@@ -3063,27 +3094,22 @@ function showEventCard(title, leftLabel, leftFn, rightLabel, rightFn, timeoutFn)
     clearInterval(eventCountdownTimer);
     eventCountdownTimer = null;
   }
-  eventCountdownTimer = setInterval(() => {
-    if (pendingEventCard !== eventDialog) {
-      clearInterval(eventCountdownTimer);
-      eventCountdownTimer = null;
-      return;
-    }
-    const left = Math.max(0, totalMs - (performance.now() - startedAt));
-    const sec = Math.ceil(left / 1000);
-    if (cdEl) cdEl.textContent = String(sec);
-    if (barEl) barEl.style.width = `${Math.max(0, left / totalMs * 100)}%`;
-    const urgentNow = left <= 3000;
-    if (cdEl) cdEl.classList.toggle("urgent", urgentNow);
-    if (barEl) barEl.classList.toggle("urgent", urgentNow);
-  }, 100);
-  eventTimer = setTimeout(() => {
-    if (pendingEventCard === eventDialog) {
-      closeEventCard();
-      timeoutFn();
-    }
-  }, totalMs);
 }
+// 页面隐藏 → 冻结倒计时（记录剩余时间）；恢复 → 从剩余时间继续，不会自动替玩家做选择。
+function pauseEventChoice() {
+  if (!eventChoice || !pendingEventCard) return;
+  eventChoice.remainMs = Math.max(0, eventChoice.deadlineAt - performance.now());
+  clearEventTimers();
+}
+function resumeEventChoice() {
+  if (!eventChoice || !pendingEventCard) return;
+  eventChoice.deadlineAt = performance.now() + (eventChoice.remainMs ?? eventChoice.totalMs);
+  startEventCountdown();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseEventChoice();
+  else resumeEventChoice();
+});
 function detourRoute() {
   const t = route[0];
   if (!t) {

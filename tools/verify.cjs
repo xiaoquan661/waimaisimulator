@@ -251,6 +251,9 @@ ok("M42 low vitality blocks accepting", SRC.includes("if (vitality < 5)") && SRC
 // ── M43 收工日结 ──
 ok("M43 day summary before sleep", SRC.includes("function showDaySummary(") && SRC.includes("summaryDialog.id = \"summary-dialog\"") && SRC.includes("今日收工结算") && SRC.includes("准时率"));
 ok("M43 sleep crosses to next day", SRC.includes("const nextDay6 = (Math.floor(totalMin / 1440) + 1) * 1440 + 360") && SRC.includes("todayVitalitySpent = 0"));
+// ── M44 顶栏布局 + 事件倒计时后台暂停 ──
+ok("M44 event countdown pauses when hidden", SRC.includes("function pauseEventChoice()") && SRC.includes("function resumeEventChoice()") && SRC.includes("eventChoice.remainMs"));
+ok("M44 stamina meter own row", fs.readFileSync(path.join(ROOT, "local/assets/overlay.css"), "utf8").includes(".panel .bar .stamina-meter") && fs.readFileSync(path.join(ROOT, "local/assets/overlay.css"), "utf8").includes("flex: 1 1 100%;"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));
