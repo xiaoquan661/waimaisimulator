@@ -2588,6 +2588,20 @@ const DRIVE_MODES = {
   normal: { label: "常", aria: "常速", speed: 1, stamina: 1 },
   fast: { label: "快", aria: "快速", speed: 1.45, stamina: 1.4 }
 };
+// M48：驾驶模式直接作用于配送箱颠簸——慢速冲量小，快速冲量更大。
+// 频率由 applyBumps 按"实际行驶速度"累计距离，快慢档天然改变颠簸间隔。
+const DRIVE_BUMP_IMPULSE = {
+  stop: 1,
+  slow: 0.72,
+  normal: 1,
+  fast: 1.38
+};
+const DRIVE_BUMP_INTERVAL = {
+  stop: 1,
+  slow: 1.3,
+  normal: 1,
+  fast: 0.8
+};
 let driveMode = DRIVE_MODES[savedGame.driveMode] ? savedGame.driveMode : "normal";
 const PIGGY_FEE = 1.15;
 const PIGGY_TIME = 1.35;
@@ -3335,12 +3349,16 @@ function bumpIntervalUnits() {
   // M19：车速高时原来间隔会掉到 30 单位（高端车约 0.2 秒一次），冲量加大后会抖成筛子；
   // 给一个"至少行进 1.2 秒才再颠一次"的下限，保持"越快越颠"但节奏可感知。
   const speed = speedUnitsPerSec();
-  const base = Math.max(Math.max(30, 90 - speed * 4), speed * 1.2) * tripBumpMult;
+  // M48：驾驶模式调整颠簸间隔（快档更密、慢档更疏）；停车不产生颠簸。
+  const driveInterval = DRIVE_BUMP_INTERVAL[driveMode] || 1;
+  const base = Math.max(Math.max(30, 90 - speed * 4), speed * 1.2) * tripBumpMult * driveInterval;
   return gameSec < rainUntil ? base * 0.6 : base;
 }
 function applyBumps(p) {
   const interval = bumpIntervalUnits();
-  if (!isTraveling || !route.length || (bumpAccumulator += speedUnitsPerSec() * p, bumpAccumulator < interval)) {
+  // M48：按实际行驶速度累计（含驾驶模式），慢档颠簸间隔更长、快档更短。
+  const driveSpeed = (DRIVE_MODES[driveMode] || DRIVE_MODES.normal).speed;
+  if (!isTraveling || !route.length || (bumpAccumulator += speedUnitsPerSec() * tripSpeedMult * driveSpeed * p, bumpAccumulator < interval)) {
     return;
   }
   bumpAccumulator -= interval;
@@ -3348,7 +3366,8 @@ function applyBumps(p) {
   const P = 1 - stabilityPct() / 100 * 0.6;
   const rain = gameSec < rainUntil ? 1.25 : 1;
   const energyK = energyLow() ? 1.25 : 1; // M35：低精力颠簸更猛
-  const k = P * Math.pow(VEHICLES[level].kmh / 20, 1.2) * (equipmentLevel >= 2 ? 0.55 : 1) * rain * energyK;
+  const driveK = DRIVE_BUMP_IMPULSE[driveMode] || 1; // M48：快档更颠、慢档更稳
+  const k = P * Math.pow(VEHICLES[level].kmh / 20, 1.2) * (equipmentLevel >= 2 ? 0.55 : 1) * rain * energyK * driveK;
   const b = bumpCount % 2 ? 1 : -1;
   for (const T of allItems()) {
     if (!T.locked || !T.body) {

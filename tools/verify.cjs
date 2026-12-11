@@ -153,6 +153,9 @@ ok("bump interval low-speed shrinks", bumpInterval(speedUnitsArc(7)) > bumpInter
 ok("bump interval high-speed floor grows", bumpInterval(speedUnitsArc(60)) > bumpInterval(speedUnitsArc(29)));
 ok("M19 bump impulse strengthened", SRC.includes("0.009 * k") && SRC.includes("0.0225 * k") && SRC.includes("Body.setAngularVelocity(f"));
 ok("M19 bump screen shake feedback", SRC.includes('classList.add("ld-bump-shake")') && SRC.includes("bumpFlashUntil"));
+// M48：驾驶模式联动颠簸——慢档冲量/频率更低，快档更高，停车不颠。
+ok("M48 drive bump tables", /DRIVE_BUMP_IMPULSE\s*=\s*\{[\s\S]*?slow:\s*0\.72[\s\S]*?fast:\s*1\.38/.test(SRC) && /DRIVE_BUMP_INTERVAL\s*=\s*\{[\s\S]*?slow:\s*1\.3[\s\S]*?fast:\s*0\.8/.test(SRC));
+ok("M48 bump uses drive speed and impulse", SRC.includes("DRIVE_MODES[driveMode] || DRIVE_MODES.normal).speed") && SRC.includes("DRIVE_BUMP_IMPULSE[driveMode]") && SRC.includes("DRIVE_BUMP_INTERVAL[driveMode]"));
 // 几何判定核心用例（A2）
 check("fit 1 pizza v0", canFit(v0, [4]), true);
 check("fit 3 pizza v0 impossible", canFit(v0, [4, 4, 4]), false);
