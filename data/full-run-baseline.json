@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-11T02:14:54.948Z",
+    "recordedAt": "2026-12-11T02:39:57.265Z",
     "milestone": "M18"
   },
   "failures": [],
@@ -86,6 +86,7 @@
     "staminaCostPct": 100,
     "staminaMaxLv": 0,
     "staminaEffLv": 0,
+    "driveMode": "normal",
     "reputation": 3,
     "reputationFeePct": 0,
     "foodsDelivered": [
@@ -182,7 +183,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 77.33333333332497,
+    "stamina": 77.33333333332502,
     "resting": false,
     "indemnityCards": 1,
     "gameSpeed": 1,
@@ -197,6 +198,7 @@
     "staminaCostPct": 100,
     "staminaMaxLv": 0,
     "staminaEffLv": 0,
+    "driveMode": "normal",
     "reputation": 3,
     "reputationFeePct": 0,
     "foodsDelivered": [
@@ -253,7 +255,7 @@
     "rewardVisible": true,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.666666666663126,
+    "stamina": 42.66666666666317,
     "resting": false,
     "indemnityCards": 1,
     "gameSpeed": 1,
@@ -268,6 +270,7 @@
     "staminaCostPct": 100,
     "staminaMaxLv": 0,
     "staminaEffLv": 0,
+    "driveMode": "normal",
     "reputation": 3,
     "reputationFeePct": 0,
     "foodsDelivered": [
@@ -329,7 +332,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.88232166666452,
+    "stamina": 42.871646666660936,
     "resting": false,
     "indemnityCards": 3,
     "gameSpeed": 1,
@@ -344,6 +347,7 @@
     "staminaCostPct": 100,
     "staminaMaxLv": 0,
     "staminaEffLv": 0,
+    "driveMode": "normal",
     "reputation": 3,
     "reputationFeePct": 0,
     "foodsDelivered": [
@@ -409,7 +413,7 @@
         "rewardVisible": true,
         "stability": 35,
         "speedKmh": 7,
-        "stamina": 42.666666666663126,
+        "stamina": 42.66666666666317,
         "resting": false,
         "indemnityCards": 1,
         "gameSpeed": 1,
@@ -424,6 +428,7 @@
         "staminaCostPct": 100,
         "staminaMaxLv": 0,
         "staminaEffLv": 0,
+        "driveMode": "normal",
         "reputation": 3,
         "reputationFeePct": 0,
         "foodsDelivered": [
@@ -480,7 +485,7 @@
         "rewardVisible": true,
         "stability": 35,
         "speedKmh": 7,
-        "stamina": 42.666666666663126,
+        "stamina": 42.66666666666317,
         "resting": false,
         "indemnityCards": 0,
         "gameSpeed": 1,
@@ -495,6 +500,7 @@
         "staminaCostPct": 100,
         "staminaMaxLv": 0,
         "staminaEffLv": 0,
+        "driveMode": "normal",
         "reputation": 3,
         "reputationFeePct": 0,
         "foodsDelivered": [

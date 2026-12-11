@@ -160,12 +160,17 @@ let lastStaminaKey = "";
 function renderStamina() {
   document.body.classList.toggle("stamina-exhausted", resting);
   const cap = staminaMax();
-  const key = `${Math.floor(stamina)}|${cap}|${resting ? 1 : 0}|${isTraveling ? 1 : 0}|${stamina >= cap ? 1 : 0}`;
+  const key = `${Math.floor(stamina)}|${cap}|${resting ? 1 : 0}|${isTraveling ? 1 : 0}|${stamina >= cap ? 1 : 0}|${driveMode}`;
   if (key === lastStaminaKey) {
     return;
   }
   lastStaminaKey = key;
-  const b = resting ? `体力不足 · 休息恢复至${REST_RESUME_STAMINA}点后继续` : `体力 ${Math.floor(stamina)} / ${cap} · ${stamina >= cap ? "体力已满" : isTraveling ? "行进中不恢复" : "自动恢复中"}`;
+  const parked = (DRIVE_MODES[driveMode] || DRIVE_MODES.normal).speed === 0;
+  const b = resting
+    ? `体力不足 · 休息恢复至${REST_RESUME_STAMINA}点后继续`
+    : parked && isTraveling
+      ? `体力 ${Math.floor(stamina)} / ${cap} · 已停车恢复中 · 时限仍在走`
+      : `体力 ${Math.floor(stamina)} / ${cap} · ${stamina >= cap ? "体力已满" : isTraveling ? "行进中不恢复" : "自动恢复中"}`;
   for (const m of els.staminaMeters) {
     m.el.classList.toggle("low", stamina < 20);
     if (m.progress.max !== cap) {
@@ -1678,6 +1683,7 @@ function buildSaveSnapshot() {
     indemnityCards,
     sfxOn,
     bgmOn,
+    driveMode,
     onboardStage,
     staminaMaxLv,
     staminaEffLv,
@@ -2212,6 +2218,14 @@ let gameSpeed = [1, 2, 3].includes(savedGame.gameSpeed) ? savedGame.gameSpeed : 
 // M6-C/M6-B 决策参数（单一真源，verify/extract 引用同值）
 const SMOOTH_SPEED = 0.85;
 const SMOOTH_BUMP = 1.7;
+// M33：行驶节奏——玩家可随时停/慢/常/快；速度与体力消耗联动，快 = 更费体力更颠。
+const DRIVE_MODES = {
+  stop: { label: "停", aria: "停车", speed: 0, stamina: 0 },
+  slow: { label: "慢", aria: "慢速", speed: 0.65, stamina: 0.75 },
+  normal: { label: "常", aria: "常速", speed: 1, stamina: 1 },
+  fast: { label: "快", aria: "快速", speed: 1.45, stamina: 1.4 }
+};
+let driveMode = DRIVE_MODES[savedGame.driveMode] ? savedGame.driveMode : "normal";
 const PIGGY_FEE = 1.15;
 const PIGGY_TIME = 1.35;
 const LOAD_SCORE_GATE = 75;
@@ -2371,13 +2385,38 @@ for (const sp of [1, 2, 3]) {
 function updateSpeedSeg() {
   speedSeg.querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.speed === gameSpeed));
 }
+// M33：行驶节奏（停/慢/常/快），与上面的 1×/2×/3× 时间压缩相互独立。
+const driveSeg = document.createElement("span");
+driveSeg.className = "ld-drive-seg";
+driveSeg.setAttribute("role", "group");
+driveSeg.setAttribute("aria-label", "行驶节奏");
+for (const key of ["stop", "slow", "normal", "fast"]) {
+  const m = DRIVE_MODES[key];
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = m.label;
+  b.dataset.drive = key;
+  b.setAttribute("aria-label", m.aria);
+  b.onclick = () => {
+    driveMode = key;
+    updateDriveSeg();
+    renderStamina();
+    flushSave();
+    if (key === "stop") toast("已停车 · 体力不再消耗，但时限仍在走");
+  };
+  driveSeg.append(b);
+}
+function updateDriveSeg() {
+  driveSeg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.drive === driveMode));
+}
 {
   const statusEl = document.querySelector("#status");
   if (statusEl && statusEl.parentElement) {
-    statusEl.parentElement.append(streakChip, speedSeg);
+    statusEl.parentElement.append(streakChip, speedSeg, driveSeg);
   }
 }
 updateSpeedSeg();
+updateDriveSeg();
 function updateRushBadge() {
   rushBadge.hidden = !inRush();
 }
@@ -3121,7 +3160,8 @@ function tickFrame(P) {
     if (stamina >= REST_RESUME_STAMINA) {
       resting = false;
     }
-  } else if (!isTraveling) {
+  } else if (!isTraveling || (DRIVE_MODES[driveMode] || DRIVE_MODES.normal).speed === 0) {
+    // M33：停车状态下按"原地"恢复体力（时限仍在走，是明确的时间换体力取舍）。
     stamina = Math.min(staminaMax(), stamina + STAMINA_REGEN_PER_SEC * P);
   }
   if (gameSec - lastPersistSec >= 1) {
@@ -3161,15 +3201,19 @@ function tickFrame(P) {
     let f = T.x - riderPos.x;
     let e = T.y - riderPos.y;
     let l = Math.hypot(f, e);
-    let s = speedUnitsPerSec() * tripSpeedMult; // M6-C smooth 档降速
+    // M33：行驶节奏与 smooth 档共同决定实际速度；停车速度 0、不耗体力。
+    const drive = DRIVE_MODES[driveMode] || DRIVE_MODES.normal;
+    let s = speedUnitsPerSec() * tripSpeedMult * drive.speed;
     const v = VEHICLES[level];
-    const staminaReach = stamina / v.staminaPerKm * 300;
+    const staminaReach = drive.speed > 0 ? stamina / v.staminaPerKm * 300 : 0;
     const d = Math.min(s * P, staminaReach, l);
     if (l > 0 && d > 0) {
       riderHeading = Math.atan2(e, f);
     }
-    stamina = Math.max(0, stamina - d / 300 * v.staminaPerKm * staminaCostMult());
-    applyBumps(d / s);
+    if (drive.speed > 0) {
+      stamina = Math.max(0, stamina - d / 300 * v.staminaPerKm * staminaCostMult() * drive.stamina);
+      applyBumps(d / s);
+    }
     if (stamina <= 0.000001) {
       stamina = 0;
       resting = true;
@@ -3883,6 +3927,13 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     gameSpeed = [1, 2, 3].includes(Number(n)) ? Number(n) : 1;
     updateSpeedSeg();
   },
+  // M33：测试辅助——直接切行驶节奏（stop/slow/normal/fast）
+  setDriveMode: (k) => {
+    driveMode = DRIVE_MODES[k] ? k : "normal";
+    updateDriveSeg();
+    renderStamina();
+    return driveMode;
+  },
   // M8c：测试/脚本直接设定地图缩放倍率（钳进 [0.35,4]，绕开真实滚轮/捏合事件）。
   setZoom: z => {
     zoomMapCenter(clampMapZoom(Number(z) || 1) / mapZoom);
@@ -3996,6 +4047,7 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     staminaCostPct: Math.round(staminaCostMult() * 100),
     staminaMaxLv,
     staminaEffLv,
+    driveMode,
     reputation: reputationStars(),
     reputationFeePct: reputationBonusPct(),
     foodsDelivered: foodsDelivered.slice(),

@@ -170,7 +170,7 @@ ok("legacy volume check was wrong (regression witness)", legacyVolumePasses && !
 // ── 源码关键行为存在性 ──（SRC 用 \r\n，断言一律换行无关）
 ok("deadline on gameSec", SRC.includes("P.deadlineTotal = timeLimitSeconds(P)") && SRC.includes("P.deadlineSec = gameSec + P.deadlineTotal"));
 ok("no Date.now deadlines", !SRC.includes("Date.now() + timeLimit"));
-ok("regen disabled while moving", SRC.includes("} else if (!isTraveling) {"));
+ok("regen disabled while moving", SRC.includes("} else if (!isTraveling || (DRIVE_MODES[driveMode] || DRIVE_MODES.normal).speed === 0) {"));
 ok("rest resume threshold", SRC.includes("stamina >= REST_RESUME_STAMINA"));
 ok("snack replaces ad", SRC.includes("STAMINA_SNACK_PRICE") && !SRC.includes("stamina = 100;"));
 ok("dispatchNext used at route end", /function finishRoute\(\) \{[\s\S]{0,200}dispatchNext\(\);/.test(SRC) && /if \(!route\.length\) \{\s*finishRoute\(\);/.test(SRC));
@@ -219,6 +219,10 @@ ok("M31 dots on actionable buttons", SRC.includes('setDot(qs("#up")') && SRC.inc
 ok("M32 eight foods & shops", SRC.includes('"香酥炸鸡"') && SRC.includes('name: "炸鸡桶"') && SRC.includes('name: "鲜花花束"') && SRC.includes("FEED_WEIGHT = [0.22"));
 ok("M32 claim-all rewards", SRC.includes("function claimAllRewards(") && SRC.includes('id="daily-claim-all"') && SRC.includes("一键领取"));
 ok("M32 bgm synth + separate toggle", SRC.includes("BGM_NOTES") && SRC.includes("function setBgm(") && SRC.includes('id="bgm-toggle"') && SRC.includes("bgmOn"));
+// ── M33 行驶节奏（停/慢/常/快）与体力联动 ──
+ok("M33 drive modes speed/stamina table", SRC.includes("const DRIVE_MODES = {") && SRC.includes('slow: { label: "慢"') && SRC.includes('speed: 1.45, stamina: 1.4'));
+ok("M33 drive mode applied to movement", SRC.includes("tripSpeedMult * drive.speed") && SRC.includes("staminaCostMult() * drive.stamina") && SRC.includes("drive.speed > 0"));
+ok("M33 parked recovers stamina", SRC.includes(".speed === 0") && SRC.includes("已停车恢复中") && SRC.includes("driveMode,"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));
