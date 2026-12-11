@@ -1,8 +1,6 @@
 
 
-> ⚠️ **真源声明（2026-12-09 起）**：`src/game/lane-delivery.readable.js` 已进入玩法优化改造，是本项目的**唯一真源**。
-> 请勿再运行 `tools/build-readable.cjs` 重生成它（脚本已加防覆盖护栏，需 `--force` 才会执行）。
-> `raw/` 保持原版发布包镜像不再改动；`parity.cjs` 在改造里程碑内逐步退役为历史取证工具。
+
 
 ## 快速运行
 
