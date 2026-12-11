@@ -228,7 +228,7 @@ ok("M34 tutorial steps & overlay", SRC.includes("const TUTORIAL_STEPS = [") && S
 ok("M34 tutorial auto-advances on play", SRC.includes('tutorialAdvance("accept")') && SRC.includes('tutorialAdvance("pack")') && SRC.includes('tutorialAdvance("settle")'));
 ok("M34 tutorial persists and can replay", SRC.includes("tutorialDone") && SRC.includes('id="tut-replay"') && SRC.includes("if (!tutorialDone && done === 0)"));
 // ── M35 每日精力 / 睡觉 / 能量饮料 / 低精力事故 ──
-ok("M37 sleep options restore vitality by hours", SRC.includes("SLEEP_OPTIONS = [") && SRC.includes("function sleepHours(hours)") && SRC.includes("vitality = Math.min(VITALITY_MAX, vitality + opt.gain)"));
+ok("M37 sleep options restore vitality by hours", SRC.includes("SLEEP_OPTIONS = [") && SRC.includes("function sleepHours(hours, confirmed)") && SRC.includes("vitality = Math.min(VITALITY_MAX, vitality + opt.gain)"));
 ok("M35 energy drink from rewarded video", SRC.includes("ENERGY_DRINK_GAIN = 40") && SRC.includes('source: "energy_drink"') && SRC.includes('id="stamina-confirm"'));
 ok("M35/M37 low vitality raises accidents", SRC.includes("const VITALITY_LOW_THRESHOLD = 30") && SRC.includes("return vitality < VITALITY_LOW_THRESHOLD") && SRC.includes("energyLow() ? ENERGY_LOW_EVENT_MULT : 1") && SRC.includes("const boost = low ? 0.05 : 0") && SRC.includes("energyK"));
 ok("M35 daily counters", SRC.includes("todayDone++") && SRC.includes("todayEarned +=") && SRC.includes("syncGameDayRollover()"));
@@ -248,6 +248,9 @@ ok("M41 event outcomes persist + reroute", SRC.includes("function persistEventOu
 // ── M42 精力消耗途径 ──
 ok("M42 vitality drains per delivery", SRC.includes("T.o.vitalityCost = before - vitality") && SRC.includes("3 + km * 1.1") && SRC.includes("精力消耗"));
 ok("M42 low vitality blocks accepting", SRC.includes("if (vitality < 5)") && SRC.includes("精力见底了"));
+// ── M43 收工日结 ──
+ok("M43 day summary before sleep", SRC.includes("function showDaySummary(") && SRC.includes("summaryDialog.id = \"summary-dialog\"") && SRC.includes("今日收工结算") && SRC.includes("准时率"));
+ok("M43 sleep crosses to next day", SRC.includes("const nextDay6 = (Math.floor(totalMin / 1440) + 1) * 1440 + 360") && SRC.includes("todayVitalitySpent = 0"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));

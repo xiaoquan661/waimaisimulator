@@ -154,12 +154,18 @@ const STAMINA_DRAIN_MULT = 0.45;
 let todayDone = Math.max(0, Math.round(Number(savedGame.todayDone) || 0));
 let todayEarned = Math.max(0, Math.round(Number(savedGame.todayEarned) || 0));
 let todayGameDay = Math.max(1, Math.round(Number(savedGame.todayGameDay) || 1));
+let todayOnTime = Math.max(0, Math.round(Number(savedGame.todayOnTime) || 0));
+let todayClean = Math.max(0, Math.round(Number(savedGame.todayClean) || 0));
+let todayVitalitySpent = Math.max(0, Math.round(Number(savedGame.todayVitalitySpent) || 0));
 function syncGameDayRollover() {
   const day = gameClock().day;
   if (day !== todayGameDay) {
     todayGameDay = day;
     todayDone = 0;
     todayEarned = 0;
+    todayOnTime = 0;
+    todayClean = 0;
+    todayVitalitySpent = 0;
   }
 }
 let resting = stamina <= 0;
@@ -1221,6 +1227,18 @@ staminaDialog.id = "stamina-dialog";
 staminaDialog.innerHTML = `<div class="stamina-content"><h2>精力与收工</h2><p class="ld-energy-now">当前精力 <b id="energy-now">0</b> / <span id="energy-max">100</span></p><div class="ld-energy-summary" id="energy-summary"></div><p class="ld-energy-note">精力是每日资源：<b>睡得越久恢复越多</b>（不一定回满）。精力低于 ${VITALITY_LOW_THRESHOLD} 时路上事故概率明显上升；精力耗尽就得收工。</p><div class="ld-sleep-options">${SLEEP_OPTIONS.map((o) => `<button type="button" class="ld-sleep-opt" data-hours="${o.hours}"><span class="ld-sleep-label">🛏 ${o.label}</span><small>精力 +${o.gain} · 进入下一天</small></button>`).join("")}</div><button id="stamina-confirm">▶ 看广告 · 体力 +${ENERGY_DRINK_GAIN}</button><button id="stamina-cancel">再跑一会儿</button></div>`;
 document.body.append(staminaDialog);
 staminaDialog.querySelector("#stamina-cancel").onclick = () => staminaDialog.close();
+// M43：收工日结弹窗
+const summaryDialog = document.createElement("dialog");
+summaryDialog.id = "summary-dialog";
+summaryDialog.setAttribute("aria-label", "今日收工结算");
+document.body.append(summaryDialog);
+summaryDialog.onclick = (e) => {
+  if (e.target === summaryDialog) summaryDialog.close();
+};
+summaryDialog.addEventListener("cancel", (e) => {
+  e.preventDefault();
+  summaryDialog.close();
+});
 function refreshEnergyPanel() {
   const nowEl = staminaDialog.querySelector("#energy-now");
   const maxEl = staminaDialog.querySelector("#energy-max");
@@ -1245,19 +1263,56 @@ function refreshEnergyPanel() {
     }
   });
 }
-function sleepHours(hours) {
+// M43：睡觉前先展示「今日收工结算」，确认后再推进到第二天。
+function showDaySummary(hours) {
+  const opt = SLEEP_OPTIONS.find((o) => o.hours === hours) || SLEEP_OPTIONS[1];
+  const day = gameClock().day;
+  const onTimeRate = todayDone ? Math.round(todayOnTime / todayDone * 100) : 0;
+  const cleanRate = todayDone ? Math.round(todayClean / todayDone * 100) : 0;
+  const nextVit = Math.min(VITALITY_MAX, vitality + opt.gain);
+  const rows = [
+    ["今日送达", `${todayDone} 单`],
+    ["今日净收入", `¥${todayEarned}`],
+    ["准时率", todayDone ? `${onTimeRate}%` : "—"],
+    ["零破损率", todayDone ? `${cleanRate}%` : "—"],
+    ["精力消耗", todayDone ? `${todayVitalitySpent} 点` : "—"],
+    ["精力变化", `${vitality} → ${nextVit}（睡 ${opt.hours} 小时）`],
+    ["日期", `第 ${day} 天 → 第 ${day + 1} 天`]
+  ];
+  summaryDialog.innerHTML = `<div class="dialog-head"><h2>今日收工结算</h2><button aria-label="关闭结算" data-close>✕</button></div><div class="ld-summary-body"><p class="ld-summary-title">第 ${day} 天 · 收工</p><div class="ld-summary-rows">${rows.map(([k, v]) => `<div class="ld-summary-row"><span>${k}</span><b>${v}</b></div>`).join("")}</div><p class="ld-summary-note">睡觉后进入下一天：精力按睡眠时长恢复（不一定回满），昨日任务与统计清零，体力回满。</p><div class="ld-summary-actions"><button id="summary-confirm" type="button">确认睡觉</button><button id="summary-cancel" type="button">再跑一会儿</button></div></div>`;
+  summaryDialog.querySelector("#summary-cancel").onclick = () => summaryDialog.close();
+  summaryDialog.querySelector("#summary-confirm").onclick = () => {
+    summaryDialog.close();
+    sleepHours(hours, true);
+  };
+  summaryDialog.showModal();
+}
+function sleepHours(hours, confirmed) {
   if (isTraveling || activeOrders.length > 0) {
     return toast("先把手头订单送完再收工");
   }
   const opt = SLEEP_OPTIONS.find((o) => o.hours === hours) || SLEEP_OPTIONS[1];
-  // 时间按睡眠时长推进（1 游戏秒 = 1 游戏分钟）：hours 小时 = hours×60 游戏秒。
-  gameSec += opt.hours * 60;
+  if (!confirmed) {
+    return showDaySummary(hours); // 先看日结，再确认
+  }
+  // M43 修正：睡眠必须跨天——推进到「次日 06:00 + (hours−6) 小时」。
+  // 原实现只 +hours×60 游戏秒，早上 06:00 睡 6 小时会仍是当天 12:00，统计不清零。
+  const totalMin = 6 * 60 + Math.floor(gameSec * GAME_MINUTES_PER_SEC);
+  const nextDay6 = (Math.floor(totalMin / 1440) + 1) * 1440 + 360;
+  const targetMin = nextDay6 + (opt.hours - 6) * 60;
+  gameSec += targetMin - totalMin;
+  todayGameDay = gameClock().day;
+  todayDone = 0;
+  todayEarned = 0;
   syncGameDayRollover();
   vitality = Math.min(VITALITY_MAX, vitality + opt.gain);
   stamina = staminaMax();
   resting = false;
   dailyDay = "";
   ensureDailyTasks();
+  todayOnTime = 0;
+  todayClean = 0;
+  todayVitalitySpent = 0;
   renderStamina();
   renderAll();
   saveGame();
@@ -1958,6 +2013,9 @@ function buildSaveSnapshot() {
     todayDone,
     todayEarned,
     todayGameDay,
+    todayOnTime,
+    todayClean,
+    todayVitalitySpent,
     onboardStage,
     staminaMaxLv,
     staminaEffLv,
@@ -3853,6 +3911,9 @@ function processArrival(T) {
     recordDailyProgress(T.o, c); // M21：每日任务进度（完成/准时/零破损/收入/连击/寿司）
     todayDone++;
     todayEarned += Math.max(0, c);
+    if ((T.o.lateMin || 0) === 0) todayOnTime++;
+    if ((T.o.lateMin || 0) === 0 && (T.o.compensation || 0) === 0) todayClean++;
+    todayVitalitySpent += T.o.vitalityCost || 0;
     if (typeof SFX !== "undefined") SFX.coin(); // M26：到账提示音
     tutorialAdvance("settle"); // M34：教程第 3 步完成
     // M27：第三段引导——首次结算后说明收益来源
@@ -4563,6 +4624,9 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     todayDone,
     todayEarned,
     todayGameDay,
+    todayOnTime,
+    todayClean,
+    todayVitalitySpent,
     reputation: reputationStars(),
     reputationFeePct: reputationBonusPct(),
     foodsDelivered: foodsDelivered.slice(),
