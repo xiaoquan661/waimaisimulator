@@ -228,9 +228,9 @@ ok("M34 tutorial steps & overlay", SRC.includes("const TUTORIAL_STEPS = [") && S
 ok("M34 tutorial auto-advances on play", SRC.includes('tutorialAdvance("accept")') && SRC.includes('tutorialAdvance("pack")') && SRC.includes('tutorialAdvance("settle")'));
 ok("M34 tutorial persists and can replay", SRC.includes("tutorialDone") && SRC.includes('id="tut-replay"') && SRC.includes("if (!tutorialDone && done === 0)"));
 // ── M35 每日精力 / 睡觉 / 能量饮料 / 低精力事故 ──
-ok("M35 sleep restores energy and advances day", SRC.includes("function sleepToNextDay()") && SRC.includes("nextDayStart = (Math.floor(totalMin / 1440) + 1) * 1440 + 360") && SRC.includes('id="stamina-sleep"'));
+ok("M37 sleep options restore vitality by hours", SRC.includes("SLEEP_OPTIONS = [") && SRC.includes("function sleepHours(hours)") && SRC.includes("vitality = Math.min(VITALITY_MAX, vitality + opt.gain)"));
 ok("M35 energy drink from rewarded video", SRC.includes("ENERGY_DRINK_GAIN = 40") && SRC.includes('source: "energy_drink"') && SRC.includes('id="stamina-confirm"'));
-ok("M35 low energy raises accidents", SRC.includes("ENERGY_LOW_THRESHOLD = 30") && SRC.includes("energyLow() ? ENERGY_LOW_EVENT_MULT : 1") && SRC.includes("const boost = low ? 0.05 : 0") && SRC.includes("energyK"));
+ok("M35/M37 low vitality raises accidents", SRC.includes("const VITALITY_LOW_THRESHOLD = 30") && SRC.includes("return vitality < VITALITY_LOW_THRESHOLD") && SRC.includes("energyLow() ? ENERGY_LOW_EVENT_MULT : 1") && SRC.includes("const boost = low ? 0.05 : 0") && SRC.includes("energyK"));
 ok("M35 daily counters", SRC.includes("todayDone++") && SRC.includes("todayEarned +=") && SRC.includes("syncGameDayRollover()"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));

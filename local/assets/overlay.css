@@ -557,6 +557,70 @@ main > .packing .pickup-flight {
   background: #e6e4d6;
   color: #8a906f;
 }
+/* M37：精力 chip 与睡眠选项 */
+.ld-vitality-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: #eef5e6;
+  border: 1px solid #b9c9a8;
+  font-size: 11px;
+  font-weight: 700;
+  color: #2c5d50;
+  white-space: nowrap;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.ld-vitality-chip.low {
+  background: #fff0df;
+  border-color: #e0a94a;
+  color: #a8551f;
+  animation: vit-pulse 1.5s ease-in-out infinite;
+}
+@keyframes vit-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(224, 169, 74, .45); }
+  50% { box-shadow: 0 0 0 4px rgba(224, 169, 74, 0); }
+}
+.ld-sleep-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0;
+}
+.ld-sleep-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 52px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1.5px solid #5b8fba;
+  background: linear-gradient(180deg, #eaf3fb, #dbe9f6);
+  color: #2f4f6b;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: left;
+}
+.ld-sleep-label {
+  display: block;
+}
+.ld-sleep-opt small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #567;
+}
+.ld-sleep-opt:disabled {
+  background: #eceada;
+  border-color: #cfd3c2;
+  color: #8a906f;
+}
+
 /* M35：精力与收工 */
 .ld-energy-now {
   font-size: 13px;
