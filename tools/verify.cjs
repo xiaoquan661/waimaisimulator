@@ -232,6 +232,10 @@ ok("M37 sleep options restore vitality by hours", SRC.includes("SLEEP_OPTIONS = 
 ok("M35 energy drink from rewarded video", SRC.includes("ENERGY_DRINK_GAIN = 40") && SRC.includes('source: "energy_drink"') && SRC.includes('id="stamina-confirm"'));
 ok("M35/M37 low vitality raises accidents", SRC.includes("const VITALITY_LOW_THRESHOLD = 30") && SRC.includes("return vitality < VITALITY_LOW_THRESHOLD") && SRC.includes("energyLow() ? ENERGY_LOW_EVENT_MULT : 1") && SRC.includes("const boost = low ? 0.05 : 0") && SRC.includes("energyK"));
 ok("M35 daily counters", SRC.includes("todayDone++") && SRC.includes("todayEarned +=") && SRC.includes("syncGameDayRollover()"));
+// ── M37/M38 体力精力拆分 + 玩法说明 ──
+ok("M37 vitality separate & sleep-gated", SRC.includes("let vitality =") && SRC.includes("const VITALITY_MAX = 100") && SRC.includes("SLEEP_OPTIONS") && SRC.includes("STAMINA_DRAIN_MULT = 0.62"));
+ok("M37 vitality chip + low warning", SRC.includes("vChip.id = \"vitality-chip\"") && SRC.includes("精力低，易出事故") && SRC.includes("ld-vitality-chip"));
+ok("M38 help dialog covers systems", SRC.includes("helpDialog.id = \"dialog-help\"") && SRC.includes("体力与精力（两个数值）") && SRC.includes("行驶节奏（停/慢/常/快）") && SRC.includes("加急单与拼单"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));

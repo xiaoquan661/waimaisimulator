@@ -831,7 +831,7 @@ document.querySelector("header").insertBefore(dailyButton, document.querySelecto
 const dailyDialog = document.createElement("dialog");
 dailyDialog.id = "dialog-daily";
 dailyDialog.setAttribute("aria-label", "骑手职级与每日任务");
-dailyDialog.innerHTML = `<div class="dialog-head"><h2>骑手档案 · 任务/成就</h2><button aria-label="关闭骑手档案" data-close>✕</button></div><div class="ld-daily-content"><div class="ld-daily-title" id="daily-title"></div><div class="ld-daily-ladder" id="daily-ladder"></div><div class="ld-daily-sub">今日任务 · 每日 0 点刷新</div><div class="ld-daily-list" id="daily-list"></div><div class="ld-daily-sub">餐品图鉴 · 累计送达</div><div class="ld-collection" id="dish-collection"></div><div class="ld-daily-sub">成就 · 达成后领取奖励 <button id="daily-claim-all" class="ld-claim-all" type="button">一键领取</button></div><div class="ld-ach-list" id="ach-list"></div><div class="ld-sfx-row"><span>音效与震动</span><button id="sfx-toggle" aria-pressed="true">开</button></div><div class="ld-sfx-row"><span>背景音乐</span><button id="bgm-toggle" aria-pressed="true">开</button></div><div class="ld-sfx-row"><span>新手教程</span><button id="tut-replay" type="button">重看</button></div><small class="ld-daily-note" id="daily-note"></small></div>`;
+dailyDialog.innerHTML = `<div class="dialog-head"><h2>骑手档案 · 任务/成就</h2><button aria-label="关闭骑手档案" data-close>✕</button></div><div class="ld-daily-content"><div class="ld-daily-title" id="daily-title"></div><div class="ld-daily-ladder" id="daily-ladder"></div><div class="ld-daily-sub">今日任务 · 每日 0 点刷新</div><div class="ld-daily-list" id="daily-list"></div><div class="ld-daily-sub">餐品图鉴 · 累计送达</div><div class="ld-collection" id="dish-collection"></div><div class="ld-daily-sub">成就 · 达成后领取奖励 <button id="daily-claim-all" class="ld-claim-all" type="button">一键领取</button></div><div class="ld-ach-list" id="ach-list"></div><div class="ld-sfx-row"><span>音效与震动</span><button id="sfx-toggle" aria-pressed="true">开</button></div><div class="ld-sfx-row"><span>背景音乐</span><button id="bgm-toggle" aria-pressed="true">开</button></div><div class="ld-sfx-row"><span>新手教程</span><button id="tut-replay" type="button">重看</button></div><div class="ld-sfx-row"><span>玩法说明</span><button id="help-open" type="button">查看</button></div><small class="ld-daily-note" id="daily-note"></small></div>`;
 const sfxToggleBtn = dailyDialog.querySelector("#sfx-toggle");
 function refreshSfxToggle() {
   if (!sfxToggleBtn) return;
@@ -879,6 +879,33 @@ dailyDialog.querySelector("#tut-replay").onclick = () => {
   startTutorial(false);
 };
 document.body.append(dailyDialog);
+// M38：玩法说明（随时可查的规则手册）
+const helpDialog = document.createElement("dialog");
+helpDialog.id = "dialog-help";
+helpDialog.setAttribute("aria-label", "玩法说明");
+helpDialog.innerHTML = `<div class="dialog-head"><h2>玩法说明</h2><button aria-label="关闭玩法说明" data-close>✕</button></div><div class="ld-help-content">
+  <section><h3>核心循环</h3><p>接单 → 自动取餐/装箱 → 自动出发 → 送达结算。全程不需要手动开车，你负责<strong>选单、看地图、决定节奏</strong>。结算后自动回大厅继续接单。</p></section>
+  <section><h3>体力与精力（两个数值）</h3><p><strong>体力</strong>：驾驶续航，行驶时消耗，速度越快消耗越多。可看广告喝能量饮料（+40）、停车原地小憩、或睡觉回满。练「体力上限/体力消耗」能提升它。<br><strong>精力</strong>：每天的资源，只有睡觉才恢复，而且<strong>不一定睡满</strong>——小睡 4 小时 +40、正常 6 小时 +65、睡足 8 小时 +90（上限 100）。精力低于 30 时更容易出事故，精力耗尽就得收工。</p></section>
+  <section><h3>行驶节奏（停/慢/常/快）</h3><p>地图标题栏右侧随时切换：停车不耗体力还能回复，但倒计时照走；慢速省体力、快速省时间但更耗体力也更颠。配合 1×/2×/3× 时间档使用。</p></section>
+  <section><h3>加急单与拼单</h3><p><strong>🔥加急</strong>：配送费 ×1.55、时限 ×0.65，红边卡片；<strong>拼单 ×2</strong>：同店两单一起接，费 ×0.92，一趟送两个地址，考验容量与体力。</p></section>
+  <section><h3>装箱与破损</h3><p>餐品自动按货架摆放。行驶中会颠簸，倾斜超过安全角会按比例赔偿；汤面/咖啡最怕颠，寿司几乎不怕。缓速、停稳、减震装备都能降低破损。</p></section>
+  <section><h3>路上事件</h3><p>会弹出带倒计时的事件：施工绕行/硬闯、顾客改地址、路口查车、电梯检修、同行求助等。弹窗期间时间暂停，9 秒不选自动选推荐项。</p></section>
+  <section><h3>声誉与收入</h3><p>最近 20 单的「准时且零破损」率决定 1–5 星声誉，星级直接影响新订单配送费（5★ +8%，1★ −8%）。准时+零破损还有小费和连击加成。</p></section>
+  <section><h3>成长与收集</h3><p>金币升级 41 级载具、买装备、练体力；顶栏「🎖」查看每日任务、成就和 8 种餐品图鉴。免责卡看广告领取，在结算弹窗里用来抵扣超时/撒漏扣款。</p></section>
+</div>`;
+document.body.append(helpDialog);
+helpDialog.querySelector("[data-close]").onclick = () => helpDialog.close();
+helpDialog.onclick = (e) => {
+  if (e.target === helpDialog) helpDialog.close();
+};
+helpDialog.addEventListener("cancel", (e) => {
+  e.preventDefault();
+  helpDialog.close();
+});
+dailyDialog.querySelector("#help-open").onclick = () => {
+  dailyDialog.close();
+  helpDialog.showModal();
+};
 dailyDialog.querySelector("[data-close]").onclick = () => dailyDialog.close();
 dailyDialog.onclick = (e) => {
   if (e.target === dailyDialog) dailyDialog.close();
@@ -1556,10 +1583,11 @@ function showOnboardHint(text, stage) {
 
 // ── M34：新手教程（4 步底部卡片，不阻断操作；首次进入自动开始，可跳过，档案内可重看）──
 const TUTORIAL_STEPS = [
-  { title: "第 1 步 · 接单", text: "点「接单大厅」，挑一单接下。装得下才能接，悬停/点开可看配送费与时限。", target: "#continue-orders", advance: "accept" },
-  { title: "第 2 步 · 全自动配送", text: "餐品会自动装车、自动出发。你只需看地图：虚线是路线，倒计时是剩余时限。", target: ".map-shell", advance: "pack" },
-  { title: "第 3 步 · 结算", text: "送达后弹出结算：准时+零破损有小费和连击；超时/撒漏点「可使用」用免责卡抵扣。", target: "#indemnity", advance: "settle" },
-  { title: "第 4 步 · 成长", text: "攒金币升级载具（41 级）、买装备、练体力；顶栏「🎖」里还有每日任务和成就。", target: "#open-growth", advance: "none" }
+  { title: "第 1 步 · 接单", text: "点「接单大厅」接单。优先看配送费、时限和「装得下」：加急单费高但限时紧，拼单同店两单一趟送。", target: "#continue-orders", advance: "accept" },
+  { title: "第 2 步 · 全自动配送", text: "餐品会自动装车、自动出发。看地图上虚线路线、剩余时限，以及装箱面板里的破损百分比。", target: ".map-shell", advance: "pack" },
+  { title: "第 3 步 · 体力与精力", text: "「体力」是驾驶续航，会随行驶消耗，可看广告喝饮料或停车小憩回复；「⚡精力」是每日资源，只有睡觉才恢复（4/6/8 小时分别 +40/+65/+90，不一定睡满）。精力低于 30 更容易出事故。", target: "#vitality-chip", advance: "none" },
+  { title: "第 4 步 · 结算", text: "送达后结算：准时+零破损有小费和连击；超时/撒漏点「可使用」用免责卡抵扣（看广告可领）。", target: "#indemnity", advance: "settle" },
+  { title: "第 5 步 · 成长与收集", text: "升到 41 级载具、买装备、练体力；顶栏「🎖」有每日任务/成就/图鉴，声誉星级影响新订单配送费。", target: "#open-growth", advance: "none" }
 ];
 let tutorialStep = -1;
 let tutorialActive = false;

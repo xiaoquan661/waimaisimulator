@@ -557,6 +557,36 @@ main > .packing .pickup-flight {
   background: #e6e4d6;
   color: #8a906f;
 }
+/* M38：玩法说明 */
+.ld-help-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 2px 10px;
+  max-height: 68vh;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #42533d;
+}
+.ld-help-content section {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #f6f4ea;
+  border: 1px solid #e0e4d3;
+}
+.ld-help-content h3 {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  color: #254d3e;
+}
+.ld-help-content p {
+  margin: 0;
+}
+.ld-help-content strong {
+  color: #a8621f;
+}
+
 /* M37：精力 chip 与睡眠选项 */
 .ld-vitality-chip {
   display: inline-flex;
