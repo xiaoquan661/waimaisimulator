@@ -2724,7 +2724,7 @@ function startPickupTravel() {
     });
     tripBumpMult = 1;
     tripSpeedMult = 1;
-    armNextEvent();
+    resetTripEvents();
     renderAll();
   }
 }
@@ -2797,7 +2797,7 @@ function startDeliveryTravel(mode) {
   lastRouteMode = mode;
   tripSpeedMult = mode === "smooth" ? SMOOTH_SPEED : 1;
   tripBumpMult = mode === "smooth" ? SMOOTH_BUMP : 1;
-  armNextEvent();
+  resetTripEvents();
   // M6-B：出发瞬间定档铺箱评分与装载奖励
   let scoreSum = 0;
   for (const o of activeOrders) {
@@ -2895,10 +2895,17 @@ let nextEventAt = 12;
 let rainUntil = -1;
 let pendingEventCard = null;
 let eventSuppressed = false; // 测试用：阶段1账目核对时关闭随机事件
+// M39：降低事件频率——原 8~18 秒一次，一单动辄 3~6 次，太吵。
+// 现在 26~46 秒一次，且单程（取餐一段/送达一段）最多 2 次；低精力时 ×1/1.6。
+const TRIP_EVENT_CAP = 2;
+let tripEventCount = 0;
 function armNextEvent() {
-  // M35：精力低 → 事件间隔缩短（事故更频繁）
-  const gap = (8 + Math.random() * 10) / (energyLow() ? ENERGY_LOW_EVENT_MULT : 1);
+  const gap = (26 + Math.random() * 20) / (energyLow() ? ENERGY_LOW_EVENT_MULT : 1);
   nextEventAt = gameSec + gap;
+}
+function resetTripEvents() {
+  tripEventCount = 0;
+  armNextEvent();
 }
 // M12：路上选择事件改为「暂停时间 + 模态弹窗」——不再在顶部浮卡，玩家必须二选一；
 // 弹窗期间 tickFrame 不推进（时钟/体力/移动全部冻结），9 秒未选按安全选项自动处理。
@@ -3496,10 +3503,16 @@ function tickFrame(P) {
     lastGameHour = hourNow;
     onHourChange();
   }
-  // M6-D：行进中的低频率路上事件（同时至多一个，结算弹窗期间静默）。
+  // M6-D/M39：行进中的低频事件（同时至多一个）；每段路程最多 TRIP_EVENT_CAP 次。
   if (!eventSuppressed && isTraveling && !resting && !rewardShowing && !pendingEventCard && gameSec >= nextEventAt) {
-    rollRoadEvent();
-    armNextEvent();
+    if (tripEventCount < TRIP_EVENT_CAP) {
+      tripEventCount++;
+      rollRoadEvent();
+      armNextEvent();
+    } else {
+      // 本段事件额度用完：把下次事件推到很远的将来，避免每帧重复判定
+      nextEventAt = gameSec + 9999;
+    }
   }
   // A4：移动中体力不恢复；休息态快恢复至 20 点自动续行。
   if (resting) {

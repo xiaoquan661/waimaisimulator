@@ -278,7 +278,7 @@ ok("piggyback auto-accepts & extends route", SRC.includes("piggy.deadlineTotal =
 ok("old save deadline clamp (v<5)", SRC.includes("(s.saveVersion ?? 2) < 5") && SRC.includes("timeLimitSeconds(o) * 0.6"));
 ok("events: card & roll", SRC.includes("function rollRoadEvent()") && SRC.includes('showEventCard("🚧 前方道路施工"'));
 ok("events: rain/bump/charge + M36 pool", SRC.includes("rainUntil = gameSec + 30") && SRC.includes("bumpAccumulator += bumpIntervalUnits();") && SRC.includes("eventEnergy(10)") && SRC.includes("function eventTimeCost(") && SRC.includes("id: \"elevator\"") && SRC.includes("id: \"address\"") && SRC.includes("id: \"traffic\"") && SRC.includes("id: \"peer\""));
-ok("events armed per leg", SRC.includes("armNextEvent()") && SRC.includes("nextEventAt = gameSec + gap"));
+ok("events armed per leg", SRC.includes("resetTripEvents()") && SRC.includes("nextEventAt = gameSec + gap") && SRC.includes("TRIP_EVENT_CAP = 2") && SRC.includes("tripEventCount < TRIP_EVENT_CAP"));
 ok("routeMode persisted", SRC.includes("routeMode: lastRouteMode") && SRC.includes("savedGame.routeMode ?? \"fast\""));
 // ── M10 全自动闭环 ──
 ok("M10 hall click accepts", SRC.includes("acceptOrder(+P.dataset.preview)") && SRC.includes('${bundle ? "接拼单" : "接单"} →'));
