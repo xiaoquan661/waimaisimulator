@@ -245,6 +245,9 @@ ok("M40 fee premium matches 8 foods", SRC.includes("FEE_PREMIUM = [1, 0.85, 1.35
 // ── M41 时限收紧 + 事件结果落地 ──
 ok("M41 tighter time limit", SRC.includes("* 1.15 + 25") && !SRC.includes("* 1.2 + 150"));
 ok("M41 event outcomes persist + reroute", SRC.includes("function persistEventOutcome(") && SRC.includes("function rerouteToNewAddress(") && SRC.includes("rerouteToNewAddress(); persistEventOutcome()"));
+// ── M42 精力消耗途径 ──
+ok("M42 vitality drains per delivery", SRC.includes("T.o.vitalityCost = before - vitality") && SRC.includes("3 + km * 1.1") && SRC.includes("精力消耗"));
+ok("M42 low vitality blocks accepting", SRC.includes("if (vitality < 5)") && SRC.includes("精力见底了"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));

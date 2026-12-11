@@ -1812,7 +1812,8 @@ function showNextReward() {
   const waivable = lateRefund + (order.compensation || 0);
   const lateRow = order.lateMin ? `<div class="row" data-row="late"><span>超时 ${order.lateMin} 分钟（每 1 小时 -4%）</span><b data-late-amount>− ¥${latePenalty}</b></div>` : "";
   const compRow = `<div class="row" data-row="comp"><span>倾倒赔偿</span><b data-comp-amount>− ¥${order.compensation || 0}</b></div>`;
-  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${lateRow}${equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含 +20%</b></div>` : ""}${order.streakBonus > 0 ? `<div class="row"><span>连击加成 +${Math.round((order.streakMult - 1) * 100)}%</span><b>+ ¥${order.streakBonus}</b></div>` : ""}${order.tip ? `<div class="row"><span>准时小费</span><b>+ ¥${order.tip}</b></div>` : ""}${order.loadBonus ? `<div class="row"><span>装载奖励（铺箱 ${order.packScore}★）</span><b>+ ¥${order.loadBonus}</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div>${compRow}${order.compSaved ? `<div class="row" data-row="compsaved"><span>封顶免赔（−60%上限外）</span><b>已减免 ¥${order.compSaved}</b></div>` : ""}<div class="row" data-row="waive" hidden><span>🧾 免责卡抵扣</span><b data-waive-amount>+ ¥0</b></div><div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p>${waivable > 0 ? `<button id="waive-reward" class="ld-waive-btn"${indemnityCards > 0 ? "" : " disabled"}>${indemnityCards > 0 ? `🧾 可使用 · 免去本单扣款 ¥${waivable}` : `🧾 免责卡不足 · 看广告领取`}</button>` : ""}<div class="reward-actions"><button id="claim-reward">收下奖励</button><button id="reward-again" type="button">再来一单</button></div></div>`;
+  const vitRow = order.vitalityCost ? `<div class="row"><span>精力消耗</span><b>− ${order.vitalityCost}（剩 ${vitality}/100）</b></div>` : "";
+  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${lateRow}${equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含 +20%</b></div>` : ""}${order.streakBonus > 0 ? `<div class="row"><span>连击加成 +${Math.round((order.streakMult - 1) * 100)}%</span><b>+ ¥${order.streakBonus}</b></div>` : ""}${order.tip ? `<div class="row"><span>准时小费</span><b>+ ¥${order.tip}</b></div>` : ""}${order.loadBonus ? `<div class="row"><span>装载奖励（铺箱 ${order.packScore}★）</span><b>+ ¥${order.loadBonus}</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div>${compRow}${vitRow}${order.compSaved ? `<div class="row" data-row="compsaved"><span>封顶免赔（−60%上限外）</span><b>已减免 ¥${order.compSaved}</b></div>` : ""}<div class="row" data-row="waive" hidden><span>🧾 免责卡抵扣</span><b data-waive-amount>+ ¥0</b></div><div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p>${waivable > 0 ? `<button id="waive-reward" class="ld-waive-btn"${indemnityCards > 0 ? "" : " disabled"}>${indemnityCards > 0 ? `🧾 可使用 · 免去本单扣款 ¥${waivable}` : `🧾 免责卡不足 · 看广告领取`}</button>` : ""}<div class="reward-actions"><button id="claim-reward">收下奖励</button><button id="reward-again" type="button">再来一单</button></div></div>`;
   const claimRewardElement = rewardDialog.querySelector("#claim-reward");
   claimRewardElement.disabled = true;
   setTimeout(() => {
@@ -2450,6 +2451,10 @@ function acceptOrder(p) {
   let P = availableOrders.find(f => f.id === p);
   if (!P) {
     return;
+  }
+  // M42：精力见底时不能再接单——只能睡觉或看广告（精力是每日资源，不随时间恢复）
+  if (vitality < 5) {
+    return toast("精力见底了 · 点精力条睡觉恢复（或先送完手头订单）");
   }
   // M24：拼单——点击任一单同时接同组两单，容量按两单合计判定。
   const partners = P.bundleId != null
@@ -3829,7 +3834,6 @@ function processArrival(T) {
     T.o.compensation = Math.min(compRaw, Math.round(gross * COMP_CAP));
     T.o.compSaved = compRaw - T.o.compensation;
     const clean = T.o.lateMin === 0 && compRaw === 0;
-    recordReputation(clean); // M22：声誉样本（准时且零破损）
     T.o.tip = clean && T.o.maxTilt < T.o.tolerance * 0.5 ? Math.round(T.o.value * TIP_RATE) : 0;
     const c = gross - T.o.compensation + T.o.tip + (T.o.loadBonus || 0);
     T.o.grossFee = gross;
@@ -3837,6 +3841,15 @@ function processArrival(T) {
     streak = clean ? streak + 1 : 0;
     money += c;
     done++;
+    // M42：配送消耗「精力」——按全程距离与难度计算，结算时一次性扣除（精力只靠睡觉恢复）。
+    {
+      const km = (Math.abs(T.o.a.x - T.o.b.x) + Math.abs(T.o.a.y - T.o.b.y)) / 300;
+      const before = vitality;
+      vitality = Math.max(0, vitality - Math.round(3 + km * 1.1 + (T.o.urgent ? 3 : 0) + (T.o.bundleId != null ? 2 : 0) + ((T.o.lateMin || 0) > 0 ? 2 : 0)));
+      T.o.vitalityCost = before - vitality;
+      T.o.vitalityBefore = before;
+      recordReputation(clean);
+    }
     recordDailyProgress(T.o, c); // M21：每日任务进度（完成/准时/零破损/收入/连击/寿司）
     todayDone++;
     todayEarned += Math.max(0, c);
