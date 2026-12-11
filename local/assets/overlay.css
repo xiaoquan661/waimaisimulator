@@ -1465,24 +1465,28 @@ main > .panel > .bar h2 small {
 #event-dialog {
   max-width: 380px;
   border: 2px solid #df8c50;
+  overflow: hidden; /* 防止按钮描边/阴影溢出对话框圆角 */
 }
 .ld-event-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 6px 2px 2px;
+  padding: 10px 14px 14px; /* 左右留白，按钮不再贴边溢出 */
 }
 .ld-event-title {
   font-size: 16px;
   color: #7a4a18;
 }
 .ld-event-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
+  min-width: 0;
 }
 .ld-event-actions button {
+  min-width: 0;
   flex: 1 1 0;
-  padding: 12px 8px;
+  padding: 12px 10px;
   border-radius: 12px;
   border: 2px solid #254d3e;
   background: #eef5e6;
@@ -1490,6 +1494,8 @@ main > .panel > .bar h2 small {
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .ld-event-actions button:hover { background: #dcead0; }
 .ld-event-actions button:focus-visible {

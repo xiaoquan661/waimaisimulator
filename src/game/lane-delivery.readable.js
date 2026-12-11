@@ -3080,12 +3080,12 @@ function rollRoadEvent() {
   }
   if (kind === "elevator") {
     showEventCard(
-      "🛗 电梯检修中",
+      "🏢 电梯检修中",
       "等下一班（约 2 分钟）",
-      () => { eventTimeCost(120); toast("🛗 等电梯耗掉 2 分钟，但货物稳稳当当"); },
+      () => { eventTimeCost(120); toast("🏢 等电梯耗掉 2 分钟，但货物稳稳当当"); },
       "爬楼梯（累一点）",
-      () => { eventEnergy(-8); toast("🛗 爬楼送到 · 精力 −8"); },
-      () => { eventTimeCost(120); toast("🛗 超时未选，默认等电梯"); }
+      () => { eventEnergy(-8); toast("🏢 爬楼送到 · 精力 −8"); },
+      () => { eventTimeCost(120); toast("🏢 超时未选，默认等电梯"); }
     );
     return "elevator";
   }
