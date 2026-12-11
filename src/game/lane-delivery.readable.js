@@ -335,10 +335,12 @@ function ensureAudio() {
   } catch (err) {}
   return audioCtx;
 }
+let userActivated = false;
 function haptic(ms) {
   if (!sfxOn) return;
+  // Chrome 在用户手势前会拒绝 vibrate 并在控制台报错：先要求至少一次手势解锁。
   try {
-    if (navigator.vibrate) navigator.vibrate(ms);
+    if (userActivated && navigator.vibrate) navigator.vibrate(ms);
   } catch (err) {}
 }
 // 单个合成音：频率/时长/波形/音量，可选下滑音（to）。
@@ -446,6 +448,7 @@ document.addEventListener("visibilitychange", () => {
 // touchstart 兜底老 WebView；两个都挂但只创建一次 context。
 ["pointerdown", "keydown", "touchstart"].forEach((ev) => {
   window.addEventListener(ev, () => {
+    userActivated = true;
     const ctx = ensureAudio();
     if (ctx && ctx.state === "suspended") void ctx.resume();
     // M32：解锁后启动背景音乐（默认开启，独立开关控制）
@@ -792,7 +795,7 @@ document.querySelector("header").insertBefore(dailyButton, document.querySelecto
 const dailyDialog = document.createElement("dialog");
 dailyDialog.id = "dialog-daily";
 dailyDialog.setAttribute("aria-label", "骑手职级与每日任务");
-dailyDialog.innerHTML = `<div class="dialog-head"><h2>骑手档案 · 任务/成就</h2><button aria-label="关闭骑手档案" data-close>✕</button></div><div class="ld-daily-content"><div class="ld-daily-title" id="daily-title"></div><div class="ld-daily-ladder" id="daily-ladder"></div><div class="ld-daily-sub">今日任务 · 每日 0 点刷新</div><div class="ld-daily-list" id="daily-list"></div><div class="ld-daily-sub">餐品图鉴 · 累计送达</div><div class="ld-collection" id="dish-collection"></div><div class="ld-daily-sub">成就 · 达成后领取奖励 <button id="daily-claim-all" class="ld-claim-all" type="button">一键领取</button></div><div class="ld-ach-list" id="ach-list"></div><div class="ld-sfx-row"><span>音效与震动</span><button id="sfx-toggle" aria-pressed="true">开</button></div><div class="ld-sfx-row"><span>背景音乐</span><button id="bgm-toggle" aria-pressed="true">开</button></div><small class="ld-daily-note" id="daily-note"></small></div>`;
+dailyDialog.innerHTML = `<div class="dialog-head"><h2>骑手档案 · 任务/成就</h2><button aria-label="关闭骑手档案" data-close>✕</button></div><div class="ld-daily-content"><div class="ld-daily-title" id="daily-title"></div><div class="ld-daily-ladder" id="daily-ladder"></div><div class="ld-daily-sub">今日任务 · 每日 0 点刷新</div><div class="ld-daily-list" id="daily-list"></div><div class="ld-daily-sub">餐品图鉴 · 累计送达</div><div class="ld-collection" id="dish-collection"></div><div class="ld-daily-sub">成就 · 达成后领取奖励 <button id="daily-claim-all" class="ld-claim-all" type="button">一键领取</button></div><div class="ld-ach-list" id="ach-list"></div><div class="ld-sfx-row"><span>音效与震动</span><button id="sfx-toggle" aria-pressed="true">开</button></div><div class="ld-sfx-row"><span>背景音乐</span><button id="bgm-toggle" aria-pressed="true">开</button></div><div class="ld-sfx-row"><span>新手教程</span><button id="tut-replay" type="button">重看</button></div><small class="ld-daily-note" id="daily-note"></small></div>`;
 const sfxToggleBtn = dailyDialog.querySelector("#sfx-toggle");
 function refreshSfxToggle() {
   if (!sfxToggleBtn) return;
@@ -834,6 +837,11 @@ bgmToggleBtn.onclick = () => {
   }
 };
 refreshBgmToggle();
+// M34：档案内重看教程（关闭档案再开始）
+dailyDialog.querySelector("#tut-replay").onclick = () => {
+  dailyDialog.close();
+  startTutorial(false);
+};
 document.body.append(dailyDialog);
 dailyDialog.querySelector("[data-close]").onclick = () => dailyDialog.close();
 dailyDialog.onclick = (e) => {
@@ -1398,6 +1406,7 @@ onboardHint.querySelector("#onboard-hint-ok").onclick = () => {
   clearTimeout(onboardHint.t);
 };
 function showOnboardHint(text, stage) {
+  if (tutorialActive) return; // M34：新手教程进行中不叠加气泡提示
   if (onboardStage >= stage || onboardStage < stage - 1) return;
   onboardHintText.textContent = text;
   onboardHint.hidden = false;
@@ -1405,6 +1414,80 @@ function showOnboardHint(text, stage) {
   onboardHint.t = setTimeout(() => {
     onboardHint.hidden = true;
   }, 6000);
+}
+
+// ── M34：新手教程（4 步底部卡片，不阻断操作；首次进入自动开始，可跳过，档案内可重看）──
+const TUTORIAL_STEPS = [
+  { title: "第 1 步 · 接单", text: "点「接单大厅」，挑一单接下。装得下才能接，悬停/点开可看配送费与时限。", target: "#continue-orders", advance: "accept" },
+  { title: "第 2 步 · 全自动配送", text: "餐品会自动装车、自动出发。你只需看地图：虚线是路线，倒计时是剩余时限。", target: ".map-shell", advance: "pack" },
+  { title: "第 3 步 · 结算", text: "送达后弹出结算：准时+零破损有小费和连击；超时/撒漏点「可使用」用免责卡抵扣。", target: "#indemnity", advance: "settle" },
+  { title: "第 4 步 · 成长", text: "攒金币升级载具（41 级）、买装备、练体力；顶栏「🎖」里还有每日任务和成就。", target: "#open-growth", advance: "none" }
+];
+let tutorialStep = -1;
+let tutorialActive = false;
+let tutorialDone = !!savedGame.tutorialDone;
+const tutorialLayer = document.createElement("div");
+tutorialLayer.id = "tutorial-layer";
+tutorialLayer.hidden = true;
+tutorialLayer.innerHTML = `<div class="tut-card" role="dialog" aria-label="新手教程">
+  <div class="tut-head"><b id="tut-title"></b><span id="tut-progress"></span></div>
+  <p id="tut-text"></p>
+  <div class="tut-actions"><button id="tut-skip" type="button">跳过</button><button id="tut-next" type="button">下一步</button></div>
+</div>`;
+document.body.append(tutorialLayer);
+function tutorialScrollTo(sel) {
+  const el = document.querySelector(sel);
+  if (!el) return;
+  try {
+    el.scrollIntoView({ block: "center", behavior: reducedMotion.matches ? "auto" : "smooth" });
+  } catch (err) {}
+  el.classList.add("tut-target");
+  clearTimeout(el._tutTimer);
+  el._tutTimer = setTimeout(() => el.classList.remove("tut-target"), 2600);
+}
+function renderTutorialStep() {
+  const step = TUTORIAL_STEPS[tutorialStep];
+  if (!step) return endTutorial(true);
+  tutorialLayer.querySelector("#tut-title").textContent = step.title;
+  tutorialLayer.querySelector("#tut-text").textContent = step.text;
+  tutorialLayer.querySelector("#tut-progress").textContent = `${tutorialStep + 1} / ${TUTORIAL_STEPS.length}`;
+  tutorialLayer.querySelector("#tut-next").textContent = tutorialStep === TUTORIAL_STEPS.length - 1 ? "开始游戏" : "下一步";
+  tutorialScrollTo(step.target);
+}
+function startTutorial(fromStart = true) {
+  tutorialActive = true;
+  tutorialStep = 0;
+  tutorialLayer.hidden = false;
+  renderTutorialStep();
+  if (fromStart && typeof SFX !== "undefined") SFX.accept();
+}
+function endTutorial(done) {
+  tutorialActive = false;
+  tutorialStep = -1;
+  tutorialLayer.hidden = true;
+  document.querySelectorAll(".tut-target").forEach((el) => el.classList.remove("tut-target"));
+  if (done) {
+    tutorialDone = true;
+    onboardStage = Math.max(onboardStage, 3);
+    flushSave();
+  }
+}
+function tutorialAdvance(reason) {
+  if (!tutorialActive) return;
+  const step = TUTORIAL_STEPS[tutorialStep];
+  if (!step) return;
+  if (reason === "manual" || reason === step.advance) {
+    tutorialStep++;
+    renderTutorialStep();
+  }
+}
+tutorialLayer.querySelector("#tut-next").onclick = () => tutorialAdvance("manual");
+tutorialLayer.querySelector("#tut-skip").onclick = () => endTutorial(true);
+// 首次进入游戏（还没有送达记录且未看过教程）自动开始
+if (!tutorialDone && done === 0) {
+  setTimeout(() => {
+    if (!tutorialDone && !tutorialActive) startTutorial();
+  }, 900);
 }
 function centerMapOn(p) {
   // M8b：画布改为保持原比例显示，缩放不再是写死的 0.5，按实际渲染宽度换算
@@ -1684,6 +1767,7 @@ function buildSaveSnapshot() {
     sfxOn,
     bgmOn,
     driveMode,
+    tutorialDone,
     onboardStage,
     staminaMaxLv,
     staminaEffLv,
@@ -2197,6 +2281,7 @@ function acceptOrder(p) {
   }
   toast(isBundle ? "已接拼单 · 两单同店取餐，顺路送达" : P.urgent ? "加急单已接 · 时限更紧，注意超时" : T ? "已接单，先装好当前餐品再前往取餐" : "接单成功");
   // M27：第一单引导——接单后提示"全自动"，避免新玩家找装货按钮
+  tutorialAdvance("accept"); // M34：教程第 1 步完成
   if (onboardStage < 1) {
     showOnboardHint("已接单！餐品会自动装车、自动出发，你只要看地图等送达。", 1);
     onboardStage = 1;
@@ -2905,6 +2990,7 @@ function packItemsInsideBoxes() {
   }
   if (p) {
     if (typeof SFX !== "undefined") SFX.pack();
+    tutorialAdvance("pack"); // M34：教程第 2 步完成
     // M27：第二段引导——装箱完成后告诉玩家接下来只需等待
     if (onboardStage < 2) {
       showOnboardHint("装好了！骑手会自动出发。看地图上的路线，等到达目的地结算。", 2);
@@ -3364,6 +3450,7 @@ function processArrival(T) {
     done++;
     recordDailyProgress(T.o, c); // M21：每日任务进度（完成/准时/零破损/收入/连击/寿司）
     if (typeof SFX !== "undefined") SFX.coin(); // M26：到账提示音
+    tutorialAdvance("settle"); // M34：教程第 3 步完成
     // M27：第三段引导——首次结算后说明收益来源
     if (onboardStage < 3) {
       onboardStage = 3;

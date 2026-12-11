@@ -223,6 +223,10 @@ ok("M32 bgm synth + separate toggle", SRC.includes("BGM_NOTES") && SRC.includes(
 ok("M33 drive modes speed/stamina table", SRC.includes("const DRIVE_MODES = {") && SRC.includes('slow: { label: "慢"') && SRC.includes('speed: 1.45, stamina: 1.4'));
 ok("M33 drive mode applied to movement", SRC.includes("tripSpeedMult * drive.speed") && SRC.includes("staminaCostMult() * drive.stamina") && SRC.includes("drive.speed > 0"));
 ok("M33 parked recovers stamina", SRC.includes(".speed === 0") && SRC.includes("已停车恢复中") && SRC.includes("driveMode,"));
+// ── M34 新手教程 ──
+ok("M34 tutorial steps & overlay", SRC.includes("const TUTORIAL_STEPS = [") && SRC.includes('tutorialLayer.id = "tutorial-layer"') && SRC.includes("function startTutorial(") && SRC.includes("function endTutorial("));
+ok("M34 tutorial auto-advances on play", SRC.includes('tutorialAdvance("accept")') && SRC.includes('tutorialAdvance("pack")') && SRC.includes('tutorialAdvance("settle")'));
+ok("M34 tutorial persists and can replay", SRC.includes("tutorialDone") && SRC.includes('id="tut-replay"') && SRC.includes("if (!tutorialDone && done === 0)"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));

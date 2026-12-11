@@ -565,6 +565,88 @@ main > .packing .pickup-flight {
   background: #e6e4d6;
   color: #8a906f;
 }
+/* M34：新手教程（底部卡片 + 目标高亮） */
+#tutorial-layer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: calc(var(--sat, 0px) + 8px);
+  z-index: 45;
+  display: flex;
+  justify-content: center;
+  padding: 0 10px;
+  pointer-events: none;
+}
+#tutorial-layer[hidden] {
+  display: none;
+}
+.tut-card {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 480px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fffdf2;
+  border: 2px solid #c19e61;
+  box-shadow: 0 10px 30px rgba(30, 60, 46, .28);
+  animation: tut-in .2s ease-out;
+}
+.tut-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.tut-head b {
+  font-size: 14px;
+  color: #254d3e;
+}
+.tut-head span {
+  font-size: 11px;
+  color: #8a7a52;
+  font-variant-numeric: tabular-nums;
+}
+.tut-card p {
+  margin: 2px 0 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #4a5b45;
+}
+.tut-actions {
+  display: flex;
+  gap: 8px;
+}
+.tut-actions button {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  border: 1.5px solid #b9c9a8;
+  background: #f1f0e2;
+  color: #4b5b43;
+}
+#tut-next {
+  border-color: #254d3e;
+  background: #254d3e;
+  color: #fff9e8;
+}
+@keyframes tut-in {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.tut-target {
+  animation: tut-glow 1.2s ease-in-out 2;
+  outline: 3px solid #e0a94a;
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+@keyframes tut-glow {
+  0%, 100% { outline-color: #e0a94a; }
+  50% { outline-color: #f6d998; }
+}
+
 /* M33：行驶节奏（停/慢/常/快） */
 .ld-drive-seg {
   display: inline-flex;
