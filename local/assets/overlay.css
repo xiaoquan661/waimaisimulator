@@ -910,6 +910,53 @@ main > .packing .pickup-flight {
   color: #7d8a70;
 }
 
+/* M40：大厅卡片信息层级 / 推荐标签 / 差额 */
+.order .price.big {
+  font-size: 24px;
+}
+.ld-reco-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #dfead2;
+  color: #3f6b3a;
+  font-size: 10px;
+  font-weight: 800;
+}
+.order.unfit {
+  opacity: .62;
+}
+.order.unfit h3 {
+  color: #7f8a75;
+}
+.order.tight .time-tight {
+  color: #c1442e;
+  font-weight: 800;
+}
+.order .time-normal {
+  color: #6f7c68;
+  font-weight: 600;
+}
+.reward-actions {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 16px;
+}
+.reward-actions #claim-reward {
+  flex: 1.4;
+  margin: 0;
+}
+.reward-actions #reward-again {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 10px;
+  border: 1.5px solid #b9c9a8;
+  background: #f1f0e2;
+  color: #3b5a43;
+  font-weight: 750;
+}
+
 /* M28：路上事件倒计时（进度条 + 秒数，最后 3 秒变红） */
 .ld-event-countdown {
   display: flex;

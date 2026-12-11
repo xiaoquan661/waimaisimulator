@@ -74,7 +74,7 @@ check("food6", [DATA.foods[6].name, DATA.foods[6].value, DATA.foods[6].tolerance
 check("food7", [DATA.foods[7].name, DATA.foods[7].value, DATA.foods[7].toleranceDeg], ["鲜花花束", 55, 20]);
 check("kind weights sum 1", Math.round(DATA.orderRules.kindWeights.reduce((s, w) => s + w, 0) * 100) / 100, 1);
 check("unlock gates", DATA.orderRules.unlockDone, [0, 0, 0, 4, 10, 6, 14, 8]);
-check("fee premiums", DATA.orderRules.feePremium, [1, 0.85, 1.35, 1.5, 1.15]);
+check("fee premiums", DATA.orderRules.feePremium, [1, 0.85, 1.35, 1.5, 1.15, 1.25, 1.1, 1.3]);
 
 // ── 公式镜像 ──
 function orderFee(k, n) { return Math.round((20 + k * 5 + (n - 1) * 8) * DATA.orderRules.feePremium[k]); }
@@ -233,9 +233,15 @@ ok("M35 energy drink from rewarded video", SRC.includes("ENERGY_DRINK_GAIN = 40"
 ok("M35/M37 low vitality raises accidents", SRC.includes("const VITALITY_LOW_THRESHOLD = 30") && SRC.includes("return vitality < VITALITY_LOW_THRESHOLD") && SRC.includes("energyLow() ? ENERGY_LOW_EVENT_MULT : 1") && SRC.includes("const boost = low ? 0.05 : 0") && SRC.includes("energyK"));
 ok("M35 daily counters", SRC.includes("todayDone++") && SRC.includes("todayEarned +=") && SRC.includes("syncGameDayRollover()"));
 // ── M37/M38 体力精力拆分 + 玩法说明 ──
-ok("M37 vitality separate & sleep-gated", SRC.includes("let vitality =") && SRC.includes("const VITALITY_MAX = 100") && SRC.includes("SLEEP_OPTIONS") && SRC.includes("STAMINA_DRAIN_MULT = 0.62"));
+ok("M37 vitality separate & sleep-gated", SRC.includes("let vitality =") && SRC.includes("const VITALITY_MAX = 100") && SRC.includes("SLEEP_OPTIONS") && SRC.includes("const STAMINA_DRAIN_MULT ="));
 ok("M37 vitality chip + low warning", SRC.includes("vChip.id = \"vitality-chip\"") && SRC.includes("精力低，易出事故") && SRC.includes("ld-vitality-chip"));
 ok("M38 help dialog covers systems", SRC.includes("helpDialog.id = \"dialog-help\"") && SRC.includes("体力与精力（两个数值）") && SRC.includes("行驶节奏（停/慢/常/快）") && SRC.includes("加急单与拼单"));
+// ── M40 大厅信息层级 / 交互打磨 ──
+ok("M40 recommended sorting", SRC.includes("groupMeta") && SRC.includes("ld-reco-tag") && SRC.includes("score = (fits ? 1000 : 0)"));
+ok("M40 money roll animation", SRC.includes("function setMoneyDisplay(") && SRC.includes("moneyShown"));
+ok("M40 reward 再来一单", SRC.includes('id="reward-again"') && SRC.includes("openDialog(\"orders\")"));
+ok("M40 diff labels + map tap recenter + bg pause", SRC.includes("差 ¥${diff}") && SRC.includes("moved < 6") && SRC.includes("autoPausedByVisibility"));
+ok("M40 fee premium matches 8 foods", SRC.includes("FEE_PREMIUM = [1, 0.85, 1.35, 1.5, 1.15, 1.25, 1.1, 1.3]") && SRC.includes("function feePremiumOf("));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));

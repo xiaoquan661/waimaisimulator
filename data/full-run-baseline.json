@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-11T04:41:53.793Z",
+    "recordedAt": "2026-12-11T05:44:10.602Z",
     "milestone": "M18"
   },
   "failures": [],
@@ -24,13 +24,29 @@
     "done": 0,
     "active": [
       {
-        "id": 1,
-        "k": 1,
-        "name": "小林寿司",
-        "fee": 21,
+        "id": 2,
+        "k": 0,
+        "name": "巷口饭堂",
+        "fee": 36,
         "picked": false,
-        "itemCount": 1,
+        "itemCount": 3,
         "items": [
+          {
+            "locked": false,
+            "inside": false,
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
+          },
+          {
+            "locked": false,
+            "inside": false,
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
+          },
           {
             "locked": false,
             "inside": false,
@@ -40,14 +56,14 @@
             "maxTilt": 0
           }
         ],
-        "tolerance": 360,
-        "value": 48,
+        "tolerance": 25,
+        "value": 96,
         "maxTilt": 0,
         "compensation": 0,
         "locked": false,
         "dynamic": false,
         "inside": false,
-        "remainingSeconds": 256,
+        "remainingSeconds": 298,
         "lateMin": 0
       }
     ],
@@ -59,19 +75,19 @@
     "heading": 0,
     "route": [
       {
-        "x": 300,
+        "x": 480,
         "y": 90
       },
       {
-        "x": 300,
-        "y": 250
+        "x": 480,
+        "y": 410
       }
     ],
     "previewOrderId": null,
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.8926520288889,
+    "stamina": 99.92208615000003,
     "resting": false,
     "indemnityCards": 1,
     "gameSpeed": 1,
@@ -137,65 +153,87 @@
     "done": 0,
     "active": [
       {
-        "id": 1,
-        "k": 1,
-        "name": "小林寿司",
-        "fee": 21,
+        "id": 2,
+        "k": 0,
+        "name": "巷口饭堂",
+        "fee": 36,
         "picked": true,
-        "itemCount": 1,
+        "itemCount": 3,
         "items": [
           {
             "locked": true,
             "inside": true,
             "pos": {
-              "x": 113.3,
-              "y": 353
+              "x": 96,
+              "y": 346.3
+            },
+            "angle": 0,
+            "isStatic": false,
+            "maxTilt": 0
+          },
+          {
+            "locked": true,
+            "inside": true,
+            "pos": {
+              "x": 210,
+              "y": 346.3
+            },
+            "angle": 0,
+            "isStatic": false,
+            "maxTilt": 0
+          },
+          {
+            "locked": true,
+            "inside": true,
+            "pos": {
+              "x": 96,
+              "y": 276.8
             },
             "angle": 0,
             "isStatic": false,
             "maxTilt": 0
           }
         ],
-        "tolerance": 360,
-        "value": 48,
+        "tolerance": 25,
+        "value": 96,
         "maxTilt": 0,
         "compensation": 0,
         "locked": true,
         "dynamic": true,
         "inside": true,
-        "remainingSeconds": 222,
+        "remainingSeconds": 229,
         "lateMin": 0
       }
     ],
     "travel": true,
     "pos": {
-      "x": 300,
-      "y": 250
+      "x": 480,
+      "y": 410
     },
     "heading": 1.5707963267948966,
     "route": [
       {
-        "x": 660,
-        "y": 250
+        "x": 840,
+        "y": 410
       },
       {
-        "x": 660,
-        "y": 410
+        "x": 840,
+        "y": 570
       }
     ],
     "previewOrderId": null,
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 85.94666666665908,
+    "stamina": 79.60000000002125,
     "resting": false,
     "indemnityCards": 1,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
-    "bumpCount": 6,
+    "bumpCount": 13,
     "streak": 0,
-    "gameHour": 6,
+    "gameHour": 7,
     "rush": false,
     "riderTitle": "实习骑手",
     "staminaMax": 100,
@@ -248,14 +286,14 @@
     "dailyIncome": 0
   },
   "delivered": {
-    "money": 6,
+    "money": 11,
     "level": 0,
     "done": 1,
     "active": [],
     "travel": false,
     "pos": {
-      "x": 660,
-      "y": 410
+      "x": 840,
+      "y": 570
     },
     "heading": 1.5707963267948966,
     "route": [],
@@ -263,15 +301,15 @@
     "rewardVisible": true,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 64.45333333331467,
+    "stamina": 64.00000000004492,
     "resting": false,
     "indemnityCards": 1,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
-    "bumpCount": 16,
+    "bumpCount": 23,
     "streak": 0,
-    "gameHour": 19,
+    "gameHour": 20,
     "rush": true,
     "riderTitle": "实习骑手",
     "staminaMax": 100,
@@ -281,13 +319,13 @@
     "driveMode": "normal",
     "vitality": 100,
     "todayDone": 1,
-    "todayEarned": 6,
+    "todayEarned": 11,
     "todayGameDay": 3,
     "reputation": 3,
     "reputationFeePct": 0,
     "foodsDelivered": [
-      0,
       1,
+      0,
       0,
       0,
       0,
@@ -302,7 +340,7 @@
       {
         "id": "income",
         "target": 120,
-        "prog": 6,
+        "prog": 11,
         "reward": 40,
         "claimed": false
       },
@@ -321,22 +359,22 @@
         "claimed": false
       }
     ],
-    "dailyIncome": 6
+    "dailyIncome": 11
   },
   "deliveredDom": {
-    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #001 · 小林寿司配送完成本单净收益¥6基础配送费¥21超时 3433 分钟（每 1 小时 -4%）− ¥16装载奖励（铺箱 83★）+ ¥1货物价值¥48最大倾角7°倾倒赔偿− ¥0🧾 免责卡抵扣+ ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥6🧾 可使用 · 免去本单扣款 ¥16收下奖励",
-    "money": "6",
+    "rewardText": "✦ · ✦ ✧ ✦ ✧¥订单 #002 · 巷口饭堂配送完成本单净收益¥11基础配送费¥36超时 3426 分钟（每 1 小时 -4%）− ¥27装载奖励（铺箱 84★）+ ¥2货物价值¥96最大倾角7°倾倒赔偿− ¥0🧾 免责卡抵扣+ ¥0完成订单+ 1 单收入已到账 · 当前余额 ¥11🧾 可使用 · 免去本单扣款 ¥27收下奖励再来一单",
+    "money": "11",
     "done": "01"
   },
   "afterBuy": {
-    "money": 22,
+    "money": 38,
     "level": 0,
     "done": 1,
     "active": [],
     "travel": false,
     "pos": {
-      "x": 660,
-      "y": 410
+      "x": 840,
+      "y": 570
     },
     "heading": 1.5707963267948966,
     "route": [],
@@ -344,15 +382,15 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 64.45333333331467,
+    "stamina": 64.00000000004492,
     "resting": false,
     "indemnityCards": 3,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
-    "bumpCount": 16,
+    "bumpCount": 23,
     "streak": 0,
-    "gameHour": 19,
+    "gameHour": 20,
     "rush": true,
     "riderTitle": "实习骑手",
     "staminaMax": 100,
@@ -362,13 +400,13 @@
     "driveMode": "normal",
     "vitality": 100,
     "todayDone": 1,
-    "todayEarned": 6,
+    "todayEarned": 11,
     "todayGameDay": 3,
     "reputation": 3,
     "reputationFeePct": 0,
     "foodsDelivered": [
-      0,
       1,
+      0,
       0,
       0,
       0,
@@ -383,7 +421,7 @@
       {
         "id": "income",
         "target": 120,
-        "prog": 6,
+        "prog": 11,
         "reward": 40,
         "claimed": false
       },
@@ -402,26 +440,26 @@
         "claimed": false
       }
     ],
-    "dailyIncome": 6
+    "dailyIncome": 11
   },
   "waive": {
     "info": {
       "present": true,
       "disabled": false,
-      "text": "🧾 可使用 · 免去本单扣款 ¥16",
-      "waivable": 16
+      "text": "🧾 可使用 · 免去本单扣款 ¥27",
+      "waivable": 27
     },
     "result": {
       "present": true,
       "before": {
-        "money": 6,
+        "money": 11,
         "level": 0,
         "done": 1,
         "active": [],
         "travel": false,
         "pos": {
-          "x": 660,
-          "y": 410
+          "x": 840,
+          "y": 570
         },
         "heading": 1.5707963267948966,
         "route": [],
@@ -429,15 +467,15 @@
         "rewardVisible": true,
         "stability": 35,
         "speedKmh": 7,
-        "stamina": 64.45333333331467,
+        "stamina": 64.00000000004492,
         "resting": false,
         "indemnityCards": 1,
         "gameSpeed": 1,
         "mapZoom": 1,
         "tripMode": "fast",
-        "bumpCount": 16,
+        "bumpCount": 23,
         "streak": 0,
-        "gameHour": 19,
+        "gameHour": 20,
         "rush": true,
         "riderTitle": "实习骑手",
         "staminaMax": 100,
@@ -447,13 +485,13 @@
         "driveMode": "normal",
         "vitality": 100,
         "todayDone": 1,
-        "todayEarned": 6,
+        "todayEarned": 11,
         "todayGameDay": 3,
         "reputation": 3,
         "reputationFeePct": 0,
         "foodsDelivered": [
-          0,
           1,
+          0,
           0,
           0,
           0,
@@ -468,7 +506,7 @@
           {
             "id": "income",
             "target": 120,
-            "prog": 6,
+            "prog": 11,
             "reward": 40,
             "claimed": false
           },
@@ -487,17 +525,17 @@
             "claimed": false
           }
         ],
-        "dailyIncome": 6
+        "dailyIncome": 11
       },
       "after": {
-        "money": 22,
+        "money": 38,
         "level": 0,
         "done": 1,
         "active": [],
         "travel": false,
         "pos": {
-          "x": 660,
-          "y": 410
+          "x": 840,
+          "y": 570
         },
         "heading": 1.5707963267948966,
         "route": [],
@@ -505,15 +543,15 @@
         "rewardVisible": true,
         "stability": 35,
         "speedKmh": 7,
-        "stamina": 64.45333333331467,
+        "stamina": 64.00000000004492,
         "resting": false,
         "indemnityCards": 0,
         "gameSpeed": 1,
         "mapZoom": 1,
         "tripMode": "fast",
-        "bumpCount": 16,
+        "bumpCount": 23,
         "streak": 0,
-        "gameHour": 19,
+        "gameHour": 20,
         "rush": true,
         "riderTitle": "实习骑手",
         "staminaMax": 100,
@@ -523,13 +561,13 @@
         "driveMode": "normal",
         "vitality": 100,
         "todayDone": 1,
-        "todayEarned": 6,
+        "todayEarned": 11,
         "todayGameDay": 3,
         "reputation": 3,
         "reputationFeePct": 0,
         "foodsDelivered": [
-          0,
           1,
+          0,
           0,
           0,
           0,
@@ -544,7 +582,7 @@
           {
             "id": "income",
             "target": 120,
-            "prog": 6,
+            "prog": 11,
             "reward": 40,
             "claimed": false
           },
@@ -563,19 +601,19 @@
             "claimed": false
           }
         ],
-        "dailyIncome": 6
+        "dailyIncome": 11
       },
       "dom": {
         "late": "− ¥0（已免）",
         "comp": "− ¥0（已免）",
         "waiveRowHidden": false,
-        "waiveAmount": "+ ¥16",
-        "total": 22,
-        "balance": "收入已到账 · 当前余额 ¥22",
+        "waiveAmount": "+ ¥27",
+        "total": 38,
+        "balance": "收入已到账 · 当前余额 ¥38",
         "btn": "✓ 已使用免责卡 · 本单扣款已免"
       },
-      "totalBefore": 6,
-      "refund": 16
+      "totalBefore": 11,
+      "refund": 27
     }
   },
   "events": {
@@ -586,7 +624,7 @@
   },
   "a1": {
     "accept3": true,
-    "accept4": false,
+    "accept4": true,
     "stranded": false,
     "finalActive": 0
   }

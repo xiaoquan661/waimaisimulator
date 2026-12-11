@@ -149,7 +149,7 @@ const SLEEP_OPTIONS = [
 ];
 let vitality = Math.max(0, Math.min(VITALITY_MAX, Math.round(Number(savedGame.vitality ?? 100))));
 // 体力消耗整体下调 38%——原参数下长单几乎必定耗尽体力，玩家体感"跑两单就要歇"。
-const STAMINA_DRAIN_MULT = 0.62;
+const STAMINA_DRAIN_MULT = 0.45;
 // M35：按"天"结算的当日统计（睡觉/跨天清零）
 let todayDone = Math.max(0, Math.round(Number(savedGame.todayDone) || 0));
 let todayEarned = Math.max(0, Math.round(Number(savedGame.todayEarned) || 0));
@@ -1677,7 +1677,15 @@ mapScroller.onpointermove = p => {
     mapScroller.scrollTop = panState.top + panState.y - p.clientY;
   }
 };
-mapScroller.onpointerup = mapScroller.onpointercancel = () => {
+mapScroller.onpointerup = mapScroller.onpointercancel = (e) => {
+  // M40：轻点地图（位移 < 6px）→ 镜头回到骑手，省得拖回
+  if (panState && e && e.type === "pointerup") {
+    const moved = Math.hypot((e.clientX || panState.x) - panState.x, (e.clientY || panState.y) - panState.y);
+    if (moved < 6) {
+      followRider = true;
+      centerMapOn(riderPos);
+    }
+  }
   panState = null;
 };
 // M8c：地图自由缩放——只改画布 CSS 显示尺寸，逻辑坐标与 drawMap 的 1800×1040 绘制不动。
@@ -1804,7 +1812,7 @@ function showNextReward() {
   const waivable = lateRefund + (order.compensation || 0);
   const lateRow = order.lateMin ? `<div class="row" data-row="late"><span>超时 ${order.lateMin} 分钟（每 1 小时 -4%）</span><b data-late-amount>− ¥${latePenalty}</b></div>` : "";
   const compRow = `<div class="row" data-row="comp"><span>倾倒赔偿</span><b data-comp-amount>− ¥${order.compensation || 0}</b></div>`;
-  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${lateRow}${equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含 +20%</b></div>` : ""}${order.streakBonus > 0 ? `<div class="row"><span>连击加成 +${Math.round((order.streakMult - 1) * 100)}%</span><b>+ ¥${order.streakBonus}</b></div>` : ""}${order.tip ? `<div class="row"><span>准时小费</span><b>+ ¥${order.tip}</b></div>` : ""}${order.loadBonus ? `<div class="row"><span>装载奖励（铺箱 ${order.packScore}★）</span><b>+ ¥${order.loadBonus}</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div>${compRow}${order.compSaved ? `<div class="row" data-row="compsaved"><span>封顶免赔（−60%上限外）</span><b>已减免 ¥${order.compSaved}</b></div>` : ""}<div class="row" data-row="waive" hidden><span>🧾 免责卡抵扣</span><b data-waive-amount>+ ¥0</b></div><div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p>${waivable > 0 ? `<button id="waive-reward" class="ld-waive-btn"${indemnityCards > 0 ? "" : " disabled"}>${indemnityCards > 0 ? `🧾 可使用 · 免去本单扣款 ¥${waivable}` : `🧾 免责卡不足 · 看广告领取`}</button>` : ""}<button id="claim-reward">收下奖励</button></div>`;
+  rewardDialog.innerHTML = `<div class="reward-content"><div class="reward-sparkles" aria-hidden="true">✦　 ·　 ✦<br>　✧　✦　✧</div><div class="reward-medal">¥</div><small>订单 #${String(order.id).padStart(3, "0")} · ${order.name}</small><h2>配送完成</h2><p>本单净收益</p><div class="reward-total">¥<span>0</span></div><div class="reward-details"><div class="row"><span>基础配送费</span><b>¥${order.fee}</b></div>${lateRow}${equipmentLevel >= 1 ? `<div class="row"><span>保温装备加成</span><b>已含 +20%</b></div>` : ""}${order.streakBonus > 0 ? `<div class="row"><span>连击加成 +${Math.round((order.streakMult - 1) * 100)}%</span><b>+ ¥${order.streakBonus}</b></div>` : ""}${order.tip ? `<div class="row"><span>准时小费</span><b>+ ¥${order.tip}</b></div>` : ""}${order.loadBonus ? `<div class="row"><span>装载奖励（铺箱 ${order.packScore}★）</span><b>+ ¥${order.loadBonus}</b></div>` : ""}<div class="row"><span>货物价值</span><b>¥${order.value}</b></div><div class="row"><span>最大倾角</span><b>${Math.round(order.maxTilt || 0)}°</b></div>${compRow}${order.compSaved ? `<div class="row" data-row="compsaved"><span>封顶免赔（−60%上限外）</span><b>已减免 ¥${order.compSaved}</b></div>` : ""}<div class="row" data-row="waive" hidden><span>🧾 免责卡抵扣</span><b data-waive-amount>+ ¥0</b></div><div class="row"><span>完成订单</span><b>+ 1 单</b></div></div><p class="reward-balance">收入已到账 · 当前余额 ¥${money.toFixed(0)}</p>${waivable > 0 ? `<button id="waive-reward" class="ld-waive-btn"${indemnityCards > 0 ? "" : " disabled"}>${indemnityCards > 0 ? `🧾 可使用 · 免去本单扣款 ¥${waivable}` : `🧾 免责卡不足 · 看广告领取`}</button>` : ""}<div class="reward-actions"><button id="claim-reward">收下奖励</button><button id="reward-again" type="button">再来一单</button></div></div>`;
   const claimRewardElement = rewardDialog.querySelector("#claim-reward");
   claimRewardElement.disabled = true;
   setTimeout(() => {
@@ -1883,6 +1891,17 @@ function showNextReward() {
     };
   }
   claimRewardElement.onclick = () => rewardDialog.close();
+  // M40：结算后直接回大厅接下一单（先关结算再开大厅，避免层级冲突）
+  const againBtn = rewardDialog.querySelector("#reward-again");
+  if (againBtn) {
+    againBtn.onclick = () => {
+      rewardDialog.close();
+      setTimeout(() => {
+        renderAll();
+        openDialog("orders");
+      }, 60);
+    };
+  }
 }
 rewardDialog.addEventListener("close", () => {
   if (rewardShowing) {
@@ -2088,7 +2107,12 @@ function allItems() {
 //（从源头消灭 A2 类"永远装不完"的死局单）。
 const FEED_WEIGHT = [0.22, 0.16, 0.15, 0.13, 0.15, 0.08, 0.06, 0.05];
 const FEED_UNLOCK = [0, 0, 0, 4, 10, 6, 14, 8];
-const FEE_PREMIUM = [1, 0.85, 1.35, 1.5, 1.15];
+// 每种餐品的配送费溢价（与 FOODS 一一对应，扩表时必须同步，缺项用 1 兜底防 NaN）
+const FEE_PREMIUM = [1, 0.85, 1.35, 1.5, 1.15, 1.25, 1.1, 1.3];
+function feePremiumOf(k) {
+  const v = FEE_PREMIUM[k];
+  return Number.isFinite(v) ? v : 1;
+}
 // ── M4 轻机制：连击 / 高峰时段 / 准时小费 ──（lastGameHour 初值在 onHourChange 定义处）
 // 三者都只在"生成/结算"两个点插逻辑，互相正交，不新增输入界面。
 // M11b 时间平衡：放慢时钟到 1 现实秒 = 1 游戏分钟（1 游戏小时 = 60 秒，一天 24 分钟）。
@@ -2179,7 +2203,7 @@ function createOrder(opts = {}) {
   const urgent = opts.urgent != null ? opts.urgent : done >= 3 && Math.random() < URGENT_CHANCE;
   const bundle = opts.bundleId != null;
   const bundleMult = bundle ? BUNDLE_FEE_MULT : 1;
-  const feeBase = (20 + k * 5 + (length - 1) * 8) * FEE_PREMIUM[k] * (rush ? RUSH_FEE_MULT : 1) * reputationFeeMult();
+  const feeBase = (20 + k * 5 + (length - 1) * 8) * feePremiumOf(k) * (rush ? RUSH_FEE_MULT : 1) * reputationFeeMult();
   return {
     items: Array.from({
       length
@@ -3280,6 +3304,38 @@ function isInsidePackBox(p) {
 function riderArtHtml() {
   return renderRiderArt(level, equipmentLevel, VEHICLES[level].name);
 }
+// M40：金币滚动动画（显示值独立，避免每帧全量重写 DOM）
+let moneyShown = money;
+let moneyAnimUntil = 0;
+function moneyText(n) {
+  return n.toLocaleString("zh-CN", { maximumFractionDigits: 0 });
+}
+function setMoneyDisplay(target) {
+  const el = qs("#money");
+  if (!el) return;
+  if (target === moneyShown) return;
+  if (reducedMotion.matches || typeof requestAnimationFrame !== "function") {
+    moneyShown = target;
+    el.textContent = moneyText(target);
+    return;
+  }
+  const from = moneyShown;
+  const startedAt = performance.now();
+  const token = (setMoneyDisplay.token = (setMoneyDisplay.token || 0) + 1);
+  const tick = (now) => {
+    if (token !== setMoneyDisplay.token) return;
+    const t = Math.min(1, (now - startedAt) / 320);
+    const val = Math.round(from + (target - from) * (1 - (1 - t) ** 3));
+    el.textContent = moneyText(val);
+    if (t < 1) {
+      requestAnimationFrame(tick);
+    } else {
+      moneyShown = target;
+      el.textContent = moneyText(target);
+    }
+  };
+  requestAnimationFrame(tick);
+}
 function renderAll() {
   const v = VEHICLES[level];
   // 原"还需约 N 单"用拍脑袋的每单 ¥24 做分母，与实际单均早已脱节（B 类清单 21），改为大厅均值动态估。
@@ -3288,16 +3344,38 @@ function renderAll() {
   const next = VEHICLES[level + 1];
   qs("#rider-progress").innerHTML = next ? `<div class="row"><b>${level + 1}/${VEHICLES.length} · 下一站 ${next.name}</b><small>¥${money.toFixed(0)} / ${next.price}</small></div><progress max="${next.price}" value="${money}"></progress><small>速度提升 ${Math.round((next.kmh / v.kmh - 1) * 100)}% · 稳定 ${Math.min(95, 35 + (level + 1) * 2.8 + (equipmentLevel >= 2 ? 15 : 0)).toFixed(0)}% · ${next.boxes} 箱 · 按当前单均 ¥${avgFee} 还需约 ${Math.ceil(Math.max(0, next.price - money) / avgFee)} 单</small>` : "<b>专业骑手 · 座驾已满级</b>";
   qs("#packing-hint").textContent = isTraveling ? resting ? "体力不足 · 原地恢复中" : "骑手正在路上 · 取餐/装箱/送达全自动" : activeOrders.length ? "自动配送准备中…" : "点「接单大厅」接单 · 其余全自动";
+  // M40：配送箱面板标题带实时状态（在途时显示剩余距离）
+  const capEl = qs("#capacity");
+  if (capEl) {
+    let extra = ` / ${v.boxes} 箱 · ${v.name}`;
+    if (isTraveling && route.length) {
+      const legKm = (Math.abs(route[0].x - riderPos.x) + Math.abs(route[0].y - riderPos.y)) / 300;
+      extra = ` / ${v.boxes} 箱 · ${v.name} · 距目标 ${legKm.toFixed(1)}km`;
+    }
+    if (capEl.textContent !== extra) capEl.textContent = extra;
+  }
   // M8：左上角金币芯片自带 ¥ 图标，这里只放数字
-  qs("#money").textContent = `${money.toLocaleString("zh-CN", {
-    maximumFractionDigits: 0
-  })}`;
+  // M40：金币变化时做 320ms 滚动动画（只动显示值，不动真实 money）
+  setMoneyDisplay(money);
   qs("#done").textContent = String(done).padStart(2, "0");
-  qs("#capacity").textContent = ` / ${v.boxes} 箱 · ${v.name}`;
   // 原 L800 #vehicle 渲染位于 hidden 的 upgradePanel 内永远不可见、L801 #count 与 renderFrameUI 双写——均已删除，
   // 占用百分比并入 #count 唯一写者（renderFrameUI）。
-  qs("#up").textContent = next ? `升级为${next.name}　 ¥${next.price}` : "✓ 已达最高运力";
-  qs("#equipment").textContent = equipmentLevel < 2 ? `${EQUIPMENT[equipmentLevel].name} · ${EQUIPMENT[equipmentLevel].desc}　¥${EQUIPMENT[equipmentLevel].price}` : "✓ 保温与减震已配齐";
+  // M40：买不起时直接显示差额，减少玩家自己算
+  const upBtn = qs("#up");
+  if (next) {
+    const diff = next.price - money;
+    upBtn.textContent = diff > 0 ? `升级为${next.name}　差 ¥${diff}` : `升级为${next.name}　 ¥${next.price}`;
+  } else {
+    upBtn.textContent = "✓ 已达最高运力";
+  }
+  const eqBtn = qs("#equipment");
+  if (equipmentLevel < 2) {
+    const eq = EQUIPMENT[equipmentLevel];
+    const diff = eq.price - money;
+    eqBtn.textContent = `${eq.name} · ${eq.desc}　${diff > 0 ? `差 ¥${diff}` : `¥${eq.price}`}`;
+  } else {
+    eqBtn.textContent = "✓ 保温与减震已配齐";
+  }
   // M31：可操作项红点提醒（能升级 / 能买装备 / 缺免责卡）
   setDot(qs("#up"), !!next && money >= next.price, "现在可以升级载具");
   setDot(qs("#equipment"), equipmentLevel < 2 && money >= EQUIPMENT[equipmentLevel].price, "现在可以购买装备");
@@ -3328,19 +3406,27 @@ function renderAll() {
       offerGroups.push([P]);
     }
   }
-  qs("#orders").innerHTML = offerGroups.map(group => {
+  // M40：推荐排序——装得下优先，其次按「配送费 / 体力消耗」性价比，加急单额外加权。
+  const groupMeta = offerGroups.map((group) => {
     const P = group[0];
-    const bundle = group.length > 1;
     const allRects = group.flatMap(o => o.items.map(i => ({ w: i.food.w, h: i.food.h })));
     const fits = canFitRects(itemRects().concat(allRects));
     const fee = group.reduce((s, o) => s + o.fee, 0);
+    const cost = group.reduce((s, o) => s + staminaCostOfOrder(o), 0);
+    const canDo = fits && cost <= stamina; // 当前体力够跑完
+    const ratio = fee / Math.max(1, cost);
+    const score = (fits ? 1000 : 0) + (canDo ? 200 : 0) + (P.urgent ? 120 : 0) + ratio * 10;
+    return { group, P, fits, fee, cost, score };
+  }).sort((a, b) => b.score - a.score);
+  qs("#orders").innerHTML = groupMeta.map(({ group, P, fits, fee, cost }, gi) => {
+    const bundle = group.length > 1;
     const count = group.reduce((s, o) => s + o.items.length, 0);
     const value = group.reduce((s, o) => s + o.value, 0);
-    const stamina = group.reduce((s, o) => s + staminaCostOfOrder(o), 0);
     const limit = timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1) * (P.urgent ? URGENT_TIME_MULT : 1);
-    const tags = `${P.urgent ? ' <span class="ld-urgent-tag">🔥加急 +55%</span>' : ""}${P.rush ? ' <span class="ld-rush-tag">高峰+30%</span>' : ""}${bundle ? ' <span class="ld-bundle-tag">拼单 ×2</span>' : ""}`;
-    return `<div class="order${P.urgent ? " urgent" : ""}${bundle ? " bundle" : ""}" data-preview="${P.id}" tabindex="0" role="button" aria-label="接下${bundle ? "拼单" : P.name}的订单"><div class="row"><small>#${String(P.id).padStart(3, "0")} · ${P.food.name} ×${count}${tags}</small><div class="order-cost"><span class="price">¥${fee}</span><span class="ld-fit ${fits ? "" : "ld-fit--no"}">${fits ? "✓ 装得下" : "需更大车辆"}</span><span class="stamina-cost">⚡ 预计耗精力 ${stamina.toFixed(1)}</span></div></div>` +
-      `<h3>${P.name}${bundle ? " · 两个地址" : ""}</h3><p>取 ${P.name} → 送 ${group.map(o => DESTINATIONS[o.id % 4]).join(" / ")}</p><div class="row"><small>约 ${(group.reduce((s, o) => s + (Math.abs(o.a.x - o.b.x) + Math.abs(o.a.y - o.b.y)) / 300, 0)).toFixed(1)} km · 预计 ${fmtGameSpan(gameMinutesOf(limit))} 时限 · 货值 ¥${value} · ${tiltText(P)}</small><span class="preview-link">${bundle ? "接拼单" : "接单"} →</span></div></div>`;
+    const shortTime = limit <= 200;
+    const tags = `${P.urgent ? ' <span class="ld-urgent-tag">🔥加急 +55%</span>' : ""}${P.rush ? ' <span class="ld-rush-tag">高峰+30%</span>' : ""}${bundle ? ' <span class="ld-bundle-tag">拼单 ×2</span>' : ""}${gi === 0 && fits ? ' <span class="ld-reco-tag">推荐</span>' : ""}`;
+    return `<div class="order${P.urgent ? " urgent" : ""}${bundle ? " bundle" : ""}${fits ? "" : " unfit"}${shortTime ? " tight" : ""}" data-preview="${P.id}" tabindex="0" role="button" aria-label="接下${bundle ? "拼单" : P.name}的订单"><div class="row"><small>#${String(P.id).padStart(3, "0")} · ${P.food.name} ×${count}${tags}</small><div class="order-cost"><span class="price${fee >= 60 ? " big" : ""}">¥${fee}</span><span class="ld-fit ${fits ? "" : "ld-fit--no"}">${fits ? "✓ 装得下" : "需更大车辆"}</span><span class="stamina-cost">⚡ 预计耗体力 ${cost.toFixed(1)}</span></div></div>` +
+      `<h3>${P.name}${bundle ? " · 两个地址" : ""}</h3><p>取 ${P.name} → 送 ${group.map(o => DESTINATIONS[o.id % 4]).join(" / ")}</p><div class="row"><small>全程约 ${(group.reduce((s, o) => s + (Math.abs(riderPos.x - o.a.x) + Math.abs(riderPos.y - o.a.y) + Math.abs(o.a.x - o.b.x) + Math.abs(o.a.y - o.b.y)) / 300, 0)).toFixed(1)} km · <b class="${shortTime ? "time-tight" : "time-normal"}">预计 ${fmtGameSpan(gameMinutesOf(limit))} 时限</b> · 货值 ¥${value} · ${tiltText(P)}</small><span class="preview-link">${bundle ? "接拼单" : "接单"} →</span></div></div>`;
   }).join("");
   document.querySelectorAll("[data-preview]").forEach(P => {
     const b = () => {
@@ -4065,6 +4151,25 @@ cloudDialog.setAttribute("aria-label", "云存档");
 cloudDialog.innerHTML = `<div class="dialog-head"><h2>云存档</h2></div><div class="ld-cloud-body"><p id="cloud-msg">正在连接云存档…</p><div class="ld-cloud-actions"><button id="cloud-retry">重试</button><button id="cloud-local">只用本机存档</button></div></div>`;
 document.body.append(cloudDialog);
 let cloudChecking = false;
+// M40：切到后台时暂停 rAF，省电、也避免后台大 dt 造成体力/时钟突跳。
+let autoPausedByVisibility = false;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (!loopPaused) {
+      autoPausedByVisibility = true;
+      loopPaused = true;
+      cancelAnimationFrame(rafHandle);
+      stepClock = lastFrameTime;
+    }
+  } else if (autoPausedByVisibility) {
+    autoPausedByVisibility = false;
+    if (loopPaused) {
+      loopPaused = false;
+      lastFrameTime = performance.now();
+      rafHandle = requestAnimationFrame(gameLoop);
+    }
+  }
+});
 function pauseForCloud() {
   loopPaused = true;
   cancelAnimationFrame(rafHandle);
