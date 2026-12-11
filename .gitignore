@@ -1,3 +1,5 @@
 # Lamps 认证 Key（勿提交）
 .lamps/auth-key
 dist/
+
+.lamps/
