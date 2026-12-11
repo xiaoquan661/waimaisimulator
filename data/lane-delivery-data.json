@@ -36,8 +36,7 @@
     "restRegenPerSec": 0.6,
     "restResumeStamina": 20,
     "dailyStretchBonus": 20,
-    "snackPrice": 8,
-    "snackGain": 40,
+    "energyDrinkGain": 40,
     "bumpFlashMs": 450,
     "postRewardLockMs": 450
   },

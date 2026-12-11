@@ -122,7 +122,7 @@ let riderPos = {
 let draggingItem = null;
 let previewOrder = null;
 let riderHeading = 0;
-// M29：体力养成（锻炼）——上限 +10/级（最多 6 级），消耗 −5%/级（最多 5 级）。
+// M29：精力养成（锻炼）——上限 +10/级（最多 6 级），消耗 −5%/级（最多 5 级）。
 const STAMINA_MAX_LV = 6;
 const STAMINA_EFF_LV = 5;
 const STAMINA_MAX_STEP = 10;
@@ -138,6 +138,18 @@ function staminaCostMult() {
   return Math.max(0.5, 1 - staminaEffLv * STAMINA_EFF_STEP);
 }
 let stamina = Math.max(0, Math.min(staminaMax(), savedGame.stamina ?? 100));
+// M35：按"天"结算的当日统计（睡觉/跨天清零）
+let todayDone = Math.max(0, Math.round(Number(savedGame.todayDone) || 0));
+let todayEarned = Math.max(0, Math.round(Number(savedGame.todayEarned) || 0));
+let todayGameDay = Math.max(1, Math.round(Number(savedGame.todayGameDay) || 1));
+function syncGameDayRollover() {
+  const day = gameClock().day;
+  if (day !== todayGameDay) {
+    todayGameDay = day;
+    todayDone = 0;
+    todayEarned = 0;
+  }
+}
 let resting = stamina <= 0;
 // ── M2 体力经济（A4/A8）──
 // 原实现：恢复 0.08/s 恒大于任何等级的移动消耗（含步行），体力只有刷加速才会归零，
@@ -152,8 +164,14 @@ let gameSec = Number(savedGame.gameSec) || 0;
 let lastStretchDay = savedGame.stretchDay ?? "";
 // A8：原"▶广告"按钮直接白送 stamina=100（没有任何广告 SDK）。改为便利店小憩：
 // ¥8 → +40 体力，无冷却，成为真实的小额经济权衡。
-const STAMINA_SNACK_PRICE = 8;
-const STAMINA_SNACK_GAIN = 40;
+// M35：精力系统——每天靠睡觉恢复；也可看广告喝能量饮料；精力低会提升事故概率。
+const ENERGY_DRINK_SECONDS = 3;
+const ENERGY_DRINK_GAIN = 40;
+const ENERGY_LOW_THRESHOLD = 30;
+const ENERGY_LOW_EVENT_MULT = 1.6; // 低精力时路上事件间隔缩短到 1/1.6
+function energyLow() {
+  return stamina < ENERGY_LOW_THRESHOLD;
+}
 // B10：原实现每帧 document.querySelectorAll(".stamina-meter") + 两次子查询。
 // 现在引用缓存 + 状态键脏检查，文本/进度条只在显示值变化时写入。
 let lastStaminaKey = "";
@@ -166,11 +184,12 @@ function renderStamina() {
   }
   lastStaminaKey = key;
   const parked = (DRIVE_MODES[driveMode] || DRIVE_MODES.normal).speed === 0;
+  const lowWarn = energyLow() ? " · ⚠ 精力低，易出事故" : "";
   const b = resting
-    ? `体力不足 · 休息恢复至${REST_RESUME_STAMINA}点后继续`
+    ? `精力不足 · 原地打盹恢复至${REST_RESUME_STAMINA}点后继续`
     : parked && isTraveling
-      ? `体力 ${Math.floor(stamina)} / ${cap} · 已停车恢复中 · 时限仍在走`
-      : `体力 ${Math.floor(stamina)} / ${cap} · ${stamina >= cap ? "体力已满" : isTraveling ? "行进中不恢复" : "自动恢复中"}`;
+      ? `精力 ${Math.floor(stamina)} / ${cap} · 已停车恢复中 · 时限仍在走${lowWarn}`
+      : `精力 ${Math.floor(stamina)} / ${cap} · ${stamina >= cap ? "精力已满" : isTraveling ? "行进中不恢复" : "自动恢复中"}${lowWarn}`;
   for (const m of els.staminaMeters) {
     m.el.classList.toggle("low", stamina < 20);
     if (m.progress.max !== cap) {
@@ -184,7 +203,7 @@ function renderStamina() {
 // SPEEDS_KMH / STAMINA_PER_KM 两个平行魔法数组；speedFactor 原版未被任何逻辑读取，已删）。
 // M2 节奏与成长曲线（A5）：步行提速 5→7 km/h 把早期单程从 20-35 分钟压到 12-15 分钟；
 // 全队列价格改为 ~1.31-1.34 均匀指数（原 Lv1 ¥60→48、Lv6 ¥650→580、末段 28000→26500，
-// 前期 3-4 单即可换车）；体力消耗按"满体力 ≈ 2-3 单"重新校准（30→20 /km 起）。
+// 前期 3-4 单即可换车）；精力消耗按"满体力 ≈ 2-3 单"重新校准（30→20 /km 起）。
 const VEHICLES = [{ name: "步行", kmh: 7, boxW: 240, boxH: 145, boxes: 1, price: 0, staminaPerKm: 20 }, { name: "滑板车", kmh: 9, boxW: 244, boxH: 146, boxes: 1, price: 18, staminaPerKm: 18.5 }, { name: "入门自行车", kmh: 11, boxW: 250, boxH: 148, boxes: 1, price: 48, staminaPerKm: 16 }, { name: "城市自行车", kmh: 12.5, boxW: 258, boxH: 150, boxes: 1, price: 80, staminaPerKm: 15 }, { name: "轻量自行车", kmh: 14, boxW: 266, boxH: 152, boxes: 1, price: 120, staminaPerKm: 14 }, { name: "变速自行车", kmh: 15.5, boxW: 274, boxH: 154, boxes: 1, price: 170, staminaPerKm: 13 }, { name: "折叠自行车", kmh: 17, boxW: 282, boxH: 156, boxes: 1, price: 230, staminaPerKm: 12 }, { name: "公路自行车", kmh: 18.5, boxW: 290, boxH: 158, boxes: 1, price: 300, staminaPerKm: 11.2 }, { name: "专业自行车", kmh: 20, boxW: 298, boxH: 160, boxes: 1, price: 380, staminaPerKm: 10.5 }, { name: "入门电动车", kmh: 22, boxW: 306, boxH: 163, boxes: 1, price: 520, staminaPerKm: 9.8 }, { name: "城市电动车", kmh: 23.5, boxW: 313, boxH: 166, boxes: 1, price: 700, staminaPerKm: 9.2 }, { name: "长续航电动车", kmh: 25, boxW: 320, boxH: 169, boxes: 1, price: 900, staminaPerKm: 8.7 }, { name: "舒适电动车", kmh: 26.5, boxW: 327, boxH: 172, boxes: 1, price: 1150, staminaPerKm: 8.2 }, { name: "高配电动车", kmh: 28, boxW: 220, boxH: 175, boxes: 2, price: 1450, staminaPerKm: 7.8 }, { name: "旗舰电动车", kmh: 29.5, boxW: 230, boxH: 178, boxes: 2, price: 1800, staminaPerKm: 7.4 }, { name: "专业配送电动车", kmh: 31, boxW: 240, boxH: 181, boxes: 2, price: 2200, staminaPerKm: 7 }, { name: "长续航旗舰", kmh: 32.5, boxW: 250, boxH: 184, boxes: 2, price: 2650, staminaPerKm: 6.7 }, { name: "外卖专用电动车", kmh: 34, boxW: 260, boxH: 187, boxes: 2, price: 3100, staminaPerKm: 6.4 }, { name: "顶配电竞外卖车", kmh: 35.5, boxW: 270, boxH: 190, boxes: 2, price: 3600, staminaPerKm: 6.1 }, { name: "入门摩托车", kmh: 37, boxW: 280, boxH: 193, boxes: 2, price: 4200, staminaPerKm: 5.8 }, { name: "城市摩托车", kmh: 38.5, boxW: 290, boxH: 196, boxes: 2, price: 4900, staminaPerKm: 5.5 }, { name: "轻型巡航摩托", kmh: 40, boxW: 300, boxH: 199, boxes: 2, price: 5700, staminaPerKm: 5.2 }, { name: "长途摩托车", kmh: 41.5, boxW: 310, boxH: 202, boxes: 2, price: 6600, staminaPerKm: 4.9 }, { name: "高配巡航摩托", kmh: 43, boxW: 320, boxH: 205, boxes: 2, price: 7600, staminaPerKm: 4.6 }, { name: "旗舰摩托车", kmh: 44.5, boxW: 330, boxH: 208, boxes: 2, price: 8800, staminaPerKm: 4.3 }, { name: "专业配送摩托", kmh: 46, boxW: 340, boxH: 211, boxes: 2, price: 10200, staminaPerKm: 4 }, { name: "城市巡航摩托", kmh: 47.5, boxW: 350, boxH: 214, boxes: 2, price: 11800, staminaPerKm: 3.8 }, { name: "重型巡航摩托", kmh: 49, boxW: 360, boxH: 217, boxes: 2, price: 13600, staminaPerKm: 3.6 }, { name: "旗舰配送摩托", kmh: 50, boxW: 370, boxH: 220, boxes: 2, price: 15600, staminaPerKm: 3.4 }, { name: "紧凑小轿车", kmh: 54, boxW: 340, boxH: 198, boxes: 2, price: 20000, staminaPerKm: 3.2 }, { name: "家用小轿车", kmh: 57, boxW: 350, boxH: 200, boxes: 2, price: 25000, staminaPerKm: 3 }, { name: "豪华轿车", kmh: 60, boxW: 360, boxH: 202, boxes: 2, price: 31000, staminaPerKm: 2.85 }, { name: "行政轿车", kmh: 63, boxW: 370, boxH: 204, boxes: 2, price: 38000, staminaPerKm: 2.7 }, { name: "紧凑SUV", kmh: 66, boxW: 260, boxH: 206, boxes: 3, price: 46000, staminaPerKm: 2.55 }, { name: "城市SUV", kmh: 69, boxW: 270, boxH: 208, boxes: 3, price: 56000, staminaPerKm: 2.4 }, { name: "全尺寸SUV", kmh: 72, boxW: 280, boxH: 210, boxes: 3, price: 68000, staminaPerKm: 2.25 }, { name: "豪华SUV", kmh: 75, boxW: 290, boxH: 212, boxes: 3, price: 82000, staminaPerKm: 2.1 }, { name: "性能跑车", kmh: 80, boxW: 360, boxH: 200, boxes: 2, price: 100000, staminaPerKm: 2.05 }, { name: "超级跑车", kmh: 85, boxW: 370, boxH: 202, boxes: 2, price: 125000, staminaPerKm: 1.95 }, { name: "赛道跑车", kmh: 90, boxW: 380, boxH: 204, boxes: 2, price: 155000, staminaPerKm: 1.85 }, { name: "终极超跑", kmh: 96, boxW: 390, boxH: 206, boxes: 2, price: 195000, staminaPerKm: 1.75 }];
 if (!savedGame.saveVersion) {
   // 旧存档等级映射；原实现对未知等级直接清零（静默回档惩罚），改为保留原值再钳制。
@@ -202,11 +221,10 @@ if (legacyNames) {
   }
 }
 level = Math.max(0, Math.min(VEHICLES.length - 1, level));
-// A8 补充：每自然日首次进入赠 +20 体力"开工拉伸"，替代原白送的广告恢复。
+// M35：取消"每日首次进入白送精力"（A8 开工拉伸）——精力只通过睡觉/能量饮料/停车小憩恢复。
 {
   const todayText = new Date().toDateString();
   if (lastStretchDay !== todayText) {
-    stamina = Math.min(staminaMax(), stamina + 20);
     lastStretchDay = todayText;
   }
 }
@@ -231,12 +249,12 @@ const ordersPanel = document.querySelector("#orders").parentElement;
 const DIALOG_VIEWS = [["orders", "接单大厅", ordersPanel]];
 const growthZone = document.createElement("div");
 growthZone.className = "growth-zone";
-// M29：锻炼——花金币提升体力上限 / 降低体力消耗
+// M29：锻炼——花金币提升精力上限 / 降低精力消耗
 const trainBlock = document.createElement("div");
 trainBlock.className = "ld-train";
-trainBlock.innerHTML = `<div class="ld-train-head">锻炼 · 体力养成</div>
-  <button id="train-max" type="button"><span class="ld-train-label">体力上限</span><b class="ld-train-val"></b></button>
-  <button id="train-eff" type="button"><span class="ld-train-label">体力消耗</span><b class="ld-train-val"></b></button>
+trainBlock.innerHTML = `<div class="ld-train-head">锻炼 · 精力养成</div>
+  <button id="train-max" type="button"><span class="ld-train-label">精力上限</span><b class="ld-train-val"></b></button>
+  <button id="train-eff" type="button"><span class="ld-train-label">精力消耗</span><b class="ld-train-val"></b></button>
   <small class="ld-train-note" id="train-note"></small>`;
 growthZone.append(document.querySelector("#rider-progress"), trainBlock, document.querySelector("#up"), document.querySelector("#equipment"));
 function renderTrainUI() {
@@ -256,12 +274,12 @@ function renderTrainUI() {
     effBtn.disabled = maxedEff || money < cost;
   }
   if (note) {
-    note.textContent = `体力上限 ${staminaMax()} · 单程消耗 ${Math.round(staminaCostMult() * 100)}%`;
+    note.textContent = `精力上限 ${staminaMax()} · 单程消耗 ${Math.round(staminaCostMult() * 100)}%`;
   }
 }
 function trainStamina(kind) {
   if (kind === "max") {
-    if (staminaMaxLv >= STAMINA_MAX_LV) return toast("体力上限已练满");
+    if (staminaMaxLv >= STAMINA_MAX_LV) return toast("精力上限已练满");
     const cost = STAMINA_MAX_COSTS[staminaMaxLv];
     if (money < cost) return toast(`金币不足 · 需要 ¥${cost}`);
     money -= cost;
@@ -269,16 +287,16 @@ function trainStamina(kind) {
     stamina = Math.min(staminaMax(), stamina + STAMINA_MAX_STEP);
     renderStamina();
     renderAll();
-    toast(`锻炼完成 · 体力上限 ${staminaMax()}`);
+    toast(`锻炼完成 · 精力上限 ${staminaMax()}`);
   } else {
-    if (staminaEffLv >= STAMINA_EFF_LV) return toast("体力消耗已练满");
+    if (staminaEffLv >= STAMINA_EFF_LV) return toast("精力消耗已练满");
     const cost = STAMINA_EFF_COSTS[staminaEffLv];
     if (money < cost) return toast(`金币不足 · 需要 ¥${cost}`);
     money -= cost;
     staminaEffLv++;
     renderStamina();
     renderAll();
-    toast(`锻炼完成 · 体力消耗 ${Math.round(staminaCostMult() * 100)}%`);
+    toast(`锻炼完成 · 精力消耗 ${Math.round(staminaCostMult() * 100)}%`);
   }
   if (typeof SFX !== "undefined") SFX.accept();
   flushSave();
@@ -1112,12 +1130,18 @@ for (const [p, P, b] of DIALOG_VIEWS) {
     closeDialog(T);
   });
 }
-// M9：体力条内联到地图面板标题栏（弹窗已无配送面板，主屏唯一一份）
+// M9：精力条内联到地图面板标题栏（弹窗已无配送面板，主屏唯一一份）
 const mapBar = mapPanel.querySelector(".bar");
 for (const p of [mapBar]) {
   const P = document.createElement("div");
   P.className = "stamina-meter";
-  P.innerHTML = '<span>体力 100 / 100</span><progress max="100" value="100"></progress>';
+  P.title = "查看精力 / 睡觉 / 喝能量饮料";
+  P.style.cursor = "pointer";
+  P.innerHTML = '<span>精力 100 / 100</span><progress max="100" value="100"></progress>';
+  P.onclick = () => {
+    refreshEnergyPanel();
+    staminaDialog.showModal();
+  };
   p.append(P);
 }
 // ── M3/B10：每帧路径的 DOM 引用缓存 + 字符串脏检查（原版每帧 querySelector×N + innerHTML 重写）──
@@ -1139,23 +1163,103 @@ const els = {
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const staminaDialog = document.createElement("dialog");
 staminaDialog.id = "stamina-dialog";
-staminaDialog.innerHTML = `<div class="stamina-content"><h2>便利店小憩</h2><p>花 ¥${STAMINA_SNACK_PRICE} 买瓶水歇脚，体力 +${STAMINA_SNACK_GAIN}（体力耗尽时也可在此恢复）</p><button id="stamina-confirm">¥${STAMINA_SNACK_PRICE} · 恢复体力</button><button id="stamina-cancel">继续配送</button></div>`;
+staminaDialog.innerHTML = `<div class="stamina-content"><h2>精力与收工</h2><p class="ld-energy-now">当前精力 <b id="energy-now">0</b> / <span id="energy-max">100</span></p><div class="ld-energy-summary" id="energy-summary"></div><p class="ld-energy-note">精力低于 ${ENERGY_LOW_THRESHOLD} 时，路上事故概率会明显上升。睡觉可以恢复全部精力并进入下一天。</p><button id="stamina-sleep">🛏 睡觉 · 进入下一天</button><button id="stamina-confirm">▶ 看广告 · 精力 +${ENERGY_DRINK_GAIN}</button><button id="stamina-cancel">再跑一会儿</button></div>`;
 document.body.append(staminaDialog);
 staminaDialog.querySelector("#stamina-cancel").onclick = () => staminaDialog.close();
-staminaDialog.querySelector("#stamina-confirm").onclick = () => {
-  if (money < STAMINA_SNACK_PRICE) {
-    return toast("收入不足，买不了这瓶水");
+function refreshEnergyPanel() {
+  const nowEl = staminaDialog.querySelector("#energy-now");
+  const maxEl = staminaDialog.querySelector("#energy-max");
+  const sumEl = staminaDialog.querySelector("#energy-summary");
+  if (nowEl) nowEl.textContent = String(Math.floor(stamina));
+  if (maxEl) maxEl.textContent = String(staminaMax());
+  if (sumEl) {
+    sumEl.innerHTML = `<span>今日送达 <b>${todayDone}</b> 单</span><span>今日收入 <b>¥${todayEarned}</b></span><span>当前第 <b>${gameClock().day}</b> 天</span>`;
   }
-  money -= STAMINA_SNACK_PRICE;
-  stamina = Math.min(staminaMax(), stamina + STAMINA_SNACK_GAIN);
-  if (stamina >= REST_RESUME_STAMINA) {
-    resting = false;
+  const sleepBtn = staminaDialog.querySelector("#stamina-sleep");
+  if (sleepBtn) {
+    sleepBtn.disabled = isTraveling || activeOrders.length > 0 || resting;
+    sleepBtn.textContent = isTraveling || activeOrders.length ? "🛏 完成手头订单后收工" : "🛏 睡觉 · 进入下一天";
   }
+}
+function sleepToNextDay() {
+  if (isTraveling || activeOrders.length > 0) {
+    return toast("先把手头订单送完再收工");
+  }
+  const totalMin = 6 * 60 + Math.floor(gameSec * GAME_MINUTES_PER_SEC);
+  // 下一天的 06:00（游戏时钟以 06:00 为一天起点）
+  const nextDayStart = (Math.floor(totalMin / 1440) + 1) * 1440 + 360;
+  const deltaMin = nextDayStart - totalMin;
+  // 1 秒 = 1 游戏分钟：推进 deltaMin 分钟只需 += deltaMin 秒
+  gameSec += deltaMin;
+  stamina = staminaMax();
+  resting = false;
+  todayGameDay = gameClock().day;
+  todayDone = 0;
+  todayEarned = 0;
+  // 收工结算也把每日任务刷新到新一天
+  dailyDay = "";
+  ensureDailyTasks();
   renderStamina();
   renderAll();
   saveGame();
   staminaDialog.close();
-  toast("小憩片刻，继续出发");
+  toast(`睡了个好觉 · 进入第 ${gameClock().day} 天，精力已满`);
+}
+staminaDialog.querySelector("#stamina-sleep").onclick = () => sleepToNextDay();
+let energyAdWatching = false;
+staminaDialog.querySelector("#stamina-confirm").onclick = async () => {
+  if (energyAdWatching) return;
+  const btn = staminaDialog.querySelector("#stamina-confirm");
+  energyAdWatching = true;
+  btn.disabled = true;
+  const apply = () => {
+    stamina = Math.min(staminaMax(), stamina + ENERGY_DRINK_GAIN);
+    if (stamina >= REST_RESUME_STAMINA) {
+      resting = false;
+    }
+    energyAdWatching = false;
+    btn.disabled = false;
+    btn.textContent = `▶ 看广告 · 精力 +${ENERGY_DRINK_GAIN}`;
+    renderStamina();
+    renderAll();
+    if (staminaDialog.open) refreshEnergyPanel();
+    saveGame();
+    staminaDialog.close();
+    toast(`能量饮料 · 精力 +${ENERGY_DRINK_GAIN}`);
+  };
+  const G = window.LampsGame;
+  const hosted = !!(G && typeof G.showRewardedVideo === "function" && window.parent !== window);
+  if (!hosted) {
+    let left = ENERGY_DRINK_SECONDS;
+    btn.textContent = `广告播放中… ${left}`;
+    const tick = setInterval(() => {
+      left--;
+      if (left > 0) {
+        btn.textContent = `广告播放中… ${left}`;
+        return;
+      }
+      clearInterval(tick);
+      apply();
+    }, 1000);
+    return;
+  }
+  btn.textContent = "广告播放中…";
+  try {
+    const res = await G.showRewardedVideo({ source: "energy_drink" });
+    if (!res || !res.ok) {
+      energyAdWatching = false;
+      btn.disabled = false;
+      btn.textContent = `▶ 看广告 · 精力 +${ENERGY_DRINK_GAIN}`;
+      toast((res && res.message) || "观看视频失败，请重试");
+      return;
+    }
+    apply();
+  } catch (err) {
+    energyAdWatching = false;
+    btn.disabled = false;
+    btn.textContent = `▶ 看广告 · 精力 +${ENERGY_DRINK_GAIN}`;
+    toast("观看视频失败，请重试");
+  }
 };
 function closeDialog(p) {
   p.close();
@@ -1768,6 +1872,9 @@ function buildSaveSnapshot() {
     bgmOn,
     driveMode,
     tutorialDone,
+    todayDone,
+    todayEarned,
+    todayGameDay,
     onboardStage,
     staminaMaxLv,
     staminaEffLv,
@@ -2303,7 +2410,7 @@ let gameSpeed = [1, 2, 3].includes(savedGame.gameSpeed) ? savedGame.gameSpeed : 
 // M6-C/M6-B 决策参数（单一真源，verify/extract 引用同值）
 const SMOOTH_SPEED = 0.85;
 const SMOOTH_BUMP = 1.7;
-// M33：行驶节奏——玩家可随时停/慢/常/快；速度与体力消耗联动，快 = 更费体力更颠。
+// M33：行驶节奏——玩家可随时停/慢/常/快；速度与精力消耗联动，快 = 更费体力更颠。
 const DRIVE_MODES = {
   stop: { label: "停", aria: "停车", speed: 0, stamina: 0 },
   slow: { label: "慢", aria: "慢速", speed: 0.65, stamina: 0.75 },
@@ -2487,7 +2594,7 @@ for (const key of ["stop", "slow", "normal", "fast"]) {
     updateDriveSeg();
     renderStamina();
     flushSave();
-    if (key === "stop") toast("已停车 · 体力不再消耗，但时限仍在走");
+    if (key === "stop") toast("已停车 · 精力不再消耗，但时限仍在走");
   };
   driveSeg.append(b);
 }
@@ -2726,7 +2833,9 @@ let rainUntil = -1;
 let pendingEventCard = null;
 let eventSuppressed = false; // 测试用：阶段1账目核对时关闭随机事件
 function armNextEvent() {
-  nextEventAt = gameSec + 8 + Math.random() * 10;
+  // M35：精力低 → 事件间隔缩短（事故更频繁）
+  const gap = (8 + Math.random() * 10) / (energyLow() ? ENERGY_LOW_EVENT_MULT : 1);
+  nextEventAt = gameSec + gap;
 }
 // M12：路上选择事件改为「暂停时间 + 模态弹窗」——不再在顶部浮卡，玩家必须二选一；
 // 弹窗期间 tickFrame 不推进（时钟/体力/移动全部冻结），9 秒未选按安全选项自动处理。
@@ -2844,10 +2953,12 @@ function forceBumpNow() {
 }
 function rollRoadEvent() {
   const r = Math.random();
-  if (r < 0.28) {
+  // M35：精力 <30 时事故型事件占比提高（施工/下雨概率上移），低精力更容易"出岔子"
+  const accidentBoost = energyLow() ? 0.12 : 0;
+  if (r < 0.28 + accidentBoost) {
     showEventCard("🚧 前方道路施工", "绕行（费时·安全）", detourRoute, "硬闯（省时·必颠一次）", forceBumpNow, detourRoute);
     return "construct";
-  } else if (r < 0.5) {
+  } else if (r < 0.5 + accidentBoost) {
     rainUntil = gameSec + 30;
     toast("🌧 雨势变大：30 秒内颠簸更密更猛，可用加速配额赶时间");
     return "rain";
@@ -2858,7 +2969,7 @@ function rollRoadEvent() {
     return "bump";
   } else if (r < 0.84) {
     stamina = Math.min(staminaMax(), stamina + 10);
-    toast("🔋 店铺让你充了会儿电 · 体力 +10");
+    toast("🔋 店铺让你充了会儿电 · 精力 +10");
     return "charge";
   }
   return "none";
@@ -2920,7 +3031,8 @@ function applyBumps(p) {
   bumpCount++;
   const P = 1 - stabilityPct() / 100 * 0.6;
   const rain = gameSec < rainUntil ? 1.25 : 1;
-  const k = P * Math.pow(VEHICLES[level].kmh / 20, 1.2) * (equipmentLevel >= 2 ? 0.55 : 1) * rain;
+  const energyK = energyLow() ? 1.25 : 1; // M35：低精力颠簸更猛
+  const k = P * Math.pow(VEHICLES[level].kmh / 20, 1.2) * (equipmentLevel >= 2 ? 0.55 : 1) * rain * energyK;
   const b = bumpCount % 2 ? 1 : -1;
   for (const T of allItems()) {
     if (!T.locked || !T.body) {
@@ -3020,7 +3132,7 @@ function renderAll() {
   qs("#rider-art").innerHTML = `${riderArtHtml()}<div class="rider-name">青禾骑手 <span>Lv.${level + 1}</span></div><div class="rider-loadout"><b>${v.name}</b><span>时速 ${v.kmh} km/h · 稳定 ${stabilityPct()}% · ${v.boxes} 箱 · 声誉 ${"★".repeat(reputationStars())}${"☆".repeat(5 - reputationStars())}</span></div><div class="equipment-slots"><span class="${equipmentLevel >= 1 ? "owned" : ""}">${equipmentLevel >= 1 ? "✓" : "◇"} ${EQUIPMENT[0].name}</span><span class="${equipmentLevel >= 2 ? "owned" : ""}">${equipmentLevel >= 2 ? "✓" : "◇"} ${EQUIPMENT[1].name}</span></div>`;
   const next = VEHICLES[level + 1];
   qs("#rider-progress").innerHTML = next ? `<div class="row"><b>${level + 1}/${VEHICLES.length} · 下一站 ${next.name}</b><small>¥${money.toFixed(0)} / ${next.price}</small></div><progress max="${next.price}" value="${money}"></progress><small>速度提升 ${Math.round((next.kmh / v.kmh - 1) * 100)}% · 稳定 ${Math.min(95, 35 + (level + 1) * 2.8 + (equipmentLevel >= 2 ? 15 : 0)).toFixed(0)}% · ${next.boxes} 箱 · 按当前单均 ¥${avgFee} 还需约 ${Math.ceil(Math.max(0, next.price - money) / avgFee)} 单</small>` : "<b>专业骑手 · 座驾已满级</b>";
-  qs("#packing-hint").textContent = isTraveling ? resting ? "体力不足 · 原地恢复中" : "骑手正在路上 · 取餐/装箱/送达全自动" : activeOrders.length ? "自动配送准备中…" : "点「接单大厅」接单 · 其余全自动";
+  qs("#packing-hint").textContent = isTraveling ? resting ? "精力不足 · 原地恢复中" : "骑手正在路上 · 取餐/装箱/送达全自动" : activeOrders.length ? "自动配送准备中…" : "点「接单大厅」接单 · 其余全自动";
   // M8：左上角金币芯片自带 ¥ 图标，这里只放数字
   qs("#money").textContent = `${money.toLocaleString("zh-CN", {
     maximumFractionDigits: 0
@@ -3072,7 +3184,7 @@ function renderAll() {
     const stamina = group.reduce((s, o) => s + staminaCostOfOrder(o), 0);
     const limit = timeLimitSeconds(P) * (inRush() ? RUSH_TIME_MULT : 1) * (P.urgent ? URGENT_TIME_MULT : 1);
     const tags = `${P.urgent ? ' <span class="ld-urgent-tag">🔥加急 +55%</span>' : ""}${P.rush ? ' <span class="ld-rush-tag">高峰+30%</span>' : ""}${bundle ? ' <span class="ld-bundle-tag">拼单 ×2</span>' : ""}`;
-    return `<div class="order${P.urgent ? " urgent" : ""}${bundle ? " bundle" : ""}" data-preview="${P.id}" tabindex="0" role="button" aria-label="接下${bundle ? "拼单" : P.name}的订单"><div class="row"><small>#${String(P.id).padStart(3, "0")} · ${P.food.name} ×${count}${tags}</small><div class="order-cost"><span class="price">¥${fee}</span><span class="ld-fit ${fits ? "" : "ld-fit--no"}">${fits ? "✓ 装得下" : "需更大车辆"}</span><span class="stamina-cost">⚡ 预计耗体力 ${stamina.toFixed(1)}</span></div></div>` +
+    return `<div class="order${P.urgent ? " urgent" : ""}${bundle ? " bundle" : ""}" data-preview="${P.id}" tabindex="0" role="button" aria-label="接下${bundle ? "拼单" : P.name}的订单"><div class="row"><small>#${String(P.id).padStart(3, "0")} · ${P.food.name} ×${count}${tags}</small><div class="order-cost"><span class="price">¥${fee}</span><span class="ld-fit ${fits ? "" : "ld-fit--no"}">${fits ? "✓ 装得下" : "需更大车辆"}</span><span class="stamina-cost">⚡ 预计耗精力 ${stamina.toFixed(1)}</span></div></div>` +
       `<h3>${P.name}${bundle ? " · 两个地址" : ""}</h3><p>取 ${P.name} → 送 ${group.map(o => DESTINATIONS[o.id % 4]).join(" / ")}</p><div class="row"><small>约 ${(group.reduce((s, o) => s + (Math.abs(o.a.x - o.b.x) + Math.abs(o.a.y - o.b.y)) / 300, 0)).toFixed(1)} km · 预计 ${fmtGameSpan(gameMinutesOf(limit))} 时限 · 货值 ¥${value} · ${tiltText(P)}</small><span class="preview-link">${bundle ? "接拼单" : "接单"} →</span></div></div>`;
   }).join("");
   document.querySelectorAll("[data-preview]").forEach(P => {
@@ -3230,6 +3342,7 @@ let suppressRender = false;
 // gameLoop 每真实帧调用 gameSpeed 次——移动/物理/体力/游戏钟/高峰钟同步压缩，玩法不变。
 function tickFrame(P) {
   gameSec += P;
+  syncGameDayRollover(); // M35：跨过 06:00 自动清零当日统计
   const hourNow = gameHour();
   if (hourNow !== lastGameHour) {
     lastGameHour = hourNow;
@@ -3246,8 +3359,8 @@ function tickFrame(P) {
     if (stamina >= REST_RESUME_STAMINA) {
       resting = false;
     }
-  } else if (!isTraveling || (DRIVE_MODES[driveMode] || DRIVE_MODES.normal).speed === 0) {
-    // M33：停车状态下按"原地"恢复体力（时限仍在走，是明确的时间换体力取舍）。
+  } else if ((DRIVE_MODES[driveMode] || DRIVE_MODES.normal).speed === 0) {
+    // M35：精力不再随时间白给——只有"停车原地休息"才小幅恢复（明确的时间换精力）。
     stamina = Math.min(staminaMax(), stamina + STAMINA_REGEN_PER_SEC * P);
   }
   if (gameSec - lastPersistSec >= 1) {
@@ -3303,7 +3416,7 @@ function tickFrame(P) {
     if (stamina <= 0.000001) {
       stamina = 0;
       resting = true;
-      toast("体力耗尽，正在原地休息恢复");
+      toast("精力耗尽，正在原地打盹恢复");
     }
     if (l <= d) {
       riderPos = {
@@ -3449,6 +3562,8 @@ function processArrival(T) {
     money += c;
     done++;
     recordDailyProgress(T.o, c); // M21：每日任务进度（完成/准时/零破损/收入/连击/寿司）
+    todayDone++;
+    todayEarned += Math.max(0, c);
     if (typeof SFX !== "undefined") SFX.coin(); // M26：到账提示音
     tutorialAdvance("settle"); // M34：教程第 3 步完成
     // M27：第三段引导——首次结算后说明收益来源
@@ -3503,7 +3618,7 @@ function gameLoop(p) {
     stamina = 0;
   }
   renderStamina();
-  const statusText = resting && isTraveling ? "体力不足 · 原地恢复" : isTraveling ? activeOrders.some(T => !T.picked) ? "● 前往取餐处" : "● 配送途中" : activeOrders.length ? "准备出发…" : "● 自由接单";
+  const statusText = resting && isTraveling ? "精力不足 · 原地恢复" : isTraveling ? activeOrders.some(T => !T.picked) ? "● 前往取餐处" : "● 配送途中" : activeOrders.length ? "准备出发…" : "● 自由接单";
   if (els.status.textContent !== statusText) {
     els.status.textContent = statusText;
   }
@@ -4135,6 +4250,9 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
     staminaMaxLv,
     staminaEffLv,
     driveMode,
+    todayDone,
+    todayEarned,
+    todayGameDay,
     reputation: reputationStars(),
     reputationFeePct: reputationBonusPct(),
     foodsDelivered: foodsDelivered.slice(),
