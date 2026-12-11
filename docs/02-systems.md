@@ -471,6 +471,12 @@ streak= 准时且原始零损 ? +1 : 0（顺路/退单不计入连击增长）
 - 所有上限钳制改为 `staminaMax()`：恢复、午休/充电、每日拉伸、体力条 max、playtest setStamina；`staminaCostOfOrder` 同步乘 `staminaCostMult()`，大厅预览与真实消耗一致。
 - 存档新增 `staminaMaxLv/staminaEffLv`（v7 加字段不升版本）；快照暴露 `staminaMax/staminaCostPct/staminaMaxLv/staminaEffLv`；测试钩子 `trainStamina(kind)`。
 - **数值边界**：默认 0 级时上限 100、消耗 100%，回放/基线不受影响。
+
+### 11.22 可操作项红点（M31）
+
+- 通用 `setDot(el, on, label)`：给按钮加 `has-dot` 类，CSS `::after` 画右上角红点（带 1.6s 脉冲，尊重 reduced-motion），`data-dot-label` 记录原因。
+- 触发项：顶栏职级 chip（有可领取任务/成就）、`#indemnity`（免责卡 0 张，提示看广告）、`#up`（钱够升级）、`#equipment`（钱够买下一件装备）。
+- 红点只做提醒、不改变任何玩法数值；renderAll / renderDailyUI 内实时刷新。
 ### 11.8 为什么不做成手动驾驶
 
 手动化（见 `m5-manual-drive` 分支）把镜头移向驾驶、门槛陡增、调参无底洞，且偏离本作

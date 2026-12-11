@@ -183,13 +183,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await claimReward();
   const afterTrip = await snap();
 
-  // ── 阶段 1.5：免责卡购买（弹窗路径，双分支：够钱/不够钱都算通过）──
+  // ── 阶段 1.5：免责卡看广告领取（本地预览走 3 秒模拟，+3 张、不扣钱）──
   const moneyBeforeBuy = (await snap()).money;
   const cardsBeforeBuy = (await snap()).indemnityCards;
   await page.evaluate(() => document.querySelector("#indemnity").click());
-  await sleep(120);
-  await page.evaluate(() => document.querySelector("#indemnity-buy").click());
   await sleep(150);
+  await page.evaluate(() => document.querySelector("#indemnity-ad").click());
+  await sleep(3600);
   const afterBuy = await snap();
   await page.evaluate(() => document.querySelector("#dialog-indemnity [data-close]")?.click());
 
@@ -266,10 +266,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     waiveResult.present && totalAfterWaive === (delivered.money - packed.money) + waiveResult.refund);
   expect("M18 after-trip money equals credited net", afterTrip.money === delivered.money + (waiveResult.refund || 0));
   // 购卡双分支：余额≥30 应扣款+加卡；<30 应拒绝（结算赔偿有物理随机性，两种都算通过）
-  const bought = moneyBeforeBuy >= 30
-    ? afterBuy.money === moneyBeforeBuy - 30 && afterBuy.indemnityCards === cardsBeforeBuy + 1
-    : afterBuy.money === moneyBeforeBuy && afterBuy.indemnityCards === cardsBeforeBuy;
-  expect("M10 buy indemnity works (or correctly rejects when poor)", bought);
+  const bought = afterBuy.money === moneyBeforeBuy && afterBuy.indemnityCards === cardsBeforeBuy + 3;
+  expect("M30 ad grants 3 indemnity cards without cost", bought);
   expect("A2: 3 pizza rejected Lv0", fit.pizza3 === false);
   expect("A2: 1 pizza fits Lv0", fit.pizza1 === true);
   expect("A2: 3 sushi rejected Lv0", fit.sushi3 === false);

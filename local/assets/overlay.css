@@ -549,6 +549,34 @@ main > .packing .pickup-flight {
   background: #e6e4d6;
   color: #8a906f;
 }
+/* M31：按钮红点提醒 */
+.has-dot {
+  position: relative;
+}
+.has-dot::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e04a3a;
+  border: 2px solid #fffdf6;
+  box-shadow: 0 1px 4px rgba(160, 40, 20, .45);
+  z-index: 3;
+  pointer-events: none;
+}
+@keyframes dot-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .has-dot::after {
+    animation: dot-pulse 1.6s ease-in-out infinite;
+  }
+}
+
 /* M29：锻炼（体力上限 / 消耗） */
 .ld-train {
   display: flex;

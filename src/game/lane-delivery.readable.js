@@ -769,6 +769,12 @@ function dailyClaim(taskId) {
   toast(`每日任务完成 · +¥${t.reward}`);
   flushSave();
 }
+// M31：按钮红点——可领取/可购买时在按钮右上角显示小红点。
+function setDot(el, on, label) {
+  if (!el) return;
+  el.classList.toggle("has-dot", !!on);
+  el.dataset.dotLabel = on ? (label || "有可领取奖励") : "";
+}
 function renderDailyUI() {
   ensureDailyTasks();
   const ti = riderTitleIndex();
@@ -840,6 +846,8 @@ function renderDailyUI() {
     if (readyCount) parts.push(`${readyCount} 个任务`);
     if (achReady) parts.push(`${achReady} 个成就`);
     noteEl.textContent = parts.length ? `有 ${parts.join("、")}可领取` : "完成任务/成就可领取金币，帮助更快升级载具";
+    // M31：顶栏职级 chip 红点（有可领取任务/成就）
+    setDot(dailyButton, parts.length > 0, `有 ${parts.join("、")}可领取`);
   }
 }
 function claimAchievement(id) {
@@ -2770,9 +2778,13 @@ function renderAll() {
   // 占用百分比并入 #count 唯一写者（renderFrameUI）。
   qs("#up").textContent = next ? `升级为${next.name}　 ¥${next.price}` : "✓ 已达最高运力";
   qs("#equipment").textContent = equipmentLevel < 2 ? `${EQUIPMENT[equipmentLevel].name} · ${EQUIPMENT[equipmentLevel].desc}　¥${EQUIPMENT[equipmentLevel].price}` : "✓ 保温与减震已配齐";
+  // M31：可操作项红点提醒（能升级 / 能买装备 / 缺免责卡）
+  setDot(qs("#up"), !!next && money >= next.price, "现在可以升级载具");
+  setDot(qs("#equipment"), equipmentLevel < 2 && money >= EQUIPMENT[equipmentLevel].price, "现在可以购买装备");
   const indBtn = qs("#indemnity");
   if (indBtn) {
     indBtn.textContent = `🧾 免责卡 ×${indemnityCards}`;
+    setDot(indBtn, indemnityCards === 0, "没有免责卡，可看广告领取");
   }
   // M21：顶栏职级/任务角标（完成数、可领取高亮）
   if (typeof renderDailyUI === "function") {
