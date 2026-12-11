@@ -43,7 +43,7 @@
           "fee": 36,
           "picked": false,
           "locked": false,
-          "remaining": 281
+          "remaining": 150
         }
       ],
       "preview": null,
@@ -71,7 +71,7 @@
           "fee": 36,
           "picked": true,
           "locked": true,
-          "remaining": 196
+          "remaining": 65
         }
       ],
       "preview": null,

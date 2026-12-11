@@ -79,7 +79,7 @@ check("fee premiums", DATA.orderRules.feePremium, [1, 0.85, 1.35, 1.5, 1.15, 1.2
 // ── 公式镜像 ──
 function orderFee(k, n) { return Math.round((20 + k * 5 + (n - 1) * 8) * DATA.orderRules.feePremium[k]); }
 function speedUnitsArc(kmh) { return kmh * DATA.world.worldUnitsPerKm * DATA.speedArcade / 3600; }
-function timeLimit(units, kmh) { return Math.ceil(units / speedUnitsArc(kmh) * 1.2 + 150); }
+function timeLimit(units, kmh) { return Math.ceil(units / speedUnitsArc(kmh) * 1.15 + 25); }
 function lateFactor(min) { return Math.max(0.25, 1 - 0.04 * min); }
 // M19：颠簸间隔 = max(原随速度缩短的公式, 行进 1.2 秒)，高速段不再抖成筛子。
 function bumpInterval(unitsPerSec) { return Math.max(Math.max(30, 90 - unitsPerSec * 4), unitsPerSec * 1.2); }
@@ -137,8 +137,8 @@ check("fee k2 n3 (咖啡溢价)", orderFee(2, 3), Math.round(46 * 1.35));
 ok("risk foods pay more than sealed", orderFee(3, 2) > orderFee(1, 2));
 // M6-A：arcade 提速后典型步行单全程 ~4-5 分钟，时限留足富余但可推理
 // M7：SPEED_ARCADE=16.7 → 步行典型单时限 ≈256s（行程 ≈88s，约原 30%）
-check("timeLimit v0 typical (arcade 16.7)", timeLimit(860, 7), Math.ceil(860 / speedUnitsArc(7) * 1.2 + 150));
-ok("walk first-order deadline within 3-6min", timeLimit(860, 7) >= 180 && timeLimit(860, 7) <= 360);
+check("timeLimit v0 typical (arcade 16.7)", timeLimit(860, 7), Math.ceil(860 / speedUnitsArc(7) * 1.15 + 25));
+ok("walk first-order deadline around 2min (tighter M41)", timeLimit(860, 7) >= 100 && timeLimit(860, 7) <= 180);
 ok("walk first-order drive under 2min", 860 / speedUnitsArc(7) < 120);
 ok("top bike typical drive under 90s", 1100 / speedUnitsArc(45) < 90);
 check("late 0min", lateFactor(0), 1);
@@ -242,6 +242,9 @@ ok("M40 money roll animation", SRC.includes("function setMoneyDisplay(") && SRC.
 ok("M40 reward 再来一单", SRC.includes('id="reward-again"') && SRC.includes("openDialog(\"orders\")"));
 ok("M40 diff labels + map tap recenter + bg pause", SRC.includes("差 ¥${diff}") && SRC.includes("moved < 6") && SRC.includes("autoPausedByVisibility"));
 ok("M40 fee premium matches 8 foods", SRC.includes("FEE_PREMIUM = [1, 0.85, 1.35, 1.5, 1.15, 1.25, 1.1, 1.3]") && SRC.includes("function feePremiumOf("));
+// ── M41 时限收紧 + 事件结果落地 ──
+ok("M41 tighter time limit", SRC.includes("* 1.15 + 25") && !SRC.includes("* 1.2 + 150"));
+ok("M41 event outcomes persist + reroute", SRC.includes("function persistEventOutcome(") && SRC.includes("function rerouteToNewAddress(") && SRC.includes("rerouteToNewAddress(); persistEventOutcome()"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));
@@ -317,14 +320,14 @@ check("baseline initial stamina", BASE.initial.stamina, 100);
 check("baseline initial pos", BASE.initial.pos, { x: 120, y: 90 });
 check("baseline offers", BASE.initialDom.orders.length, 6);
 check("baseline pack aspect", BASE.initialDom.packAspect, "312 / 169");
-check("baseline upgrade text", BASE.initialDom.upgrade, "升级为滑板车　 ¥18");
-check("baseline equipment text", BASE.initialDom.equipment, "保温内胆 · 配送费 +20%　¥40");
+check("baseline upgrade text", BASE.initialDom.upgrade, "升级为滑板车　差 ¥18");
+check("baseline equipment text", BASE.initialDom.equipment, "保温内胆 · 配送费 +20%　差 ¥40");
 check("indemnity cards initial", BASE.initial.indemnityCards, 1);
 check("accepted active count", BASE.accepted.active.length, 1);
 check("accepted travel", BASE.accepted.travel, true);
 check("accepted route legs", BASE.accepted.route.length, 2);
 check("accepted fee matches formula", BASE.accepted.active[0].fee, orderFee(BASE.accepted.active[0].items.length ? kindOf(BASE) : 0, BASE.accepted.active[0].itemCount));
-check("accepted deadline within new formula", BASE.accepted.active[0].remainingSeconds > 0 && BASE.accepted.active[0].remainingSeconds <= timeLimit(340 + 520, 7), true);
+check("accepted deadline within new formula", BASE.accepted.active[0].remainingSeconds > 0 && BASE.accepted.active[0].remainingSeconds <= timeLimit(1400, 7), true);
 check("rider moved", BASE.moving.pos.x > BASE.accepted.pos.x, true);
 // B15（v3 存档）：在途订单与行进状态现在必须被完整恢复，而不是像 v2 一样清空。
 check("reload restored active orders", BASE.reloaded.active.length, BASE.accepted.active.length);

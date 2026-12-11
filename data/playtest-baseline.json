@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-10T07:06:06.970Z",
+    "recordedAt": "2026-12-11T06:06:36.725Z",
     "viewport": {
       "width": 1280,
       "height": 900
@@ -28,30 +28,77 @@
     "stamina": 100,
     "resting": false,
     "indemnityCards": 1,
-    "indemnityBuyCount": 0,
-    "indemnityLeftToday": 3,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
     "bumpCount": 0,
     "streak": 0,
     "gameHour": 6,
-    "rush": false
+    "rush": false,
+    "riderTitle": "实习骑手",
+    "staminaMax": 100,
+    "staminaCostPct": 100,
+    "staminaMaxLv": 0,
+    "staminaEffLv": 0,
+    "driveMode": "normal",
+    "vitality": 100,
+    "todayDone": 0,
+    "todayEarned": 0,
+    "todayGameDay": 1,
+    "reputation": 3,
+    "reputationFeePct": 0,
+    "foodsDelivered": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "urgentDone": 0,
+    "bundleDone": 0,
+    "achCount": 0,
+    "dailyTasks": [
+      {
+        "id": "income",
+        "target": 120,
+        "prog": 0,
+        "reward": 40,
+        "claimed": false
+      },
+      {
+        "id": "streak",
+        "target": 3,
+        "prog": 0,
+        "reward": 60,
+        "claimed": false
+      },
+      {
+        "id": "clean",
+        "target": 3,
+        "prog": 0,
+        "reward": 80,
+        "claimed": false
+      }
+    ],
+    "dailyIncome": 0
   },
   "initialDom": {
-    "money": "0",
+    "money": "",
     "done": "00",
     "progress": "1/41 · 下一站 滑板车¥0 / 18速度提升 29% · 稳定 38% · 1 箱 · 按当前单均 ¥27 还需约 1 单",
-    "upgrade": "升级为滑板车　 ¥18",
-    "equipment": "保温内胆 · 配送费 +20%　¥40",
+    "upgrade": "升级为滑板车　差 ¥18",
+    "equipment": "保温内胆 · 配送费 +20%　差 ¥40",
     "packAspect": "312 / 169",
     "orders": [
-      "#001 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 57.3小林寿司取 小林寿司 → 送 湖畔小区约 1.7 km · 预计 4 小时 16 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
-      "#002 · 招牌便当 ×3¥36✓ 装得下⚡ 预计耗体力 80.0巷口饭堂取 巷口饭堂 → 送 创意园约 1.7 km · 预计 4 小时 58 分 时限 · 货值 ¥96 · 安全倾角 ±25°接单 →",
-      "#003 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 102.7小林寿司取 小林寿司 → 送 梧桐里约 1.7 km · 预计 5 小时 40 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
-      "#004 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 125.3小林寿司取 小林寿司 → 送 青禾公寓约 1.7 km · 预计 6 小时 22 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
-      "#005 · 双杯咖啡 ×1¥41✓ 装得下⚡ 预计耗体力 190.7暖暖咖啡取 暖暖咖啡 → 送 湖畔小区约 3.9 km · 预计 8 小时 23 分 时限 · 货值 ¥26 · 安全倾角 ±15°接单 →",
-      "#006 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 106.7小林寿司取 小林寿司 → 送 创意园约 1.7 km · 预计 5 小时 48 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →"
+      "#002 · 招牌便当 ×3 推荐¥36✓ 装得下⚡ 预计耗体力 36.0巷口饭堂取 巷口饭堂 → 送 创意园全程约 4.0 km · 预计 2 小时 47 分 时限 · 货值 ¥96 · 安全倾角 ±25°接单 →",
+      "#001 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 25.8小林寿司取 小林寿司 → 送 湖畔小区全程约 2.9 km · 预计 2 小时 7 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
+      "#005 · 双杯咖啡 ×1¥41✓ 装得下⚡ 预计耗体力 85.8暖暖咖啡取 暖暖咖啡 → 送 湖畔小区全程约 9.5 km · 预计 6 小时 3 分 时限 · 货值 ¥26 · 安全倾角 ±15°接单 →",
+      "#003 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 46.2小林寿司取 小林寿司 → 送 梧桐里全程约 5.1 km · 预计 3 小时 27 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
+      "#006 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 48.0小林寿司取 小林寿司 → 送 创意园全程约 5.3 km · 预计 3 小时 34 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
+      "#004 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 56.4小林寿司取 小林寿司 → 送 青禾公寓全程约 6.3 km · 预计 4 小时 7 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →"
     ],
     "status": "● 自由接单",
     "packPanelPresent": true
@@ -62,13 +109,29 @@
     "done": 0,
     "active": [
       {
-        "id": 1,
-        "k": 1,
-        "name": "小林寿司",
-        "fee": 21,
+        "id": 2,
+        "k": 0,
+        "name": "巷口饭堂",
+        "fee": 36,
         "picked": false,
-        "itemCount": 1,
+        "itemCount": 3,
         "items": [
+          {
+            "locked": false,
+            "inside": false,
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
+          },
+          {
+            "locked": false,
+            "inside": false,
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
+          },
           {
             "locked": false,
             "inside": false,
@@ -78,64 +141,111 @@
             "maxTilt": 0
           }
         ],
-        "tolerance": 360,
-        "value": 48,
+        "tolerance": 25,
+        "value": 96,
         "maxTilt": 0,
         "compensation": 0,
         "locked": false,
         "dynamic": false,
         "inside": false,
-        "remainingSeconds": 256,
+        "remainingSeconds": 167,
         "lateMin": 0
       }
     ],
     "travel": true,
     "pos": {
-      "x": 122.92249999999999,
+      "x": 123.08518583333323,
       "y": 90
     },
     "heading": 0,
     "route": [
       {
-        "x": 300,
+        "x": 480,
         "y": 90
       },
       {
-        "x": 300,
-        "y": 250
+        "x": 480,
+        "y": 410
       }
     ],
     "previewOrderId": null,
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.80516666666657,
+    "stamina": 99.90744442500002,
     "resting": false,
     "indemnityCards": 1,
-    "indemnityBuyCount": 0,
-    "indemnityLeftToday": 3,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
     "bumpCount": 0,
     "streak": 0,
     "gameHour": 6,
-    "rush": false
+    "rush": false,
+    "riderTitle": "实习骑手",
+    "staminaMax": 100,
+    "staminaCostPct": 100,
+    "staminaMaxLv": 0,
+    "staminaEffLv": 0,
+    "driveMode": "normal",
+    "vitality": 100,
+    "todayDone": 0,
+    "todayEarned": 0,
+    "todayGameDay": 1,
+    "reputation": 3,
+    "reputationFeePct": 0,
+    "foodsDelivered": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "urgentDone": 0,
+    "bundleDone": 0,
+    "achCount": 0,
+    "dailyTasks": [
+      {
+        "id": "income",
+        "target": 120,
+        "prog": 0,
+        "reward": 40,
+        "claimed": false
+      },
+      {
+        "id": "streak",
+        "target": 3,
+        "prog": 0,
+        "reward": 60,
+        "claimed": false
+      },
+      {
+        "id": "clean",
+        "target": 3,
+        "prog": 0,
+        "reward": 80,
+        "claimed": false
+      }
+    ],
+    "dailyIncome": 0
   },
   "acceptedDom": {
-    "money": "0",
+    "money": "",
     "done": "00",
-    "progress": "1/41 · 下一站 滑板车¥0 / 18速度提升 29% · 稳定 38% · 1 箱 · 按当前单均 ¥27 还需约 1 单",
-    "upgrade": "升级为滑板车　 ¥18",
-    "equipment": "保温内胆 · 配送费 +20%　¥40",
+    "progress": "1/41 · 下一站 滑板车¥0 / 18速度提升 29% · 稳定 38% · 1 箱 · 按当前单均 ¥24 还需约 1 单",
+    "upgrade": "升级为滑板车　差 ¥18",
+    "equipment": "保温内胆 · 配送费 +20%　差 ¥40",
     "packAspect": "312 / 169",
     "orders": [
-      "#002 · 招牌便当 ×3¥36需更大车辆⚡ 预计耗体力 80.0巷口饭堂取 巷口饭堂 → 送 创意园约 1.7 km · 预计 4 小时 58 分 时限 · 货值 ¥96 · 安全倾角 ±25°接单 →",
-      "#003 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 102.7小林寿司取 小林寿司 → 送 梧桐里约 1.7 km · 预计 5 小时 40 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
-      "#004 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 125.3小林寿司取 小林寿司 → 送 青禾公寓约 1.7 km · 预计 6 小时 22 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
-      "#005 · 双杯咖啡 ×1¥41✓ 装得下⚡ 预计耗体力 190.7暖暖咖啡取 暖暖咖啡 → 送 湖畔小区约 3.9 km · 预计 8 小时 23 分 时限 · 货值 ¥26 · 安全倾角 ±15°接单 →",
-      "#006 · 寿司拼盘 ×1¥21✓ 装得下⚡ 预计耗体力 106.7小林寿司取 小林寿司 → 送 创意园约 1.7 km · 预计 5 小时 48 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
-      "#007 · 招牌便当 ×1¥20✓ 装得下⚡ 预计耗体力 189.3巷口饭堂取 巷口饭堂 → 送 梧桐里约 4.7 km · 预计 8 小时 20 分 时限 · 货值 ¥32 · 安全倾角 ±25°接单 →"
+      "#007 · 招牌便当 ×1 推荐¥20✓ 装得下⚡ 预计耗体力 85.2巷口饭堂取 巷口饭堂 → 送 梧桐里全程约 9.5 km · 预计 6 小时 1 分 时限 · 货值 ¥32 · 安全倾角 ±25°接单 →",
+      "#001 · 寿司拼盘 ×1¥21需更大车辆⚡ 预计耗体力 25.8小林寿司取 小林寿司 → 送 湖畔小区全程约 2.9 km · 预计 2 小时 7 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
+      "#005 · 双杯咖啡 ×1¥41需更大车辆⚡ 预计耗体力 85.8暖暖咖啡取 暖暖咖啡 → 送 湖畔小区全程约 9.5 km · 预计 6 小时 3 分 时限 · 货值 ¥26 · 安全倾角 ±15°接单 →",
+      "#003 · 寿司拼盘 ×1¥21需更大车辆⚡ 预计耗体力 46.2小林寿司取 小林寿司 → 送 梧桐里全程约 5.1 km · 预计 3 小时 27 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
+      "#006 · 寿司拼盘 ×1¥21需更大车辆⚡ 预计耗体力 48.0小林寿司取 小林寿司 → 送 创意园全程约 5.3 km · 预计 3 小时 34 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →",
+      "#004 · 寿司拼盘 ×1¥21需更大车辆⚡ 预计耗体力 56.4小林寿司取 小林寿司 → 送 青禾公寓全程约 6.3 km · 预计 4 小时 7 分 时限 · 货值 ¥48 · 密封 · 可任意旋转接单 →"
     ],
     "status": "● 前往取餐处",
     "packPanelPresent": true
@@ -146,13 +256,29 @@
     "done": 0,
     "active": [
       {
-        "id": 1,
-        "k": 1,
-        "name": "小林寿司",
-        "fee": 21,
+        "id": 2,
+        "k": 0,
+        "name": "巷口饭堂",
+        "fee": 36,
         "picked": false,
-        "itemCount": 1,
+        "itemCount": 3,
         "items": [
+          {
+            "locked": false,
+            "inside": false,
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
+          },
+          {
+            "locked": false,
+            "inside": false,
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
+          },
           {
             "locked": false,
             "inside": false,
@@ -162,49 +288,96 @@
             "maxTilt": 0
           }
         ],
-        "tolerance": 360,
-        "value": 48,
+        "tolerance": 25,
+        "value": 96,
         "maxTilt": 0,
         "compensation": 0,
         "locked": false,
         "dynamic": false,
         "inside": false,
-        "remainingSeconds": 255,
+        "remainingSeconds": 166,
         "lateMin": 0
       }
     ],
     "travel": true,
     "pos": {
-      "x": 136.722545,
+      "x": 136.72351916666653,
       "y": 90
     },
     "heading": 0,
     "route": [
       {
-        "x": 300,
+        "x": 480,
         "y": 90
       },
       {
-        "x": 300,
-        "y": 250
+        "x": 480,
+        "y": 410
       }
     ],
     "previewOrderId": null,
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 98.88516366666617,
+    "stamina": 99.49829442500017,
     "resting": false,
     "indemnityCards": 1,
-    "indemnityBuyCount": 0,
-    "indemnityLeftToday": 3,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
     "bumpCount": 0,
     "streak": 0,
     "gameHour": 6,
-    "rush": false
+    "rush": false,
+    "riderTitle": "实习骑手",
+    "staminaMax": 100,
+    "staminaCostPct": 100,
+    "staminaMaxLv": 0,
+    "staminaEffLv": 0,
+    "driveMode": "normal",
+    "vitality": 100,
+    "todayDone": 0,
+    "todayEarned": 0,
+    "todayGameDay": 1,
+    "reputation": 3,
+    "reputationFeePct": 0,
+    "foodsDelivered": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "urgentDone": 0,
+    "bundleDone": 0,
+    "achCount": 0,
+    "dailyTasks": [
+      {
+        "id": "income",
+        "target": 120,
+        "prog": 0,
+        "reward": 40,
+        "claimed": false
+      },
+      {
+        "id": "streak",
+        "target": 3,
+        "prog": 0,
+        "reward": 60,
+        "claimed": false
+      },
+      {
+        "id": "clean",
+        "target": 3,
+        "prog": 0,
+        "reward": 80,
+        "claimed": false
+      }
+    ],
+    "dailyIncome": 0
   },
   "sped": {
     "money": 0,
@@ -212,13 +385,29 @@
     "done": 0,
     "active": [
       {
-        "id": 1,
-        "k": 1,
-        "name": "小林寿司",
-        "fee": 21,
+        "id": 2,
+        "k": 0,
+        "name": "巷口饭堂",
+        "fee": 36,
         "picked": false,
-        "itemCount": 1,
+        "itemCount": 3,
         "items": [
+          {
+            "locked": false,
+            "inside": false,
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
+          },
+          {
+            "locked": false,
+            "inside": false,
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
+          },
           {
             "locked": false,
             "inside": false,
@@ -228,49 +417,96 @@
             "maxTilt": 0
           }
         ],
-        "tolerance": 360,
-        "value": 48,
+        "tolerance": 25,
+        "value": 96,
         "maxTilt": 0,
         "compensation": 0,
         "locked": false,
         "dynamic": false,
         "inside": false,
-        "remainingSeconds": 254,
+        "remainingSeconds": 165,
         "lateMin": 0
       }
     ],
     "travel": true,
     "pos": {
-      "x": 145.4900450000003,
+      "x": 145.4880966666667,
       "y": 90
     },
     "heading": 0,
     "route": [
       {
-        "x": 300,
+        "x": 480,
         "y": 90
       },
       {
-        "x": 300,
-        "y": 250
+        "x": 480,
+        "y": 410
       }
     ],
     "previewOrderId": null,
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 98.30066366666587,
+    "stamina": 99.23535710000021,
     "resting": false,
     "indemnityCards": 1,
-    "indemnityBuyCount": 0,
-    "indemnityLeftToday": 3,
     "gameSpeed": 3,
     "mapZoom": 1,
     "tripMode": "fast",
     "bumpCount": 0,
     "streak": 0,
     "gameHour": 6,
-    "rush": false
+    "rush": false,
+    "riderTitle": "实习骑手",
+    "staminaMax": 100,
+    "staminaCostPct": 100,
+    "staminaMaxLv": 0,
+    "staminaEffLv": 0,
+    "driveMode": "normal",
+    "vitality": 100,
+    "todayDone": 0,
+    "todayEarned": 0,
+    "todayGameDay": 1,
+    "reputation": 3,
+    "reputationFeePct": 0,
+    "foodsDelivered": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "urgentDone": 0,
+    "bundleDone": 0,
+    "achCount": 0,
+    "dailyTasks": [
+      {
+        "id": "income",
+        "target": 120,
+        "prog": 0,
+        "reward": 40,
+        "claimed": false
+      },
+      {
+        "id": "streak",
+        "target": 3,
+        "prog": 0,
+        "reward": 60,
+        "claimed": false
+      },
+      {
+        "id": "clean",
+        "target": 3,
+        "prog": 0,
+        "reward": 80,
+        "claimed": false
+      }
+    ],
+    "dailyIncome": 0
   },
   "reloaded": {
     "money": 0,
@@ -278,13 +514,29 @@
     "done": 0,
     "active": [
       {
-        "id": 1,
-        "k": 1,
-        "name": "小林寿司",
-        "fee": 21,
+        "id": 2,
+        "k": 0,
+        "name": "巷口饭堂",
+        "fee": 36,
         "picked": false,
-        "itemCount": 1,
+        "itemCount": 3,
         "items": [
+          {
+            "locked": false,
+            "inside": false,
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
+          },
+          {
+            "locked": false,
+            "inside": false,
+            "pos": null,
+            "angle": null,
+            "isStatic": null,
+            "maxTilt": 0
+          },
           {
             "locked": false,
             "inside": false,
@@ -294,48 +546,95 @@
             "maxTilt": 0
           }
         ],
-        "tolerance": 360,
-        "value": 48,
+        "tolerance": 25,
+        "value": 96,
         "maxTilt": 0,
         "compensation": 0,
         "locked": false,
         "dynamic": false,
         "inside": false,
-        "remainingSeconds": 247,
+        "remainingSeconds": 159,
         "lateMin": 0
       }
     ],
     "travel": true,
     "pos": {
-      "x": 162.2778591666672,
+      "x": 160.68899333356597,
       "y": 90
     },
     "heading": 0,
     "route": [
       {
-        "x": 300,
+        "x": 480,
         "y": 90
       },
       {
-        "x": 300,
-        "y": 250
+        "x": 480,
+        "y": 410
       }
     ],
     "previewOrderId": null,
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 97.1814760555543,
+    "stamina": 98.77933019999331,
     "resting": false,
     "indemnityCards": 1,
-    "indemnityBuyCount": 0,
-    "indemnityLeftToday": 3,
     "gameSpeed": 1,
     "mapZoom": 1,
     "tripMode": "fast",
     "bumpCount": 0,
     "streak": 0,
     "gameHour": 6,
-    "rush": false
+    "rush": false,
+    "riderTitle": "实习骑手",
+    "staminaMax": 100,
+    "staminaCostPct": 100,
+    "staminaMaxLv": 0,
+    "staminaEffLv": 0,
+    "driveMode": "normal",
+    "vitality": 100,
+    "todayDone": 0,
+    "todayEarned": 0,
+    "todayGameDay": 1,
+    "reputation": 3,
+    "reputationFeePct": 0,
+    "foodsDelivered": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "urgentDone": 0,
+    "bundleDone": 0,
+    "achCount": 0,
+    "dailyTasks": [
+      {
+        "id": "income",
+        "target": 120,
+        "prog": 0,
+        "reward": 40,
+        "claimed": false
+      },
+      {
+        "id": "streak",
+        "target": 3,
+        "prog": 0,
+        "reward": 60,
+        "claimed": false
+      },
+      {
+        "id": "clean",
+        "target": 3,
+        "prog": 0,
+        "reward": 80,
+        "claimed": false
+      }
+    ],
+    "dailyIncome": 0
   }
 }

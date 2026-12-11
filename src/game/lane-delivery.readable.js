@@ -2431,9 +2431,10 @@ function staminaCostOfOrder(p) {
 }
 function timeLimitSeconds(p) {
   const P = (b, T) => Math.abs(b.x - T.x) + Math.abs(b.y - T.y);
-  // M2（A5）：宽限系数 1.5→1.2、固定余量 180→150 秒——配合提速后早期单程约 12-15 分钟，
-  // 时限仍留有可推理的富余（≈20% 路程 + 2.5 分钟），超时惩罚真实但可规划（A3）。
-  return Math.ceil((P(riderPos, p.a) + P(p.a, p.b)) / speedUnitsPerSec() * 1.2 + 150);
+  // M41：时限原来「×1.2 + 150 秒」，而 1 实际秒 = 1 游戏分钟，固定 150 秒 = 2.5 小时，
+  // 导致几乎所有单都显示 3 小时上下、超时毫无压力。现改为「路程时间 ×1.15 + 25 秒」
+  // （约 20 分钟固定余量），步行 1.7km 约 1 小时 25 分，高速车约 35 分钟，超时才真正可感知。
+  return Math.ceil((P(riderPos, p.a) + P(p.a, p.b)) / speedUnitsPerSec() * 1.15 + 25);
 }
 function packedVolume() {
   return allItems().reduce((acc, item) => acc + item.food.w * item.food.h, 0);
@@ -3046,10 +3047,16 @@ function forceBumpNow() {
   toast("🚧 硬闯颠簸段，注意货物倾倒！");
 }
 // M36：事件随机化辅助
+// M41：事件结果必须真正落地——立即刷新 UI 并存档（否则刷新页面后效果丢失）。
+function persistEventOutcome() {
+  renderStamina();
+  renderAll();
+  flushSave();
+}
 function eventTimeCost(sec) {
   gameSec += sec;
   syncGameDayRollover();
-  renderStamina();
+  persistEventOutcome();
 }
 function eventExtendDeadline(sec) {
   for (const o of activeOrders) {
@@ -3061,7 +3068,28 @@ function eventExtendDeadline(sec) {
 }
 function eventEnergy(amount) {
   stamina = Math.max(0, Math.min(staminaMax(), stamina + amount));
-  renderStamina();
+  persistEventOutcome();
+}
+// 真·改地址：换一个送达点，并把当前路线尾段改到新地址（不是只加钱）
+function rerouteToNewAddress() {
+  const o = activeOrders.find((x) => x.picked) || activeOrders[0];
+  if (!o) return;
+  const oldB = { x: o.b.x, y: o.b.y };
+  o.b = {
+    x: 120 + ((o.id + 5) % 9) * 180,
+    y: 90 + ((o.id + 3) % 6) * 160
+  };
+  if (o.b.x === oldB.x && o.b.y === oldB.y) {
+    o.b.x = Math.min(1590, o.b.x + 360);
+  }
+  const idx = route.findIndex((w) => !w.pick && w.x === oldB.x && w.y === oldB.y);
+  if (idx >= 0) {
+    const from = idx > 0 ? { x: route[idx - 1].x, y: route[idx - 1].y } : { x: riderPos.x, y: riderPos.y };
+    route = route.slice(0, idx).concat(legPoints(from, { ...o.b, pick: false, o }));
+  } else if (isTraveling) {
+    // 旧地址不在剩余路线里（可能刚出发）——从当前位置补一段到新地址
+    route = route.concat(legPoints(route.length ? { x: route[route.length - 1].x, y: route[route.length - 1].y } : { x: riderPos.x, y: riderPos.y }, { ...o.b, pick: false, o }));
+  }
 }
 // M36：丰富事件池——带取舍的 4 个新事件 + 原有施工/下雨/捎带/充电，加权抽取。
 function rollRoadEvent() {
@@ -3124,10 +3152,10 @@ function rollRoadEvent() {
     showEventCard(
       "📱 顾客改了地址",
       "改送新地址（+¥15）",
-      () => { money += 15; eventExtendDeadline(60); renderAll(); toast("📱 改送新地址 · 补偿 ¥15，时限 +1 分钟"); },
+      () => { money += 15; eventExtendDeadline(60); rerouteToNewAddress(); persistEventOutcome(); toast("📱 已改送新地址 · 补偿 ¥15，路线已更新"); },
       "协商取消（−¥6）",
-      () => { money = Math.max(0, money - 6); eventTimeCost(30); renderAll(); toast("📱 协商取消 · 补偿 ¥6 给顾客"); },
-      () => { money += 15; eventExtendDeadline(60); renderAll(); toast("📱 超时未选，默认按新地址配送"); }
+      () => { money = Math.max(0, money - 6); eventTimeCost(30); toast("📱 协商取消 · 补偿 ¥6 给顾客"); },
+      () => { money += 15; eventExtendDeadline(60); rerouteToNewAddress(); persistEventOutcome(); toast("📱 超时未选，默认改送新地址"); }
     );
     return "address";
   }
@@ -3137,7 +3165,7 @@ function rollRoadEvent() {
       "等红灯（约 45 秒）",
       () => { eventTimeCost(45); toast("🚦 老实等红灯，安全通过"); },
       "抢行（罚 ¥10）",
-      () => { money = Math.max(0, money - 10); forceBumpNow(); renderAll(); toast("🚦 抢行被罚 ¥10，还被路颠了一下"); },
+      () => { money = Math.max(0, money - 10); forceBumpNow(); persistEventOutcome(); toast("🚦 抢行被罚 ¥10，还被路颠了一下"); },
       () => { eventTimeCost(45); toast("🚦 超时未选，默认等红灯"); }
     );
     return "traffic";
@@ -3145,11 +3173,11 @@ function rollRoadEvent() {
   // peer：同行求助，帮一把换来口碑/小费
   showEventCard(
     "🤝 同行求助",
-    "帮他捎一程（+¥6·精力 −5）",
-    () => { money += 6; eventEnergy(-5); renderAll(); toast("🤝 帮同行捎了一程 · +¥6"); },
+    "帮他捎一程（+¥6·体力 −5）",
+    () => { money += 6; eventEnergy(-5); toast("🤝 帮同行捎了一程 · +¥6"); },
     "婉拒（保持自己的节奏）",
-    () => { toast("🤝 你婉拒了同行，专心跑单"); },
-    () => { toast("🤝 超时未选，继续赶路"); }
+    () => { persistEventOutcome(); toast("🤝 你婉拒了同行，专心跑单"); },
+    () => { persistEventOutcome(); toast("🤝 超时未选，继续赶路"); }
   );
   return "peer";
 }
