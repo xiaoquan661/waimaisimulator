@@ -210,6 +210,6 @@ M7 起 gameLoop 拆为 `tickFrame(P)`（单逻辑帧全部状态推进）+ 外�
   到店 `processArrival` 出餐后 `autoPackOrder()` 按箱位货架式落位并直接锁定，随后 `dispatchNext()`
   固定以 `"fast"` 自动出发；结算/路线走完由 `finishRoute → dispatchNext` 继续调度，全程无需玩家操作。
   选路卡 `askRouteMode` 保留为遗留函数但不再进入日常流程；送达卡系统整体删除。
-  新增免责卡：`indemnityCards`（初始 1，¥30 可购，每日限购 3 张：`indemnityBuyDay/indemnityBuyCount`）；
+新增免责卡：`indemnityCards`（初始 1 张；M30 起改为看激励视频获得，每次 +3 张、不限次数）；
   M18 起取消途中使用与 `tripIndemnity`，改为在**每次结算奖励弹窗**里点「可使用」抵扣本单超时扣款与撒漏赔偿（`order.indemnity` 标记）。
   `main` 不再含骑手面板（并入 `#dialog-growth`）；底部三按钮 = 接单大厅 / 升级装备 / 免责卡。

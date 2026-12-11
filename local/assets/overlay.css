@@ -778,12 +778,12 @@ main > .packing .pickup-flight {
   opacity: .55;
   cursor: default;
 }
-#indemnity-buy {
+#indemnity-ad {
   border: 2px dashed #7b9b6d;
   background: #eef5e6;
   color: #2c5d50;
 }
-#indemnity-buy:disabled {
+#indemnity-ad:disabled {
   opacity: .55;
   cursor: default;
 }

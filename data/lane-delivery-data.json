@@ -763,7 +763,7 @@
       "trigger": "on-time and maxTilt < tolerance*0.5"
     },
     "cards": {
-      "price": 30,
+      "perAd": 3,
       "initial": 1,
       "effect": "配送途中使用：本程超时扣款与撒漏赔偿全免（连击/小费规则不变）"
     },

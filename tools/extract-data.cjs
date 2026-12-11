@@ -25,7 +25,7 @@ const wanted = new Set([
   "REST_RESUME_STAMINA",
   "STAMINA_SNACK_PRICE",
   "STAMINA_SNACK_GAIN",
-  "INDEMNITY_PRICE",
+  "INDEMNITY_PER_AD",
   "FEED_WEIGHT",
   "FEED_UNLOCK",
   "FEE_PREMIUM",
@@ -167,7 +167,7 @@ const data = {
       trigger: "on-time and maxTilt < tolerance*0.5"
     },
     cards: {
-      price: raw.INDEMNITY_PRICE,
+      perAd: raw.INDEMNITY_PER_AD,
       initial: 1,
       effect: "配送途中使用：本程超时扣款与撒漏赔偿全免（连击/小费规则不变）"
     },
