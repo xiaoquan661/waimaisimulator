@@ -2,7 +2,7 @@
   "meta": {
     "url": "http://127.0.0.1:4317/local/index.html",
     "seed": 20261209,
-    "recordedAt": "2026-12-11T01:48:37.768Z",
+    "recordedAt": "2026-12-11T02:14:54.948Z",
     "milestone": "M18"
   },
   "failures": [],
@@ -71,7 +71,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 99.81166111111104,
+    "stamina": 99.81166111111102,
     "resting": false,
     "indemnityCards": 1,
     "gameSpeed": 1,
@@ -89,6 +89,9 @@
     "reputation": 3,
     "reputationFeePct": 0,
     "foodsDelivered": [
+      0,
+      0,
+      0,
       0,
       0,
       0,
@@ -179,7 +182,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 77.33333333332493,
+    "stamina": 77.33333333332497,
     "resting": false,
     "indemnityCards": 1,
     "gameSpeed": 1,
@@ -197,6 +200,9 @@
     "reputation": 3,
     "reputationFeePct": 0,
     "foodsDelivered": [
+      0,
+      0,
+      0,
       0,
       0,
       0,
@@ -247,7 +253,7 @@
     "rewardVisible": true,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.666666666663076,
+    "stamina": 42.666666666663126,
     "resting": false,
     "indemnityCards": 1,
     "gameSpeed": 1,
@@ -267,6 +273,9 @@
     "foodsDelivered": [
       0,
       1,
+      0,
+      0,
+      0,
       0,
       0,
       0
@@ -320,7 +329,7 @@
     "rewardVisible": false,
     "stability": 35,
     "speedKmh": 7,
-    "stamina": 42.87994666666089,
+    "stamina": 42.88232166666452,
     "resting": false,
     "indemnityCards": 3,
     "gameSpeed": 1,
@@ -340,6 +349,9 @@
     "foodsDelivered": [
       0,
       1,
+      0,
+      0,
+      0,
       0,
       0,
       0
@@ -397,7 +409,7 @@
         "rewardVisible": true,
         "stability": 35,
         "speedKmh": 7,
-        "stamina": 42.666666666663076,
+        "stamina": 42.666666666663126,
         "resting": false,
         "indemnityCards": 1,
         "gameSpeed": 1,
@@ -417,6 +429,9 @@
         "foodsDelivered": [
           0,
           1,
+          0,
+          0,
+          0,
           0,
           0,
           0
@@ -465,7 +480,7 @@
         "rewardVisible": true,
         "stability": 35,
         "speedKmh": 7,
-        "stamina": 42.666666666663076,
+        "stamina": 42.666666666663126,
         "resting": false,
         "indemnityCards": 0,
         "gameSpeed": 1,
@@ -485,6 +500,9 @@
         "foodsDelivered": [
           0,
           1,
+          0,
+          0,
+          0,
           0,
           0,
           0

@@ -206,11 +206,12 @@ level = Math.max(0, Math.min(VEHICLES.length - 1, level));
   }
 }
 autoDispatch = !!savedGame.autoDispatch;
-const SHOPS = ["巷口饭堂", "小林寿司", "暖暖咖啡", "意面研究所", "一颗披萨"];
+// M32：餐品扩到 8 种（新增炸鸡桶/甜品盒/花束），图鉴与"菜单全收集"自动跟随 FOODS.length。
+const SHOPS = ["巷口饭堂", "小林寿司", "暖暖咖啡", "意面研究所", "一颗披萨", "香酥炸鸡", "甜度研究所", "花间集"];
 const DESTINATIONS = ["青禾公寓", "湖畔小区", "创意园", "梧桐里"];
-const FOOD_LABELS = ["便当", "寿司", "咖啡", "汤面", "披萨"];
+const FOOD_LABELS = ["便当", "寿司", "咖啡", "汤面", "披萨", "炸鸡", "甜品", "花束"];
 // 具名餐品表：货值/安全倾角并入本表，删除 createOrder 里重复声明的两遍魔法数组。
-const FOODS = [{ name: "招牌便当", w: 108, h: 67.5, color: "#dfa36c", value: 32, tolerance: 25 }, { name: "寿司拼盘", w: 142.5, h: 54, color: "#8cb79b", value: 48, tolerance: 360 }, { name: "双杯咖啡", w: 67.5, h: 96, color: "#d0a981", value: 26, tolerance: 15 }, { name: "热汤面", w: 90, h: 90, color: "#edb74d", value: 35, tolerance: 10 }, { name: "家庭披萨", w: 150, h: 97.5, color: "#d98c68", value: 68, tolerance: 45 }];
+const FOODS = [{ name: "招牌便当", w: 108, h: 67.5, color: "#dfa36c", value: 32, tolerance: 25 }, { name: "寿司拼盘", w: 142.5, h: 54, color: "#8cb79b", value: 48, tolerance: 360 }, { name: "双杯咖啡", w: 67.5, h: 96, color: "#d0a981", value: 26, tolerance: 15 }, { name: "热汤面", w: 90, h: 90, color: "#edb74d", value: 35, tolerance: 10 }, { name: "家庭披萨", w: 150, h: 97.5, color: "#d98c68", value: 68, tolerance: 45 }, { name: "炸鸡桶", w: 115, h: 115, color: "#c9854f", value: 58, tolerance: 35 }, { name: "甜品盒", w: 96, h: 78, color: "#d9a7bd", value: 40, tolerance: 60 }, { name: "鲜花花束", w: 72, h: 120, color: "#c06c86", value: 55, tolerance: 20 }];
 // 装备表（原 ¥45/¥90 在 L691/L733 双处硬编码，收敛于此）。
 // M2：内胆 ¥45→40；减震 ¥90→120 且语义升级（A7：不再是"免疫器"，是高速下的减速保险）。
 const EQUIPMENT = [{ id: "thermal", name: "保温内胆", desc: "配送费 +20%", price: 40 }, { id: "suspension", name: "减震支架", desc: "稳定性 +15 · 颠簸冲量 −45%", price: 120 }];
@@ -376,12 +377,74 @@ const SFX = {
   },
   accept: () => { sfxTone({ f: 520, to: 700, dur: 0.08, type: "triangle", vol: 0.18 }); haptic(10); }
 };
+// ── M32：背景音乐（WebAudio 合成五声音阶循环，无外部音频文件，音量很低不抢音效）──
+const BGM_NOTES = [261.63, 293.66, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66];
+let bgmOn = savedGame.bgmOn !== false;
+let bgmTimer = null;
+let bgmStep = 0;
+let bgmWanted = false;
+function bgmTick() {
+  if (!bgmWanted || !sfxOn || !bgmOn) return;
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  try {
+    if (ctx.state === "suspended") return; // 未解锁时静默等待，下一次 tick 再试
+    const t0 = ctx.currentTime + 0.05;
+    const f = BGM_NOTES[bgmStep % BGM_NOTES.length] / (bgmStep % 16 >= 8 ? 2 : 1);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(f, t0);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.035, t0 + 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.75);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.8);
+    // 每 4 拍补一个低音根音，避免单旋律太空
+    if (bgmStep % 4 === 0) {
+      const bass = ctx.createOscillator();
+      const bg = ctx.createGain();
+      bass.type = "triangle";
+      bass.frequency.setValueAtTime(130.81, t0);
+      bg.gain.setValueAtTime(0.0001, t0);
+      bg.gain.exponentialRampToValueAtTime(0.02, t0 + 0.15);
+      bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.1);
+      bass.connect(bg).connect(ctx.destination);
+      bass.start(t0);
+      bass.stop(t0 + 1.15);
+    }
+    bgmStep++;
+  } catch (err) {}
+}
+function setBgm(on) {
+  bgmWanted = !!on;
+  if (bgmWanted) {
+    if (!bgmTimer) bgmTimer = setInterval(bgmTick, 780);
+    bgmTick();
+  } else if (bgmTimer) {
+    clearInterval(bgmTimer);
+    bgmTimer = null;
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  } else if (bgmWanted && sfxOn && !bgmTimer) {
+    bgmTimer = setInterval(bgmTick, 780);
+  }
+});
 // 首次任意点击/触摸解锁音频（自动播放策略）。pointerdown/keydown 覆盖桌面与多数移动端，
 // touchstart 兜底老 WebView；两个都挂但只创建一次 context。
 ["pointerdown", "keydown", "touchstart"].forEach((ev) => {
   window.addEventListener(ev, () => {
     const ctx = ensureAudio();
     if (ctx && ctx.state === "suspended") void ctx.resume();
+    // M32：解锁后启动背景音乐（默认开启，独立开关控制）
+    if (sfxOn && bgmOn) setBgm(true);
   }, { once: true, passive: true });
 });
 // M9：到店后装箱面板常驻可见，只需滚到它并高亮提醒
@@ -547,7 +610,7 @@ const ACHIEVEMENTS = [
   { id: "d10", name: "跑腿熟练", desc: "累计送达 10 单", reward: 50, check: () => done >= 10 },
   { id: "d50", name: "街区名人", desc: "累计送达 50 单", reward: 150, check: () => done >= 50 },
   { id: "d200", name: "单王之路", desc: "累计送达 200 单", reward: 400, check: () => done >= 200 },
-  { id: "menu", name: "菜单全收集", desc: "5 种餐品各送达至少 1 单", reward: 120, check: () => foodsDelivered.every(n => n >= 1) },
+  { id: "menu", name: "菜单全收集", desc: `${FOODS.length} 种餐品各送达至少 1 单`, reward: 120, check: () => foodsDelivered.every(n => n >= 1) },
   { id: "sushi10", name: "寿司专送", desc: "寿司订单累计 10 单", reward: 60, check: () => (foodsDelivered[1] || 0) >= 10 },
   { id: "v10", name: "鸟枪换炮", desc: "载具升到 Lv10", reward: 80, check: () => level >= 9 },
   { id: "v41", name: "终极超跑", desc: "载具升到满级 Lv41", reward: 1000, check: () => level >= VEHICLES.length - 1 },
@@ -724,7 +787,7 @@ document.querySelector("header").insertBefore(dailyButton, document.querySelecto
 const dailyDialog = document.createElement("dialog");
 dailyDialog.id = "dialog-daily";
 dailyDialog.setAttribute("aria-label", "骑手职级与每日任务");
-dailyDialog.innerHTML = `<div class="dialog-head"><h2>骑手档案 · 任务/成就</h2><button aria-label="关闭骑手档案" data-close>✕</button></div><div class="ld-daily-content"><div class="ld-daily-title" id="daily-title"></div><div class="ld-daily-ladder" id="daily-ladder"></div><div class="ld-daily-sub">今日任务 · 每日 0 点刷新</div><div class="ld-daily-list" id="daily-list"></div><div class="ld-daily-sub">餐品图鉴 · 累计送达</div><div class="ld-collection" id="dish-collection"></div><div class="ld-daily-sub">成就 · 达成后领取奖励</div><div class="ld-ach-list" id="ach-list"></div><div class="ld-sfx-row"><span>音效与震动</span><button id="sfx-toggle" aria-pressed="true">开</button></div><small class="ld-daily-note" id="daily-note"></small></div>`;
+dailyDialog.innerHTML = `<div class="dialog-head"><h2>骑手档案 · 任务/成就</h2><button aria-label="关闭骑手档案" data-close>✕</button></div><div class="ld-daily-content"><div class="ld-daily-title" id="daily-title"></div><div class="ld-daily-ladder" id="daily-ladder"></div><div class="ld-daily-sub">今日任务 · 每日 0 点刷新</div><div class="ld-daily-list" id="daily-list"></div><div class="ld-daily-sub">餐品图鉴 · 累计送达</div><div class="ld-collection" id="dish-collection"></div><div class="ld-daily-sub">成就 · 达成后领取奖励 <button id="daily-claim-all" class="ld-claim-all" type="button">一键领取</button></div><div class="ld-ach-list" id="ach-list"></div><div class="ld-sfx-row"><span>音效与震动</span><button id="sfx-toggle" aria-pressed="true">开</button></div><div class="ld-sfx-row"><span>背景音乐</span><button id="bgm-toggle" aria-pressed="true">开</button></div><small class="ld-daily-note" id="daily-note"></small></div>`;
 const sfxToggleBtn = dailyDialog.querySelector("#sfx-toggle");
 function refreshSfxToggle() {
   if (!sfxToggleBtn) return;
@@ -736,10 +799,36 @@ sfxToggleBtn.onclick = () => {
   sfxOn = !sfxOn;
   refreshSfxToggle();
   flushSave();
-  if (sfxOn) SFX.pack();
+  if (sfxOn) {
+    if (bgmOn) setBgm(true);
+    SFX.pack();
+  } else {
+    setBgm(false);
+  }
   toast(sfxOn ? "音效与震动已开启" : "音效与震动已关闭");
 };
 refreshSfxToggle();
+// M32：背景音乐独立开关（复用音效行的样式）
+const bgmToggleBtn = dailyDialog.querySelector("#bgm-toggle");
+function refreshBgmToggle() {
+  if (!bgmToggleBtn) return;
+  bgmToggleBtn.textContent = bgmOn ? "开" : "关";
+  bgmToggleBtn.setAttribute("aria-pressed", bgmOn ? "true" : "false");
+  bgmToggleBtn.classList.toggle("off", !bgmOn);
+}
+bgmToggleBtn.onclick = () => {
+  bgmOn = !bgmOn;
+  refreshBgmToggle();
+  flushSave();
+  if (bgmOn && sfxOn) {
+    setBgm(true);
+    toast("背景音乐已开启");
+  } else {
+    setBgm(false);
+    toast("背景音乐已关闭");
+  }
+};
+refreshBgmToggle();
 document.body.append(dailyDialog);
 dailyDialog.querySelector("[data-close]").onclick = () => dailyDialog.close();
 dailyDialog.onclick = (e) => {
@@ -754,6 +843,11 @@ dailyButton.onclick = () => {
   renderDailyUI();
   dailyDialog.showModal();
 };
+// M32：一键领取（按钮在 dialog 内，用委托绑定避免被 innerHTML 重建影响）
+dailyDialog.addEventListener("click", (e) => {
+  const b = e.target.closest("#daily-claim-all");
+  if (b && !b.disabled) claimAllRewards();
+});
 // 转屏/窗口宽度变化时更新顶栏紧凑文案（窄屏只留图标/职级名）
 window.addEventListener("resize", () => {
   if (dailyButton && dailyButton.isConnected) renderDailyUI();
@@ -848,7 +942,40 @@ function renderDailyUI() {
     noteEl.textContent = parts.length ? `有 ${parts.join("、")}可领取` : "完成任务/成就可领取金币，帮助更快升级载具";
     // M31：顶栏职级 chip 红点（有可领取任务/成就）
     setDot(dailyButton, parts.length > 0, `有 ${parts.join("、")}可领取`);
+    // M32：一键领取（无奖励时置灰）
+    const allBtn = dailyDialog.querySelector("#daily-claim-all");
+    if (allBtn) {
+      allBtn.disabled = !parts.length;
+      allBtn.textContent = parts.length ? `一键领取 ${readyCount + achReady}` : "一键领取";
+    }
   }
+}
+// M32：批量领取全部可领任务与成就，合并为一次结算/提示
+function claimAllRewards() {
+  ensureDailyTasks();
+  let sum = 0;
+  let count = 0;
+  for (const t of dailyTasks) {
+    if (!t.claimed && t.prog >= t.target) {
+      t.claimed = true;
+      sum += t.reward;
+      count++;
+    }
+  }
+  for (const a of ACHIEVEMENTS) {
+    if (!claimedAchievement(a.id) && achievementUnlocked(a)) {
+      achClaimed.push(a.id);
+      sum += a.reward;
+      count++;
+    }
+  }
+  if (!count) return;
+  money += sum;
+  if (typeof SFX !== "undefined") SFX.coin();
+  renderAll();
+  renderDailyUI();
+  toast(`一键领取 ${count} 项 · +¥${sum}`);
+  flushSave();
 }
 function claimAchievement(id) {
   const a = ACHIEVEMENTS.find((x) => x.id === id);
@@ -1550,6 +1677,7 @@ function buildSaveSnapshot() {
     gameSec,
     indemnityCards,
     sfxOn,
+    bgmOn,
     onboardStage,
     staminaMaxLv,
     staminaEffLv,
@@ -1698,8 +1826,8 @@ function allItems() {
 // 唯一理性解。现在：加权抽取 + 解锁门槛（新手先学便当/寿司/咖啡）+ 风险溢价定价
 //（咖啡 1.35 / 汤面 1.5 倍，寿司 0.85 折买确定性），份数受当前车型几何槽位约束
 //（从源头消灭 A2 类"永远装不完"的死局单）。
-const FEED_WEIGHT = [0.28, 0.20, 0.18, 0.16, 0.18];
-const FEED_UNLOCK = [0, 0, 0, 4, 10];
+const FEED_WEIGHT = [0.22, 0.16, 0.15, 0.13, 0.15, 0.08, 0.06, 0.05];
+const FEED_UNLOCK = [0, 0, 0, 4, 10, 6, 14, 8];
 const FEE_PREMIUM = [1, 0.85, 1.35, 1.5, 1.15];
 // ── M4 轻机制：连击 / 高峰时段 / 准时小费 ──（lastGameHour 初值在 onHourChange 定义处）
 // 三者都只在"生成/结算"两个点插逻辑，互相正交，不新增输入界面。

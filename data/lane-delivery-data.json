@@ -46,7 +46,10 @@
     "小林寿司",
     "暖暖咖啡",
     "意面研究所",
-    "一颗披萨"
+    "一颗披萨",
+    "香酥炸鸡",
+    "甜度研究所",
+    "花间集"
   ],
   "destinations": [
     "青禾公寓",
@@ -104,6 +107,36 @@
       "volume": 14625,
       "value": 68,
       "toleranceDeg": 45
+    },
+    {
+      "index": 5,
+      "name": "炸鸡桶",
+      "width": 115,
+      "height": 115,
+      "color": "#c9854f",
+      "volume": 13225,
+      "value": 58,
+      "toleranceDeg": 35
+    },
+    {
+      "index": 6,
+      "name": "甜品盒",
+      "width": 96,
+      "height": 78,
+      "color": "#d9a7bd",
+      "volume": 7488,
+      "value": 40,
+      "toleranceDeg": 60
+    },
+    {
+      "index": 7,
+      "name": "鲜花花束",
+      "width": 72,
+      "height": 120,
+      "color": "#c06c86",
+      "volume": 8640,
+      "value": 55,
+      "toleranceDeg": 20
     }
   ],
   "vehicles": [
@@ -690,18 +723,24 @@
     "minItems": 1,
     "maxItems": 3,
     "kindWeights": [
-      0.28,
-      0.2,
-      0.18,
+      0.22,
       0.16,
-      0.18
+      0.15,
+      0.13,
+      0.15,
+      0.08,
+      0.06,
+      0.05
     ],
     "unlockDone": [
       0,
       0,
       0,
       4,
-      10
+      10,
+      6,
+      14,
+      8
     ],
     "feePremium": [
       1,

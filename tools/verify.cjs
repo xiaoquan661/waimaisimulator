@@ -32,8 +32,8 @@ const v1 = DATA.vehicles[1];
 const vTop = DATA.vehicles[DATA.vehicles.length - 1];
 const vByName = (name) => DATA.vehicles.find((v) => v.name === name);
 check("vehicle count", DATA.vehicles.length, 41);
-check("food count", DATA.foods.length, 5);
-check("shops", DATA.shops.length, 5);
+check("food count", DATA.foods.length, 8);
+check("shops", DATA.shops.length, 8);
 check("destinations", DATA.destinations.length, 4);
 check("saveVersion", DATA.meta.saveVersion, 7);
 check("v0 name", v0.name, "步行");
@@ -69,8 +69,11 @@ check("food1", [DATA.foods[1].name, DATA.foods[1].value, DATA.foods[1].tolerance
 check("food2", [DATA.foods[2].name, DATA.foods[2].value, DATA.foods[2].toleranceDeg], ["双杯咖啡", 26, 15]);
 check("food3", [DATA.foods[3].name, DATA.foods[3].value, DATA.foods[3].toleranceDeg], ["热汤面", 35, 10]);
 check("food4", [DATA.foods[4].name, DATA.foods[4].value, DATA.foods[4].toleranceDeg], ["家庭披萨", 68, 45]);
+check("food5", [DATA.foods[5].name, DATA.foods[5].value, DATA.foods[5].toleranceDeg], ["炸鸡桶", 58, 35]);
+check("food6", [DATA.foods[6].name, DATA.foods[6].value, DATA.foods[6].toleranceDeg], ["甜品盒", 40, 60]);
+check("food7", [DATA.foods[7].name, DATA.foods[7].value, DATA.foods[7].toleranceDeg], ["鲜花花束", 55, 20]);
 check("kind weights sum 1", Math.round(DATA.orderRules.kindWeights.reduce((s, w) => s + w, 0) * 100) / 100, 1);
-check("unlock gates", DATA.orderRules.unlockDone, [0, 0, 0, 4, 10]);
+check("unlock gates", DATA.orderRules.unlockDone, [0, 0, 0, 4, 10, 6, 14, 8]);
 check("fee premiums", DATA.orderRules.feePremium, [1, 0.85, 1.35, 1.5, 1.15]);
 
 // ── 公式镜像 ──
@@ -212,6 +215,10 @@ ok("M29 training costs & UI", SRC.includes("STAMINA_MAX_COSTS") && SRC.includes(
 // ── M31 红点提醒 ──
 ok("M31 red dot helper + styles", SRC.includes("function setDot(") && SRC.includes('classList.toggle("has-dot"') && fs.readFileSync(path.join(ROOT, "local/assets/overlay.css"), "utf8").includes(".has-dot::after"));
 ok("M31 dots on actionable buttons", SRC.includes('setDot(qs("#up")') && SRC.includes('setDot(qs("#equipment")') && SRC.includes('setDot(indBtn') && SRC.includes("setDot(dailyButton"));
+// ── M32 八种餐品 / 一键领取 / 背景音乐 ──
+ok("M32 eight foods & shops", SRC.includes('"香酥炸鸡"') && SRC.includes('name: "炸鸡桶"') && SRC.includes('name: "鲜花花束"') && SRC.includes("FEED_WEIGHT = [0.22"));
+ok("M32 claim-all rewards", SRC.includes("function claimAllRewards(") && SRC.includes('id="daily-claim-all"') && SRC.includes("一键领取"));
+ok("M32 bgm synth + separate toggle", SRC.includes("BGM_NOTES") && SRC.includes("function setBgm(") && SRC.includes('id="bgm-toggle"') && SRC.includes("bgmOn"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
 ok("boost system fully removed", !SRC.includes("boostCharges") && !SRC.includes("BOOST_") && !SRC.includes("boostButton") && !SRC.includes("measureRoute"));

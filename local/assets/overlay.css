@@ -452,7 +452,7 @@ main > .packing .pickup-flight {
 /* M23：餐品图鉴 / 成就 */
 .ld-collection {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
 .ld-dish {
@@ -486,6 +486,22 @@ main > .packing .pickup-flight {
 .ld-dish span {
   font-size: 10px;
   color: #7b6a43;
+}
+.ld-claim-all {
+  float: right;
+  margin-top: -4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #254d3e;
+  background: #254d3e;
+  color: #fff9e8;
+  font-size: 11px;
+  font-weight: 800;
+}
+.ld-claim-all:disabled {
+  border-color: #b9bda9;
+  background: #e6e4d6;
+  color: #8a906f;
 }
 .ld-ach-list {
   display: flex;
