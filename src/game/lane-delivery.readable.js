@@ -3430,7 +3430,9 @@ function moneyText(n) {
 function setMoneyDisplay(target) {
   const el = qs("#money");
   if (!el) return;
-  if (target === moneyShown) return;
+  // M45：初始化时 moneyShown 已等于 money，若直接 return，#money 会一直是空文本
+  // （金币药丸里只剩 ¥ 和 +，看不到数量）。首次渲染必须补写一次文本。
+  if (target === moneyShown && el.textContent !== "") return;
   if (reducedMotion.matches || typeof requestAnimationFrame !== "function") {
     moneyShown = target;
     el.textContent = moneyText(target);
