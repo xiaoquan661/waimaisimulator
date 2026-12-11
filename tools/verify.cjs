@@ -230,7 +230,7 @@ ok("M34 tutorial persists and can replay", SRC.includes("tutorialDone") && SRC.i
 // ── M35 每日精力 / 睡觉 / 能量饮料 / 低精力事故 ──
 ok("M35 sleep restores energy and advances day", SRC.includes("function sleepToNextDay()") && SRC.includes("nextDayStart = (Math.floor(totalMin / 1440) + 1) * 1440 + 360") && SRC.includes('id="stamina-sleep"'));
 ok("M35 energy drink from rewarded video", SRC.includes("ENERGY_DRINK_GAIN = 40") && SRC.includes('source: "energy_drink"') && SRC.includes('id="stamina-confirm"'));
-ok("M35 low energy raises accidents", SRC.includes("ENERGY_LOW_THRESHOLD = 30") && SRC.includes("energyLow() ? ENERGY_LOW_EVENT_MULT : 1") && SRC.includes("accidentBoost") && SRC.includes("energyK"));
+ok("M35 low energy raises accidents", SRC.includes("ENERGY_LOW_THRESHOLD = 30") && SRC.includes("energyLow() ? ENERGY_LOW_EVENT_MULT : 1") && SRC.includes("const boost = low ? 0.05 : 0") && SRC.includes("energyK"));
 ok("M35 daily counters", SRC.includes("todayDone++") && SRC.includes("todayEarned +=") && SRC.includes("syncGameDayRollover()"));
 // ── M6 决策注入关键行为 ──
 ok("SPEED_ARCADE applied", SRC.includes("const SPEED_ARCADE = 16.7") && SRC.includes("kmh * WORLD_UNITS_PER_KM * SPEED_ARCADE / 3600"));
@@ -273,7 +273,7 @@ ok("bump interval reads trip & rain", SRC.includes("* tripBumpMult") && SRC.incl
 ok("piggyback auto-accepts & extends route", SRC.includes("piggy.deadlineTotal = Math.ceil(timeLimitSeconds(piggy) * PIGGY_TIME)") && /legPoints\(P, \{[\s\S]{0,40}\.\.\.piggy\.a/.test(SRC));
 ok("old save deadline clamp (v<5)", SRC.includes("(s.saveVersion ?? 2) < 5") && SRC.includes("timeLimitSeconds(o) * 0.6"));
 ok("events: card & roll", SRC.includes("function rollRoadEvent()") && SRC.includes('showEventCard("🚧 前方道路施工"'));
-ok("events: rain/bump/charge", SRC.includes("rainUntil = gameSec + 30") && SRC.includes("bumpAccumulator += bumpIntervalUnits();") && SRC.includes("stamina + 10"));
+ok("events: rain/bump/charge + M36 pool", SRC.includes("rainUntil = gameSec + 30") && SRC.includes("bumpAccumulator += bumpIntervalUnits();") && SRC.includes("eventEnergy(10)") && SRC.includes("function eventTimeCost(") && SRC.includes("id: \"elevator\"") && SRC.includes("id: \"address\"") && SRC.includes("id: \"traffic\"") && SRC.includes("id: \"peer\""));
 ok("events armed per leg", SRC.includes("armNextEvent()") && SRC.includes("nextEventAt = gameSec + gap"));
 ok("routeMode persisted", SRC.includes("routeMode: lastRouteMode") && SRC.includes("savedGame.routeMode ?? \"fast\""));
 // ── M10 全自动闭环 ──

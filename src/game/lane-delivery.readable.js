@@ -2875,7 +2875,7 @@ function closeEventCard() {
 const EVENT_CHOICE_SECONDS = 9;
 function showEventCard(title, leftLabel, leftFn, rightLabel, rightFn, timeoutFn) {
   closeEventCard();
-  eventDialog.innerHTML = `<div class="dialog-head"><h2>路上事件</h2></div><div class="ld-event-body"><b class="ld-event-title"></b><div class="ld-event-actions"></div><div class="ld-event-countdown"><div class="ld-event-cd-bar"><i></i></div><small class="ld-event-note">时间已暂停 · <b id="event-cd">${EVENT_CHOICE_SECONDS}</b> 秒后默认选择安全选项</small></div></div>`;
+  eventDialog.innerHTML = `<div class="dialog-head"><h2>路上事件</h2></div><div class="ld-event-body"><b class="ld-event-title"></b><div class="ld-event-actions"></div><div class="ld-event-countdown"><div class="ld-event-cd-bar"><i></i></div><small class="ld-event-note">时间已暂停 · <b id="event-cd">${EVENT_CHOICE_SECONDS}</b> 秒后自动选择推荐项</small></div></div>`;
   eventDialog.querySelector(".ld-event-title").textContent = title;
   const actions = eventDialog.querySelector(".ld-event-actions");
   const mk = (label, fn) => {
@@ -2951,28 +2951,113 @@ function forceBumpNow() {
   applyBumps(0);
   toast("🚧 硬闯颠簸段，注意货物倾倒！");
 }
+// M36：事件随机化辅助
+function eventTimeCost(sec) {
+  gameSec += sec;
+  syncGameDayRollover();
+  renderStamina();
+}
+function eventExtendDeadline(sec) {
+  for (const o of activeOrders) {
+    if (o.picked) {
+      o.deadlineSec += sec;
+      o.deadlineTotal = (o.deadlineTotal || 0) + sec;
+    }
+  }
+}
+function eventEnergy(amount) {
+  stamina = Math.max(0, Math.min(staminaMax(), stamina + amount));
+  renderStamina();
+}
+// M36：丰富事件池——带取舍的 4 个新事件 + 原有施工/下雨/捎带/充电，加权抽取。
 function rollRoadEvent() {
   const r = Math.random();
-  // M35：精力 <30 时事故型事件占比提高（施工/下雨概率上移），低精力更容易"出岔子"
-  const accidentBoost = energyLow() ? 0.12 : 0;
-  if (r < 0.28 + accidentBoost) {
+  const low = energyLow();
+  // 低精力时事故类事件权重上移（施工/查车/电梯各 +5%）
+  const boost = low ? 0.05 : 0;
+  const table = [
+    { id: "construct", w: 0.16 + boost },
+    { id: "rain", w: 0.11 + boost },
+    { id: "pickup", w: 0.10 },
+    { id: "charge", w: 0.09 },
+    { id: "elevator", w: 0.12 + boost },
+    { id: "address", w: 0.12 },
+    { id: "traffic", w: 0.14 + boost },
+    { id: "peer", w: 0.16 }
+  ];
+  const total = table.reduce((s, x) => s + x.w, 0);
+  let acc = r * total;
+  let kind = "peer";
+  for (const it of table) {
+    if (acc < it.w) {
+      kind = it.id;
+      break;
+    }
+    acc -= it.w;
+  }
+  if (kind === "construct") {
     showEventCard("🚧 前方道路施工", "绕行（费时·安全）", detourRoute, "硬闯（省时·必颠一次）", forceBumpNow, detourRoute);
     return "construct";
-  } else if (r < 0.5 + accidentBoost) {
+  }
+  if (kind === "rain") {
     rainUntil = gameSec + 30;
-    toast("🌧 雨势变大：30 秒内颠簸更密更猛，可用加速配额赶时间");
+    toast("🌧 雨势变大：30 秒内颠簸更密更猛，注意控制节奏");
     return "rain";
-  } else if (r < 0.7) {
+  }
+  if (kind === "pickup") {
     money += 8;
     renderAll();
     toast("📦 店铺请你捎带小件 · +¥8");
     return "bump";
-  } else if (r < 0.84) {
-    stamina = Math.min(staminaMax(), stamina + 10);
+  }
+  if (kind === "charge") {
+    eventEnergy(10);
     toast("🔋 店铺让你充了会儿电 · 精力 +10");
     return "charge";
   }
-  return "none";
+  if (kind === "elevator") {
+    showEventCard(
+      "🛗 电梯检修中",
+      "等下一班（约 2 分钟）",
+      () => { eventTimeCost(120); toast("🛗 等电梯耗掉 2 分钟，但货物稳稳当当"); },
+      "爬楼梯（累一点）",
+      () => { eventEnergy(-8); toast("🛗 爬楼送到 · 精力 −8"); },
+      () => { eventTimeCost(120); toast("🛗 超时未选，默认等电梯"); }
+    );
+    return "elevator";
+  }
+  if (kind === "address") {
+    showEventCard(
+      "📱 顾客改了地址",
+      "改送新地址（+¥15）",
+      () => { money += 15; eventExtendDeadline(60); renderAll(); toast("📱 改送新地址 · 补偿 ¥15，时限 +1 分钟"); },
+      "协商取消（−¥6）",
+      () => { money = Math.max(0, money - 6); eventTimeCost(30); renderAll(); toast("📱 协商取消 · 补偿 ¥6 给顾客"); },
+      () => { money += 15; eventExtendDeadline(60); renderAll(); toast("📱 超时未选，默认按新地址配送"); }
+    );
+    return "address";
+  }
+  if (kind === "traffic") {
+    showEventCard(
+      "🚦 路口查车",
+      "等红灯（约 45 秒）",
+      () => { eventTimeCost(45); toast("🚦 老实等红灯，安全通过"); },
+      "抢行（罚 ¥10）",
+      () => { money = Math.max(0, money - 10); forceBumpNow(); renderAll(); toast("🚦 抢行被罚 ¥10，还被路颠了一下"); },
+      () => { eventTimeCost(45); toast("🚦 超时未选，默认等红灯"); }
+    );
+    return "traffic";
+  }
+  // peer：同行求助，帮一把换来口碑/小费
+  showEventCard(
+    "🤝 同行求助",
+    "帮他捎一程（+¥6·精力 −5）",
+    () => { money += 6; eventEnergy(-5); renderAll(); toast("🤝 帮同行捎了一程 · +¥6"); },
+    "婉拒（保持自己的节奏）",
+    () => { toast("🤝 你婉拒了同行，专心跑单"); },
+    () => { toast("🤝 超时未选，继续赶路"); }
+  );
+  return "peer";
 }
 // A1：统一调度入口。修复"配送途中接的新单在路线走完后永远无人去取"的流程死锁——
 // 所有状态变更点（接单/装箱锁定/路线走完/结算弹窗关闭）都收敛到这里判断下一步。
@@ -4146,7 +4231,8 @@ globalThis.__OHMYGAME_PLAYTEST__ = {
   forceEvent: () => rollRoadEvent(),
   // 测试：强制走指定事件分支（绕过随机），返回实际命中标签。
   forceEventKind: (kind) => {
-    const seq = { construct: 0, rain: 0.29, bump: 0.51, charge: 0.71, none: 0.99 };
+    // M36：按累计权重给出 r，使 forceEventKind 能命中新增事件
+    const seq = { construct: 0.02, rain: 0.2, pickup: 0.35, charge: 0.44, elevator: 0.55, address: 0.68, traffic: 0.82, peer: 0.93, none: 0.99, bump: 0.35 };
     const orig = Math.random;
     let once = true;
     Math.random = () => { if (once) { once = false; return seq[kind] ?? 0.99; } return orig(); };
